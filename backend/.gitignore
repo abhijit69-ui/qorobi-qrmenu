@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+cat > .gitignore << 'EOF'
+.venv/              # uv's venv (was venv/)
+__pycache__/
+*.pyc
+.env
+*.egg-info/
+.pytest_cache/
+.DS_Store
+EOF

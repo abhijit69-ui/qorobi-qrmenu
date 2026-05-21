@@ -1,0 +1,42 @@
+import uuid
+from sqlalchemy import String, Text, ForeignKey, Boolean, Integer, Numeric, JSON
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.db.base import Base
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Relationships
+    branch: Mapped["Branch"] = relationship(back_populates="categories")
+    items: Mapped[list["MenuItem"]] = relationship(back_populates="category", cascade="all, delete-orphan")
+
+
+class MenuItem(Base):
+    __tablename__ = "menu_items"
+
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    price: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    is_available: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    prep_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Flexible tags — e.g. ["vegan", "spicy", "chef's special"]
+    tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
+
+    # India/SEA tax field
+    tax_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=0.0, nullable=False)
+
+    # Relationships
+    category: Mapped["Category"] = relationship(back_populates="items")
+    item_views: Mapped[list["AnalyticsItemView"]] = relationship(back_populates="item", cascade="all, delete-orphan")
