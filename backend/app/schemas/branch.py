@@ -1,0 +1,53 @@
+import uuid
+from datetime import datetime
+from pydantic import BaseModel, field_validator
+
+
+class BranchCreate(BaseModel):
+    name: str
+    business_id: uuid.UUID
+    theme_color: str = "#000000"
+    address: str | None = None
+    currency: str = "USD"
+    timezone: str = "Asia/Singapore"
+
+    @field_validator("theme_color")
+    @classmethod
+    def validate_hex_color(cls, v: str) -> str:
+        if not v.startswith("#") or len(v) != 7:
+            raise ValueError("theme_color must be a valid hex color e.g. #FF5733")
+        return v
+
+    @field_validator("currency")
+    @classmethod
+    def validate_currency(cls, v: str) -> str:
+        if len(v) != 3:
+            raise ValueError("currency must be a 3-letter ISO code e.g. USD")
+        return v.upper()
+
+
+class BranchUpdate(BaseModel):
+    name: str | None = None
+    theme_color: str | None = None
+    address: str | None = None
+    currency: str | None = None
+    timezone: str | None = None
+    logo_url: str | None = None
+    is_active: bool | None = None
+
+
+class BranchResponse(BaseModel):
+    id: uuid.UUID
+    business_id: uuid.UUID
+    name: str
+    slug: str
+    slug_locked: bool
+    logo_url: str | None
+    theme_color: str
+    address: str | None
+    currency: str
+    timezone: str
+    is_active: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

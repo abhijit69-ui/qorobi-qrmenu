@@ -1,3 +1,5 @@
+import ssl
+from urllib.parse import urlparse, urlunparse
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -5,15 +7,18 @@ from sqlalchemy.ext.asyncio import (
 )
 from app.core.config import settings
 
-# Neon gives postgresql:// — asyncpg needs postgresql+asyncpg://
-DATABASE_URL = settings.DATABASE_URL.replace(
-    "postgresql://", "postgresql+asyncpg://"
-)
+# Same fix as env.py — strip query params, handle SSL manually
+raw_url = settings.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://")
+parsed = urlparse(raw_url)
+DATABASE_URL = urlunparse(parsed._replace(query=""))
+
+ssl_context = ssl.create_default_context()
 
 engine = create_async_engine(
     DATABASE_URL,
-    echo=settings.is_dev,   # logs SQL in dev, silent in prod
-    pool_pre_ping=True,     # handles Neon's idle connection drops
+    connect_args={"ssl": ssl_context},
+    echo=settings.is_dev,
+    pool_pre_ping=True,
     pool_size=5,
     max_overflow=10,
 )
@@ -21,5 +26,5 @@ engine = create_async_engine(
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
-    expire_on_commit=False,  # prevents lazy-load errors after commit
+    expire_on_commit=False,
 )

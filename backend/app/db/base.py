@@ -1,31 +1,11 @@
-import uuid
-from datetime import datetime, timezone
-from sqlalchemy import DateTime
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+# This file exists solely for Alembic autogenerate
+# It imports all models so Alembic can detect table changes
+# Do NOT import this file in your app code — import base_class instead
 
-
-class Base(DeclarativeBase):
-    id: Mapped[uuid.UUID] = mapped_column(
-        primary_key=True,
-        default=uuid.uuid4,
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
-
-
-# Import all models here so Alembic can detect them
-from app.models.owner import Owner
-from app.models.business import Business
-from app.models.branch import Branch
-from app.models.menu import Category, MenuItem
-from app.models.analytics import AnalyticsScan, AnalyticsItemView
-from app.models.order import Order, OrderItem
+from app.db.base_class import Base  # noqa: F401
+from app.models.owner import Owner  # noqa: F401
+from app.models.business import Business  # noqa: F401
+from app.models.branch import Branch  # noqa: F401
+from app.models.menu import Category, MenuItem  # noqa: F401
+from app.models.analytics import AnalyticsScan, AnalyticsItemView  # noqa: F401
+from app.models.order import Order, OrderItem  # noqa: F401

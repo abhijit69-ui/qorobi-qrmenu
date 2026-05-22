@@ -6,7 +6,8 @@ import ssl
 from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import context
 from app.core.config import settings
-from app.db.base import Base
+from app.db.base_class import Base
+from app.db import base  # noqa: F401 — triggers all model imports for Alembic
 
 config = context.config
 if config.config_file_name is not None:

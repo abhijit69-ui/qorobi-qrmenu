@@ -1,2 +1,93 @@
-from fastapi import APIRouter
+import uuid
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import get_current_owner, get_db
+from app.models.owner import Owner
+from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
+from app.schemas.branch import BranchCreate
+from app.services import business_service, branch_service
+
 router = APIRouter()
+
+
+@router.get("", response_model=list[BranchResponse])
+async def list_branches(
+    business_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all branches for a business. Ownership verified."""
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    return await branch_service.get_branches_by_business(db, business_id)
+
+
+@router.post("", response_model=BranchResponse, status_code=201)
+async def create_branch(
+    payload: BranchCreate,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Create a branch under a business.
+    Checks ownership + branch limit before creating.
+    """
+    business = await business_service.get_business_by_id(
+        db, payload.business_id, current_owner.id
+    )
+    await business_service.check_branch_limit(db, business)
+    return await branch_service.create_branch(db, payload)
+
+
+@router.get("/{branch_id}", response_model=BranchResponse)
+async def get_branch(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    return await branch_service.get_branch_by_id(db, branch_id, business_id)
+
+
+@router.patch("/{branch_id}", response_model=BranchResponse)
+async def update_branch(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    payload: BranchUpdate,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+    return await branch_service.update_branch(db, branch, payload)
+
+
+@router.patch("/{branch_id}/slug", response_model=BranchResponse)
+async def update_branch_slug(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    new_slug: str,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update slug — only allowed before first QR download."""
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+    return await branch_service.update_slug(db, branch, new_slug)
+
+
+@router.post("/{branch_id}/lock-slug", response_model=BranchResponse)
+async def lock_branch_slug(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Called automatically when owner downloads QR.
+    Locks the slug permanently.
+    """
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+    return await branch_service.lock_slug(db, branch)

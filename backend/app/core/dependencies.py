@@ -1,14 +1,16 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.db.session import AsyncSessionLocal
 from app.core.security import verify_clerk_token
+from app.models.owner import Owner
+from app.services.owner_service import get_or_create_owner
 
 http_bearer = HTTPBearer()
 
 
 async def get_db() -> AsyncSession:
-    """Yields a DB session per request, always closes after."""
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -19,13 +21,33 @@ async def get_db() -> AsyncSession:
             await session.close()
 
 
-async def get_current_user_id(
+async def get_current_owner(
     credentials: HTTPAuthorizationCredentials = Depends(http_bearer),
-) -> str:
+    db: AsyncSession = Depends(get_db),
+) -> Owner:
     """
-    Extracts and verifies the Clerk JWT from the Authorization header.
-    Returns the Clerk user ID (sub claim).
-    Use this in any protected endpoint.
+    Main auth dependency. Use this in every protected endpoint.
+    1. Verifies the Clerk JWT
+    2. Extracts clerk_user_id, email, name from the token
+    3. Gets or creates the Owner row in our DB
+    Returns the Owner ORM object ready to use.
     """
     payload = await verify_clerk_token(credentials.credentials)
-    return payload["sub"]  # this is the Clerk user ID e.g. "user_2abc..."
+
+    clerk_user_id = payload.get("sub")
+    email = payload.get("email", "")
+    full_name = payload.get("name", None)
+
+    if not clerk_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload",
+        )
+
+    owner, _ = await get_or_create_owner(
+        db=db,
+        clerk_user_id=clerk_user_id,
+        email=email,
+        full_name=full_name,
+    )
+    return owner
