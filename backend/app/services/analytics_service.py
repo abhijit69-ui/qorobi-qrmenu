@@ -1,0 +1,194 @@
+import uuid
+from datetime import datetime, timezone, timedelta
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func, distinct
+
+from app.models.analytics import AnalyticsScan, AnalyticsItemView
+from app.models.menu import MenuItem
+from app.db.session import AsyncSessionLocal
+
+
+# ─── Write events ─────────────────────────────────────────────────
+
+async def log_scan(
+    branch_id: uuid.UUID,
+    ip_hash: str,
+    user_agent: str,
+    visitor_id: str | None = None,
+    session_id: str | None = None,
+    language: str | None = None,
+    referrer: str | None = None,
+) -> None:
+    async with AsyncSessionLocal() as db:
+        scan = AnalyticsScan(
+            branch_id=branch_id,
+            ip_hash=ip_hash,
+            user_agent=user_agent,
+            visitor_id=visitor_id,
+            session_id=session_id,
+            language=language,
+            referrer=referrer,
+        )
+        db.add(scan)
+        await db.commit()
+
+
+async def log_item_view(
+    branch_id: uuid.UUID,
+    item_id: uuid.UUID,
+    visitor_id: str | None = None,
+    session_id: str | None = None,
+    language: str | None = None,
+) -> None:
+    async with AsyncSessionLocal() as db:
+        view = AnalyticsItemView(
+            branch_id=branch_id,
+            item_id=item_id,
+            visitor_id=visitor_id,
+            session_id=session_id,
+            language=language,
+        )
+        db.add(view)
+        await db.commit()
+
+
+# ─── Read aggregates ──────────────────────────────────────────────
+
+async def get_total_scans(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+) -> int:
+    result = await db.execute(
+        select(func.count()).where(AnalyticsScan.branch_id == branch_id)
+    )
+    return result.scalar_one()
+
+
+async def get_visitor_summary(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+) -> dict:
+    """Unique vs returning visitors based on visitor_id."""
+    total = await get_total_scans(db, branch_id)
+
+    unique_result = await db.execute(
+        select(func.count(distinct(AnalyticsScan.visitor_id)))
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.visitor_id.isnot(None),
+        )
+    )
+    unique = unique_result.scalar_one()
+
+    # Returning = visitor_ids that appear more than once
+    subq = (
+        select(AnalyticsScan.visitor_id)
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.visitor_id.isnot(None),
+        )
+        .group_by(AnalyticsScan.visitor_id)
+        .having(func.count() > 1)
+        .subquery()
+    )
+    returning_result = await db.execute(select(func.count()).select_from(subq))
+    returning = returning_result.scalar_one()
+
+    return {
+        "total_scans": total,
+        "unique_visitors": unique,
+        "returning_visitors": returning,
+    }
+
+
+async def get_scans_last_7_days(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+) -> list[dict]:
+    seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
+    result = await db.execute(
+        select(
+            func.date(AnalyticsScan.created_at).label("date"),
+            func.count().label("count"),
+        )
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.created_at >= seven_days_ago,
+        )
+        .group_by(func.date(AnalyticsScan.created_at))
+        .order_by(func.date(AnalyticsScan.created_at))
+    )
+    return [{"date": str(row.date), "count": row.count} for row in result.all()]
+
+
+async def get_top_items(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+    limit: int = 10,
+) -> list[dict]:
+    result = await db.execute(
+        select(
+            AnalyticsItemView.item_id,
+            MenuItem.name.label("item_name"),
+            func.count().label("view_count"),
+        )
+        .join(MenuItem, AnalyticsItemView.item_id == MenuItem.id)
+        .where(AnalyticsItemView.branch_id == branch_id)
+        .group_by(AnalyticsItemView.item_id, MenuItem.name)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "item_id": row.item_id,
+            "item_name": row.item_name.get("en", "") if isinstance(row.item_name, dict) else row.item_name,
+            "view_count": row.view_count,
+        }
+        for row in result.all()
+    ]
+
+
+async def get_total_item_views(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+) -> int:
+    result = await db.execute(
+        select(func.count()).where(AnalyticsItemView.branch_id == branch_id)
+    )
+    return result.scalar_one()
+
+
+async def get_language_breakdown(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+) -> list[dict]:
+    """Shows which languages customers are browsing in."""
+    total_result = await db.execute(
+        select(func.count())
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.language.isnot(None),
+        )
+    )
+    total = total_result.scalar_one() or 1  # avoid division by zero
+
+    result = await db.execute(
+        select(
+            AnalyticsScan.language,
+            func.count().label("count"),
+        )
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.language.isnot(None),
+        )
+        .group_by(AnalyticsScan.language)
+        .order_by(func.count().desc())
+    )
+    return [
+        {
+            "language": row.language,
+            "count": row.count,
+            "percentage": round((row.count / total) * 100, 1),
+        }
+        for row in result.all()
+    ]

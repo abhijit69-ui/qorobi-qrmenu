@@ -1,5 +1,6 @@
 import uuid
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_owner, get_db
@@ -7,6 +8,9 @@ from app.models.owner import Owner
 from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
 from app.schemas.branch import BranchCreate
 from app.services import business_service, branch_service
+
+from app.services.qr_service import generate_qr_png, generate_qr_svg
+from app.services.storage_service import upload_branch_logo
 
 router = APIRouter()
 
@@ -91,3 +95,76 @@ async def lock_branch_slug(
     await business_service.get_business_by_id(db, business_id, current_owner.id)
     branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
     return await branch_service.lock_slug(db, branch)
+
+@router.get("/{branch_id}/qr/png")
+async def download_qr_png(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Download QR code as PNG.
+    Locks the slug automatically on first download.
+    """
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+
+    # Lock slug on first QR download
+    if not branch.slug_locked:
+        await branch_service.lock_slug(db, branch)
+
+    png_bytes = generate_qr_png(branch)
+    return Response(
+        content=png_bytes,
+        media_type="image/png",
+        headers={
+            "Content-Disposition": f"attachment; filename=qr-{branch.slug}.png"
+        },
+    )
+
+
+@router.get("/{branch_id}/qr/svg")
+async def download_qr_svg(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Download QR code as SVG — best for print.
+    Locks the slug automatically on first download.
+    """
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+
+    if not branch.slug_locked:
+        await branch_service.lock_slug(db, branch)
+
+    svg_content = generate_qr_svg(branch)
+    return Response(
+        content=svg_content,
+        media_type="image/svg+xml",
+        headers={
+            "Content-Disposition": f"attachment; filename=qr-{branch.slug}.svg"
+        },
+    )
+
+
+@router.post("/{branch_id}/logo", response_model=BranchResponse)
+async def upload_logo(
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
+    file: UploadFile = File(...),
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Upload or replace the branch logo."""
+    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+
+    logo_url = await upload_branch_logo(file, str(branch_id))
+    branch.logo_url = logo_url
+    await db.commit()
+    await db.refresh(branch)
+    return branch

@@ -1,0 +1,72 @@
+// Mirror your FastAPI schemas exactly
+
+export interface Owner {
+  id: string;
+  clerk_user_id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+}
+
+export interface Business {
+  id: string;
+  owner_id: string;
+  name: string;
+  subscription_plan: 'starter' | 'growth' | 'pro' | 'business';
+  subscription_status: 'trial' | 'active' | 'canceled' | 'past_due';
+  branch_limit: number;
+  created_at: string;
+}
+
+export interface Branch {
+  id: string;
+  business_id: string;
+  name: string;
+  slug: string;
+  slug_locked: boolean;
+  logo_url: string | null;
+  theme_color: string;
+  address: string | null;
+  currency: string;
+  timezone: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Category {
+  id: string;
+  branch_id: string;
+  name: Record<string, string>; // {"en": "Starters", "th": "..."}
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface MenuItem {
+  id: string;
+  category_id: string;
+  name: Record<string, string>;
+  description: Record<string, string> | null;
+  price: number;
+  image_url: string | null;
+  is_available: boolean;
+  display_order: number;
+  prep_time_min: number | null;
+  tags: string[] | null;
+  tax_percent: number;
+  created_at: string;
+}
+
+export interface CategoryWithItems extends Category {
+  items: MenuItem[];
+}
+
+export interface AnalyticsDashboard {
+  total_scans: number;
+  unique_visitors: number;
+  returning_visitors: number;
+  scans_last_7_days: { date: string; count: number }[];
+  top_items: { item_id: string; item_name: string; view_count: number }[];
+  total_item_views: number;
+  language_breakdown: { language: string; count: number; percentage: number }[];
+}

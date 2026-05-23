@@ -1,6 +1,7 @@
 import uuid
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.services.storage_service import upload_menu_image
 
 from app.core.dependencies import get_current_owner, get_db
 from app.models.owner import Owner
@@ -178,3 +179,19 @@ async def reorder_items(
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     return await menu_service.reorder_items(db, category_id, payload.ordered_ids)
+
+@router.post("/branch/{branch_id}/upload-image")
+async def upload_item_image(
+    branch_id: uuid.UUID,
+    file: UploadFile = File(...),
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Upload a menu item image.
+    Returns the URL — frontend stores it when creating/updating an item.
+    Upload first, then pass the URL in MenuItemCreate or MenuItemUpdate.
+    """
+    await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    url = await upload_menu_image(file, str(branch_id))
+    return {"url": url}

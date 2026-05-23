@@ -269,10 +269,11 @@ async def reorder_items(
 async def get_full_menu(
     db: AsyncSession,
     branch_id: uuid.UUID,
+    lang: str = "en",
 ) -> list[Category]:
     """
-    Returns all active categories with their active items nested.
-    Used by both the admin preview and the public menu endpoint.
+    Returns active categories with nested items.
+    Resolves translations with English fallback.
     """
     result = await db.execute(
         select(Category)
@@ -285,13 +286,27 @@ async def get_full_menu(
     categories = list(result.scalars().all())
 
     for category in categories:
+        # Resolve translation — fall back to English if lang not available
+        category.name = (
+            category.name.get(lang) or category.name.get("en", "")
+        )
+
         items_result = await db.execute(
             select(MenuItem)
-            .where(
-                MenuItem.category_id == category.id,
-            )
+            .where(MenuItem.category_id == category.id)
             .order_by(MenuItem.display_order)
         )
-        category.items = list(items_result.scalars().all())
+        items = list(items_result.scalars().all())
+
+        for item in items:
+            item.name = (
+                item.name.get(lang) or item.name.get("en", "")
+            )
+            if item.description:
+                item.description = (
+                    item.description.get(lang) or item.description.get("en")
+                )
+
+        category.items = items
 
     return categories

@@ -3,27 +3,40 @@ from datetime import datetime
 from pydantic import BaseModel, field_validator
 
 
-# ─── Category Schemas ────────────────────────────────────────────
+# ─── Category Schemas ─────────────────────────────────────────────
 
 class CategoryCreate(BaseModel):
     branch_id: uuid.UUID
-    name: str
+    name: dict                    # {"en": "Starters", "th": "..."}
+
+    @field_validator("name")
+    @classmethod
+    def must_have_english(cls, v: dict) -> dict:
+        if "en" not in v or not str(v["en"]).strip():
+            raise ValueError("English name ('en') is required")
+        return v
 
 
 class CategoryUpdate(BaseModel):
-    name: str | None = None
+    name: dict | None = None
     is_active: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def must_have_english(cls, v: dict | None) -> dict | None:
+        if v is not None and ("en" not in v or not str(v["en"]).strip()):
+            raise ValueError("English name ('en') is required")
+        return v
 
 
 class CategoryReorder(BaseModel):
-    """List of category IDs in the new desired order."""
     ordered_ids: list[uuid.UUID]
 
 
 class CategoryResponse(BaseModel):
     id: uuid.UUID
     branch_id: uuid.UUID
-    name: str
+    name: dict
     display_order: int
     is_active: bool
     created_at: datetime
@@ -35,14 +48,21 @@ class CategoryResponse(BaseModel):
 
 class MenuItemCreate(BaseModel):
     category_id: uuid.UUID
-    name: str
-    description: str | None = None
+    name: dict                    # {"en": "Grilled Salmon", "th": "..."}
+    description: dict | None = None
     price: float
     image_url: str | None = None
     is_available: bool = True
     prep_time_min: int | None = None
     tags: list[str] | None = None
     tax_percent: float = 0.0
+
+    @field_validator("name")
+    @classmethod
+    def must_have_english(cls, v: dict) -> dict:
+        if "en" not in v or not str(v["en"]).strip():
+            raise ValueError("English name ('en') is required")
+        return v
 
     @field_validator("price")
     @classmethod
@@ -60,8 +80,8 @@ class MenuItemCreate(BaseModel):
 
 
 class MenuItemUpdate(BaseModel):
-    name: str | None = None
-    description: str | None = None
+    name: dict | None = None
+    description: dict | None = None
     price: float | None = None
     image_url: str | None = None
     is_available: bool | None = None
@@ -71,15 +91,14 @@ class MenuItemUpdate(BaseModel):
 
 
 class MenuItemReorder(BaseModel):
-    """List of item IDs in the new desired order."""
     ordered_ids: list[uuid.UUID]
 
 
 class MenuItemResponse(BaseModel):
     id: uuid.UUID
     category_id: uuid.UUID
-    name: str
-    description: str | None
+    name: dict
+    description: dict | None
     price: float
     image_url: str | None
     is_available: bool
@@ -92,8 +111,7 @@ class MenuItemResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ─── Full Menu Response (used by public endpoint) ─────────────────
+# ─── Full Menu Response ───────────────────────────────────────────
 
 class CategoryWithItemsResponse(CategoryResponse):
-    """Category with its items nested inside — used for public menu."""
     items: list[MenuItemResponse] = []

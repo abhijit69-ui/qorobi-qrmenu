@@ -8,7 +8,8 @@ class Category(Base):
     __tablename__ = "categories"
 
     branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id", ondelete="CASCADE"), nullable=False, index=True)
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[dict] = mapped_column(JSON, nullable=False)
+    # {"en": "Starters", "th": "อาหารเรียกน้ำย่อย", "ar": "المقبلات"}
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
@@ -21,20 +22,16 @@ class MenuItem(Base):
     __tablename__ = "menu_items"
 
     category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"), nullable=False, index=True)
-
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    name: Mapped[dict] = mapped_column(JSON, nullable=False)
+    # {"en": "Grilled Salmon", "th": "แซลมอนย่าง", "ar": "سلمون مشوي"}
+    description: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # {"en": "Fresh atlantic salmon...", "th": "..."}
     price: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
     image_url: Mapped[str | None] = mapped_column(String, nullable=True)
-
     is_available: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     prep_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
-
-    # Flexible tags — e.g. ["vegan", "spicy", "chef's special"]
     tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
-
-    # India/SEA tax field
     tax_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=0.0, nullable=False)
 
     # Relationships
