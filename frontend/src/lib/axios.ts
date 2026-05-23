@@ -1,6 +1,5 @@
 import axios from 'axios';
 
-// Extend Window type to include Clerk
 declare global {
   interface Window {
     Clerk?: {
@@ -16,16 +15,27 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-api.interceptors.request.use(async (config) => {
+async function getClerkToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+
+  // Wait for Clerk to be ready — max 3 seconds
+  let attempts = 0;
+  while (!window.Clerk?.session && attempts < 30) {
+    await new Promise((r) => setTimeout(r, 100));
+    attempts++;
+  }
+
   try {
-    if (typeof window !== 'undefined' && window.Clerk?.session) {
-      const token = await window.Clerk.session.getToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
+    return (await window.Clerk?.session?.getToken()) ?? null;
   } catch {
-    // No token — public route, continue without auth
+    return null;
+  }
+}
+
+api.interceptors.request.use(async (config) => {
+  const token = await getClerkToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });

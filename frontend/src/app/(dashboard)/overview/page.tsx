@@ -72,11 +72,13 @@ export default function OverviewPage() {
         </div>
 
         {/* Charts row — Scans takes 2 cols, Visitors takes 1 */}
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
-          <div className='lg:col-span-2'>
+        <div className='grid grid-cols-1 lg:grid-cols-5 gap-4'>
+          <div className='lg:col-span-3'>
             <ScansChart data={mockScans} />
           </div>
-          <VisitorsChart total={864} unique={777} returning={259} />
+          <div className='lg:col-span-2'>
+            <VisitorsChart total={864} unique={777} returning={259} />
+          </div>
         </div>
 
         {/* Bottom row — Top Items | Recent Activity | Quick Actions + Subscription stacked */}

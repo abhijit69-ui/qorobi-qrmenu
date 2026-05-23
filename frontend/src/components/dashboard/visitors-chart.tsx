@@ -1,19 +1,34 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from 'recharts';
+import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 
 interface VisitorsChartProps {
   total: number;
   unique: number;
   returning: number;
+}
+
+interface ChartEntry {
+  name: string;
+  value: number;
+  color: string;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: { name: string; value: number; payload: ChartEntry }[];
+}
+
+function CustomTooltip({ active, payload }: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const entry = payload[0];
+  return (
+    <div className='bg-card border border-border rounded-lg px-3 py-2 text-xs shadow-sm'>
+      <p className='font-medium'>{entry.name}</p>
+      <p className='text-muted-foreground'>{entry.value} visitors</p>
+    </div>
+  );
 }
 
 export function VisitorsChart({
@@ -22,62 +37,53 @@ export function VisitorsChart({
   returning,
 }: VisitorsChartProps) {
   const newVisitors = unique - returning;
-  const data = [
-    { name: 'New', value: newVisitors, color: 'hsl(var(--primary))' },
-    { name: 'Returning', value: returning, color: 'hsl(var(--primary) / 0.5)' },
+
+  const data: ChartEntry[] = [
+    { name: 'New', value: newVisitors, color: 'var(--color-chart-1)' },
+    { name: 'Returning', value: returning, color: 'var(--color-chart-2)' },
   ];
 
   return (
-    <Card>
-      <CardHeader className='pb-0'>
+    <Card className='h-full'>
+      <CardHeader className='pb-2'>
         <CardTitle className='text-sm font-semibold'>Visitors</CardTitle>
         <p className='text-xs text-muted-foreground'>New vs returning</p>
       </CardHeader>
-      <CardContent>
-        <div className='flex items-center justify-center'>
-          <div className='relative'>
-            <ResponsiveContainer width={160} height={160}>
-              <PieChart>
-                <Pie
-                  data={data}
-                  cx='50%'
-                  cy='50%'
-                  innerRadius={50}
-                  outerRadius={72}
-                  paddingAngle={3}
-                  dataKey='value'
-                  strokeWidth={0}
-                >
-                  {data.map((entry, index) => (
-                    <Cell key={index} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--card))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
-                  formatter={(value) => [value, '']}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            {/* Center label */}
+      <CardContent className='flex flex-col items-center justify-between h-[calc(100%-4rem)] pt-2'>
+        {/* Donut centered */}
+        <div className='flex-1 flex items-center justify-center'>
+          <div className='relative w-[160px] h-[160px]'>
+            <PieChart width={160} height={160}>
+              <Pie
+                data={data}
+                cx={75}
+                cy={75}
+                innerRadius={48}
+                outerRadius={72}
+                paddingAngle={3}
+                dataKey='value'
+                strokeWidth={0}
+              >
+                {data.map((entry) => (
+                  <Cell key={entry.name} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip content={<CustomTooltip />} />
+            </PieChart>
             <div className='absolute inset-0 flex flex-col items-center justify-center pointer-events-none'>
-              <p className='text-2xl font-bold'>{total}</p>
+              <p className='text-xl font-bold leading-tight'>{total}</p>
               <p className='text-xs text-muted-foreground'>Total</p>
             </div>
           </div>
         </div>
 
-        {/* Legend */}
-        <div className='space-y-2 mt-2'>
+        {/* Legend at bottom */}
+        <div className='w-full space-y-2 pt-4'>
           {data.map((entry) => (
             <div key={entry.name} className='flex items-center justify-between'>
               <div className='flex items-center gap-2'>
                 <div
-                  className='w-2.5 h-2.5 rounded-full'
+                  className='w-2.5 h-2.5 rounded-full shrink-0'
                   style={{ backgroundColor: entry.color }}
                 />
                 <span className='text-xs text-muted-foreground'>
