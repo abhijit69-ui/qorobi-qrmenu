@@ -24,17 +24,17 @@ export function formatDate(date: string | Date): string {
 }
 
 export function generateVisitorId(): string {
-  const existing = localStorage.getItem('servora_visitor_id');
+  const existing = localStorage.getItem('qorobi_visitor_id');
   if (existing) return existing;
   const id = crypto.randomUUID();
-  localStorage.setItem('servora_visitor_id', id);
+  localStorage.setItem('qorobi_visitor_id', id);
   return id;
 }
 
 export function getSessionId(): string {
-  const existing = sessionStorage.getItem('servora_session_id');
+  const existing = sessionStorage.getItem('qorobi_session_id');
   if (existing) return existing;
   const id = crypto.randomUUID();
-  sessionStorage.setItem('servora_session_id', id);
+  sessionStorage.setItem('qorobi_session_id', id);
   return id;
 }

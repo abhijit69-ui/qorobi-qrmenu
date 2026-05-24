@@ -20,7 +20,7 @@ export const useBranchStore = create<BranchStore>()(
       reset: () => set({ currentBusiness: null, currentBranch: null }),
     }),
     {
-      name: 'servora-branch', // persists to localStorage
+      name: 'qorobi-branch', // persists to localStorage
     },
   ),
 );

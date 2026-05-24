@@ -5,7 +5,7 @@ from app.core.config import settings
 from app.api.v1.router import api_router
 
 app = FastAPI(
-    title="Servora API",
+    title="Qorobi API",
     version="1.0.0",
     docs_url="/docs" if settings.is_dev else None,
     redoc_url="/redoc" if settings.is_dev else None,
@@ -15,9 +15,9 @@ origins = [
     "http://localhost:3000",
     "http://localhost:3001",
     settings.FRONTEND_URL,
-    "https://servora.io",
-    "https://www.servora.io",
-    "https://app.servora.io",
+    "https://qorobi.io",
+    "https://www.qorobi.io",
+    "https://app.qorobi.io",
 ]
 
 app.add_middleware(

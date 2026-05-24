@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Servora — Restaurant Menu Management',
+  title: 'Qorobi — Restaurant Menu Management',
   description: 'Digital QR menus for modern restaurants',
 };
 

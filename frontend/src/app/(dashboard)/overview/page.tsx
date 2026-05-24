@@ -1,3 +1,5 @@
+'use client';
+
 import { PageHeader } from '@/components/dashboard/page-header';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { ScansChart } from '@/components/dashboard/scans-chart';
@@ -5,29 +7,37 @@ import { TopItemsCard } from '@/components/dashboard/top-items-card';
 import { QuickActions } from '@/components/dashboard/quick-actions';
 import { RecentActivity } from '@/components/dashboard/recent-activity';
 import { SubscriptionCard } from '@/components/dashboard/subscription-card';
-import { QrCode, Users, Eye, Trophy } from 'lucide-react';
 import { VisitorsChart } from '@/components/dashboard/visitors-chart';
+import { Skeleton } from '@/components/ui/skeleton';
+import { QrCode, Users, Eye, Trophy } from 'lucide-react';
+import { useBranchStore } from '@/stores/branch-store';
+import { useBranchAnalytics } from '@/hooks/use-analytics';
+import { useBusinesses, useBranches } from '@/hooks/use-businesses';
 
-// Mock data — will come from API once we wire TanStack Query
-const mockScans = [
-  { date: '2025-05-14', count: 120 },
-  { date: '2025-05-15', count: 180 },
-  { date: '2025-05-16', count: 150 },
-  { date: '2025-05-17', count: 320 },
-  { date: '2025-05-18', count: 280 },
-  { date: '2025-05-19', count: 310 },
-  { date: '2025-05-20', count: 390 },
-];
-
-const mockTopItems = [
-  { item_id: '1', item_name: 'Truffle Pasta', view_count: 328 },
-  { item_id: '2', item_name: 'Classic Cheesecake', view_count: 280 },
-  { item_id: '3', item_name: 'Iced Caramel Latte', view_count: 245 },
-  { item_id: '4', item_name: 'Margherita Pizza', view_count: 198 },
-  { item_id: '5', item_name: 'Caesar Salad', view_count: 135 },
-];
+// Fallback empty chart data for new accounts
+const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
+  const d = new Date();
+  d.setDate(d.getDate() - (6 - i));
+  return { date: d.toISOString().split('T')[0], count: 0 };
+});
 
 export default function OverviewPage() {
+  const { currentBusiness, currentBranch } = useBranchStore();
+
+  // Ensure store is hydrated from API if empty
+  useBusinesses();
+  useBranches(currentBusiness?.id ?? null);
+
+  const { data: analytics, isLoading } = useBranchAnalytics(
+    currentBranch?.id ?? null,
+  );
+
+  const scansData = analytics?.scans_last_7_days?.length
+    ? analytics.scans_last_7_days
+    : EMPTY_SCANS;
+
+  const topItem = analytics?.top_items?.[0]?.item_name ?? '—';
+
   return (
     <div className='flex flex-col min-h-full'>
       <PageHeader
@@ -38,58 +48,85 @@ export default function OverviewPage() {
       <div className='p-6 space-y-6'>
         {/* Stat Cards */}
         <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
-          <StatCard
-            title='Total Scans'
-            value='1,248'
-            change={18.6}
-            changeLabel='vs last week'
-            icon={<QrCode className='w-5 h-5 text-primary' />}
-            iconClassName='bg-primary/10'
-          />
-          <StatCard
-            title='Unique Visitors'
-            value='864'
-            change={14.2}
-            changeLabel='vs last week'
-            icon={<Users className='w-5 h-5 text-blue-600' />}
-            iconClassName='bg-blue-500/10'
-          />
-          <StatCard
-            title='Item Views'
-            value='3,215'
-            change={21.4}
-            changeLabel='vs last week'
-            icon={<Eye className='w-5 h-5 text-amber-600' />}
-            iconClassName='bg-amber-500/10'
-          />
-          <StatCard
-            title='Top Item'
-            value='Truffle Pasta'
-            changeLabel='328 views'
-            icon={<Trophy className='w-5 h-5 text-emerald-600' />}
-            iconClassName='bg-emerald-500/10'
-          />
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className='h-[110px] rounded-xl' />
+            ))
+          ) : (
+            <>
+              <StatCard
+                title='Total Scans'
+                value={analytics?.total_scans?.toLocaleString() ?? '0'}
+                icon={<QrCode className='w-5 h-5 text-primary' />}
+                iconClassName='bg-primary/10'
+              />
+              <StatCard
+                title='Unique Visitors'
+                value={analytics?.unique_visitors?.toLocaleString() ?? '0'}
+                icon={<Users className='w-5 h-5 text-blue-600' />}
+                iconClassName='bg-blue-500/10'
+              />
+              <StatCard
+                title='Item Views'
+                value={analytics?.total_item_views?.toLocaleString() ?? '0'}
+                icon={<Eye className='w-5 h-5 text-amber-600' />}
+                iconClassName='bg-amber-500/10'
+              />
+              <StatCard
+                title='Top Item'
+                value={topItem}
+                changeLabel={
+                  analytics?.top_items?.[0]
+                    ? `${analytics.top_items[0].view_count} views`
+                    : 'No data yet'
+                }
+                icon={<Trophy className='w-5 h-5 text-emerald-600' />}
+                iconClassName='bg-emerald-500/10'
+              />
+            </>
+          )}
         </div>
 
-        {/* Charts row — Scans takes 2 cols, Visitors takes 1 */}
+        {/* Charts row */}
         <div className='grid grid-cols-1 lg:grid-cols-5 gap-4'>
           <div className='lg:col-span-3'>
-            <ScansChart data={mockScans} />
+            {isLoading ? (
+              <Skeleton className='h-[320px] rounded-xl' />
+            ) : (
+              <ScansChart data={scansData} />
+            )}
           </div>
           <div className='lg:col-span-2'>
-            <VisitorsChart total={864} unique={777} returning={259} />
+            {isLoading ? (
+              <Skeleton className='h-[320px] rounded-xl' />
+            ) : (
+              <VisitorsChart
+                total={analytics?.total_scans ?? 0}
+                unique={analytics?.unique_visitors ?? 0}
+                returning={analytics?.returning_visitors ?? 0}
+              />
+            )}
           </div>
         </div>
 
-        {/* Bottom row — Top Items | Recent Activity | Quick Actions + Subscription stacked */}
         {/* Bottom row */}
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
-          <TopItemsCard items={mockTopItems} />
-          <RecentActivity />
-          <div className='flex flex-col gap-4'>
-            <QuickActions />
-            <SubscriptionCard />
-          </div>
+          {isLoading ? (
+            <>
+              <Skeleton className='h-[300px] rounded-xl' />
+              <Skeleton className='h-[300px] rounded-xl' />
+              <Skeleton className='h-[300px] rounded-xl' />
+            </>
+          ) : (
+            <>
+              <TopItemsCard items={analytics?.top_items ?? []} />
+              <RecentActivity />
+              <div className='flex flex-col gap-4'>
+                <QuickActions />
+                <SubscriptionCard />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

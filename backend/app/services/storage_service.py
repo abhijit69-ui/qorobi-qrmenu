@@ -42,7 +42,7 @@ async def upload_menu_image(
     try:
         result = cloudinary.uploader.upload(
             contents,
-            folder=f"servora/branches/{branch_id}/menu",
+            folder=f"qorobi/branches/{branch_id}/menu",
             # Auto-optimize: convert to webp, resize to max 800px width
             transformation=[
                 {"width": 800, "crop": "limit"},
@@ -84,7 +84,7 @@ async def upload_branch_logo(
     try:
         result = cloudinary.uploader.upload(
             contents,
-            folder=f"servora/branches/{branch_id}/logo",
+            folder=f"qorobi/branches/{branch_id}/logo",
             transformation=[
                 {"width": 400, "height": 400, "crop": "fill", "gravity": "auto"},
                 {"quality": "auto"},

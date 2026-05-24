@@ -54,7 +54,7 @@ export function RecentActivity() {
           <p className='text-xs text-muted-foreground'>Latest changes</p>
         </div>
       </CardHeader>
-      <CardContent className='px-4 pb-4 flex flex-col flex-1'>
+      {/* <CardContent className='px-4 pb-4 flex flex-col flex-1'>
         <div className='flex flex-col space-y-6 flex-1'>
           {activities.map((activity) => (
             <div key={activity.id} className='flex items-center gap-3'>
@@ -83,6 +83,18 @@ export function RecentActivity() {
             View All Activity
             <ArrowRight className='w-3.5 h-3.5' />
           </Link>
+        </div>
+      </CardContent> */}
+
+      <CardContent>
+        <div className='flex flex-col items-center justify-center py-8 text-center'>
+          <div className='w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3'>
+            <RefreshCw className='w-5 h-5 text-muted-foreground' />
+          </div>
+          <p className='text-sm font-medium'>No activity yet</p>
+          <p className='text-xs text-muted-foreground mt-1'>
+            Actions like menu updates and QR downloads will appear here.
+          </p>
         </div>
       </CardContent>
     </Card>

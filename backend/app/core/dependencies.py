@@ -34,15 +34,26 @@ async def get_current_owner(
     """
     payload = await verify_clerk_token(credentials.credentials)
 
-    clerk_user_id = payload.get("sub")
-    email = payload.get("email", "")
-    full_name = payload.get("name", None)
+    clerk_user_id: str | None = payload.get("sub")
 
     if not clerk_user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token payload",
         )
+
+    # Clerk puts email in different places depending on JWT template.
+    # Check all known locations and fall back to None — never empty string.
+    raw_email: str | None = (
+        payload.get("email")                          # custom JWT template claim
+        or payload.get("primary_email_address")       # some Clerk versions
+        or (payload.get("email_addresses") or [None])[0]  # array form
+        or None
+    )
+    # Treat blank string the same as missing
+    email: str | None = raw_email.strip() if raw_email and raw_email.strip() else None
+
+    full_name: str | None = payload.get("name") or None
 
     owner, _ = await get_or_create_owner(
         db=db,

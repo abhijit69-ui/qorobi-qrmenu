@@ -23,3 +23,13 @@ export async function getBranches(businessId: string): Promise<Branch[]> {
   });
   return res.data;
 }
+
+export async function getBranch(
+  branchId: string,
+  businessId: string,
+): Promise<Branch> {
+  const res = await api.get<Branch>(`/branches/${branchId}`, {
+    params: { business_id: businessId },
+  });
+  return res.data;
+}

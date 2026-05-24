@@ -4,7 +4,8 @@ declare global {
   interface Window {
     Clerk?: {
       session?: {
-        getToken: () => Promise<string | null>;
+        getToken: (options?: { template?: string }) => Promise<string | null>;
+        reload: () => Promise<void>;
       };
     };
   }
@@ -26,7 +27,10 @@ async function getClerkToken(): Promise<string | null> {
   }
 
   try {
-    return (await window.Clerk?.session?.getToken()) ?? null;
+    return (
+      (await window.Clerk?.session?.getToken({ template: 'qorobi-auth' })) ??
+      null
+    );
   } catch {
     return null;
   }

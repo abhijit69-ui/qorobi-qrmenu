@@ -70,3 +70,12 @@ export interface AnalyticsDashboard {
   total_item_views: number;
   language_breakdown: { language: string; count: number; percentage: number }[];
 }
+
+// Extend Clerk's session claims type
+declare global {
+  interface CustomJwtSessionClaims {
+    metadata?: {
+      onboardingComplete?: boolean;
+    };
+  }
+}

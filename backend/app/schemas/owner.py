@@ -1,11 +1,12 @@
 import uuid
 from datetime import datetime
+from typing import Optional
 from pydantic import BaseModel, EmailStr
 
 
 class OwnerBase(BaseModel):
-    email: EmailStr
-    full_name: str | None = None
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = None
 
 
 class OwnerCreate(OwnerBase):
@@ -13,7 +14,7 @@ class OwnerCreate(OwnerBase):
 
 
 class OwnerUpdate(BaseModel):
-    full_name: str | None = None
+    full_name: Optional[str] = None
 
 
 class OwnerResponse(OwnerBase):

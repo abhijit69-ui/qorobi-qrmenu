@@ -15,6 +15,7 @@ import {
   ChevronsUpDown,
   Store,
   X,
+  Plus,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -38,43 +39,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+import { useBranchStore } from '@/stores/branch-store';
+import { useBusinesses, useBranches } from '@/hooks/use-businesses';
+import { Skeleton } from '@/components/ui/skeleton';
+
 const navItems = [
-  {
-    title: 'Overview',
-    href: '/overview',
-    icon: LayoutDashboard,
-  },
-  {
-    title: 'Menu Builder',
-    href: '/menu',
-    icon: UtensilsCrossed,
-  },
-  {
-    title: 'Orders',
-    href: '/orders',
-    icon: ShoppingBag,
-    badge: 'New',
-  },
-  {
-    title: 'Analytics',
-    href: '/analytics',
-    icon: BarChart3,
-  },
-  {
-    title: 'Branches',
-    href: '/branches',
-    icon: GitBranch,
-  },
-  {
-    title: 'QR Codes',
-    href: '/qr-codes',
-    icon: QrCode,
-  },
-  {
-    title: 'Settings',
-    href: '/settings',
-    icon: Settings,
-  },
+  { title: 'Overview', href: '/overview', icon: LayoutDashboard },
+  { title: 'Menu Builder', href: '/menu', icon: UtensilsCrossed },
+  { title: 'Orders', href: '/orders', icon: ShoppingBag, badge: 'New' },
+  { title: 'Analytics', href: '/analytics', icon: BarChart3 },
+  { title: 'Branches', href: '/branches', icon: GitBranch },
+  { title: 'QR Codes', href: '/qr-codes', icon: QrCode },
+  { title: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export function AppSidebar() {
@@ -82,16 +58,26 @@ export function AppSidebar() {
 
   const pathname = usePathname();
 
+  const {
+    currentBusiness,
+    currentBranch,
+    setCurrentBusiness,
+    setCurrentBranch,
+  } = useBranchStore();
+
+  const { data: businesses, isLoading: loadingBusinesses } = useBusinesses();
+  const { data: branches } = useBranches(currentBusiness?.id ?? null);
+
   return (
     <Sidebar>
       {/* ── Logo ── */}
       <SidebarHeader className='px-4 py-4'>
         <div className='flex items-center gap-3'>
           <div className='w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0'>
-            <span className='text-primary-foreground font-bold text-sm'>S</span>
+            <span className='text-primary-foreground font-bold text-sm'>Q</span>
           </div>
           <div className='flex-1 min-w-0'>
-            <p className='font-semibold text-sm'>Servora</p>
+            <p className='font-semibold text-sm'>Qorobi</p>
             <p className='text-xs text-muted-foreground'>
               Restaurant Management
             </p>
@@ -112,15 +98,26 @@ export function AppSidebar() {
       <div className='px-3 pb-2'>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className='w-full flex items-center gap-3 rounded-lg bg-sidebar-border px-3 py-2.5 hover:bg-sidebar-accent/80 transition-colors text-left border border-sidebar-border'>
+            <button className='w-full flex items-center gap-3 rounded-lg bg-sidebar-accent px-3 py-2.5 hover:bg-sidebar-accent/80 transition-colors text-left border border-sidebar-border'>
               <div className='w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center shrink-0'>
                 <Store className='w-3.5 h-3.5 text-primary' />
               </div>
               <div className='flex-1 min-w-0'>
-                <p className='text-sm font-medium truncate'>My Business</p>
-                <p className='text-xs text-muted-foreground truncate'>
-                  All Branches
-                </p>
+                {loadingBusinesses ? (
+                  <>
+                    <Skeleton className='h-3 w-24 mb-1' />
+                    <Skeleton className='h-2.5 w-16' />
+                  </>
+                ) : (
+                  <>
+                    <p className='text-sm font-medium truncate'>
+                      {currentBusiness?.name ?? 'Select Business'}
+                    </p>
+                    <p className='text-xs text-muted-foreground truncate'>
+                      {currentBranch?.name ?? 'Select Branch'}
+                    </p>
+                  </>
+                )}
               </div>
               <ChevronsUpDown className='w-4 h-4 text-muted-foreground shrink-0' />
             </button>
@@ -131,26 +128,69 @@ export function AppSidebar() {
             align='start'
             sideOffset={4}
           >
-            <DropdownMenuLabel className='text-xs text-muted-foreground'>
-              Branches
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className='flex items-center gap-2 cursor-pointer'>
-              <div className='w-5 h-5 rounded bg-primary/10 flex items-center justify-center'>
-                <Store className='w-3 h-3 text-primary' />
-              </div>
-              <div>
-                <p className='text-sm font-medium'>Main Branch</p>
-                <p className='text-xs text-muted-foreground'>Downtown</p>
-              </div>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {/* Branches under current business */}
+            {branches && branches.length > 0 && (
+              <>
+                <DropdownMenuLabel className='text-xs text-muted-foreground'>
+                  {currentBusiness?.name}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {branches.map((branch) => (
+                  <DropdownMenuItem
+                    key={branch.id}
+                    className='flex items-center gap-2 cursor-pointer'
+                    onClick={() => setCurrentBranch(branch)}
+                  >
+                    <div
+                      className='w-5 h-5 rounded shrink-0'
+                      style={{ backgroundColor: branch.theme_color }}
+                    />
+                    <div>
+                      <p className='text-sm font-medium'>{branch.name}</p>
+                      {branch.address && (
+                        <p className='text-xs text-muted-foreground'>
+                          {branch.address}
+                        </p>
+                      )}
+                    </div>
+                    {currentBranch?.id === branch.id && (
+                      <span className='ml-auto text-xs text-primary'>✓</span>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+              </>
+            )}
+
+            {/* Other businesses */}
+            {businesses && businesses.length > 1 && (
+              <>
+                <DropdownMenuLabel className='text-xs text-muted-foreground'>
+                  Switch Business
+                </DropdownMenuLabel>
+                {businesses
+                  .filter((b) => b.id !== currentBusiness?.id)
+                  .map((business) => (
+                    <DropdownMenuItem
+                      key={business.id}
+                      className='cursor-pointer'
+                      onClick={() => setCurrentBusiness(business)}
+                    >
+                      <Store className='w-4 h-4 mr-2' />
+                      {business.name}
+                    </DropdownMenuItem>
+                  ))}
+                <DropdownMenuSeparator />
+              </>
+            )}
+
             <DropdownMenuItem asChild>
               <Link
                 href='/branches'
-                className='text-xs text-muted-foreground cursor-pointer'
+                className='flex items-center gap-2 cursor-pointer text-xs text-muted-foreground'
               >
-                Manage branches →
+                <Plus className='w-3.5 h-3.5' />
+                Manage branches
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
