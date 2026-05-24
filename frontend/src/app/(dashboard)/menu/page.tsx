@@ -12,7 +12,6 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
-  arrayMove,
 } from '@dnd-kit/sortable';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { CategoryList } from '@/components/menu/category-list';
@@ -52,6 +51,7 @@ import {
   useDeleteItem,
   useToggleAvailability,
   useUploadMenuImage,
+  useFullMenu,
 } from '@/hooks/use-menu';
 import type { Category, MenuItem } from '@/types/api';
 import type { SaveItemData } from '@/components/menu/item-editor';
@@ -77,14 +77,16 @@ export default function MenuPage() {
     null,
   );
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
-  // Accumulates real item counts per category as each is visited — persists across switches
-  const [itemCountsMap, setItemCountsMap] = useState<Record<string, number>>(
-    {},
-  );
+
+  // Sensors for drag and drop
+  const sensors = useSensors(useSensor(PointerSensor));
 
   // Queries
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories(branchId);
+
+  // Fetch full menu once on load to get accurate counts for all categories immediately
+  const { data: fullMenu } = useFullMenu(branchId);
 
   // Derive activeCategory BEFORE useItems so we can pass the right categoryId.
   // selectedCategory is null on first render — fall back to first category.
@@ -96,19 +98,28 @@ export default function MenuPage() {
     activeCategory?.id ?? null,
   );
 
-  // Whenever items finish loading for the active category, record the count.
-  // This accumulates across category switches so badges stay accurate.
+  // Visited counts accumulate as categories are clicked — used as fallback
+  // when fullMenu hasn't loaded yet or after mutations invalidate fullMenu.
+  const [visitedCountsMap, setVisitedCountsMap] = useState<
+    Record<string, number>
+  >({});
+
   useEffect(() => {
     if (activeCategory && !loadingItems) {
-      setItemCountsMap((prev) => ({
+      setVisitedCountsMap((prev) => ({
         ...prev,
         [activeCategory.id]: items.length,
       }));
     }
   }, [activeCategory?.id, items.length, loadingItems]);
 
+  // Build counts — prefer fullMenu (accurate from first render), fall back to visited counts
   const itemCounts = categories.reduce(
-    (acc, cat) => ({ ...acc, [cat.id]: itemCountsMap[cat.id] ?? 0 }),
+    (acc, cat) => {
+      const fullMenuCat = fullMenu?.find((c) => c.id === cat.id);
+      const count = fullMenuCat?.items?.length ?? visitedCountsMap[cat.id] ?? 0;
+      return { ...acc, [cat.id]: count };
+    },
     {} as Record<string, number>,
   );
 
@@ -135,16 +146,12 @@ export default function MenuPage() {
   // Handlers
   const handleSaveItem = useCallback(
     async (data: SaveItemData) => {
-      // createItem API doesn't accept null for description — convert to undefined
       const createPayload = {
         ...data,
         description: data.description ?? undefined,
       };
       if (editingItem) {
-        await updateItem.mutateAsync({
-          itemId: editingItem.id,
-          data,
-        });
+        await updateItem.mutateAsync({ itemId: editingItem.id, data });
       } else {
         await createItem.mutateAsync(createPayload);
       }
@@ -163,7 +170,6 @@ export default function MenuPage() {
       const newCategory = await createCategory.mutateAsync({
         en: newCategoryName,
       });
-      // Auto-select the newly created category
       setSelectedCategory(newCategory);
     }
     setAddCategoryOpen(false);
@@ -174,12 +180,10 @@ export default function MenuPage() {
   const handleItemReorder = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    // Reorder is visual only for now — full reorder endpoint call here
+    // Visual reorder only for now — full reorder endpoint call to be added
   };
 
   const isEditorOpen = editingItem !== undefined;
-  // Add at the top of the component alongside other state
-  const sensors = useSensors(useSensor(PointerSensor));
 
   return (
     <div className='flex flex-col h-screen'>

@@ -12,6 +12,7 @@ import {
   deleteItem,
   toggleItemAvailability,
   uploadMenuImage,
+  getFullMenu,
 } from '@/lib/api/menu';
 import type { Category, MenuItem } from '@/types/api';
 
@@ -205,5 +206,14 @@ export function useUploadMenuImage(branchId: string) {
   return useMutation({
     mutationFn: (file: File) => uploadMenuImage(branchId, file),
     onError: () => toast.error('Image upload failed'),
+  });
+}
+
+export function useFullMenu(branchId: string | null) {
+  return useQuery({
+    queryKey: ['full-menu', branchId],
+    queryFn: () => getFullMenu(branchId!),
+    enabled: !!branchId,
+    staleTime: 30 * 1000,
   });
 }
