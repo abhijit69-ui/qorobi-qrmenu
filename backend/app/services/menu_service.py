@@ -1,6 +1,7 @@
 import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 
 from app.models.menu import Category, MenuItem
@@ -269,11 +270,12 @@ async def reorder_items(
 async def get_full_menu(
     db: AsyncSession,
     branch_id: uuid.UUID,
-    lang: str = "en",
 ) -> list[Category]:
     """
-    Returns active categories with nested items.
-    Resolves translations with English fallback.
+    Returns active categories with their items eagerly loaded.
+    Used by the admin dashboard to get accurate item counts.
+    selectinload fetches all items in one extra query — no N+1,
+    no lazy-load, no greenlet errors.
     """
     result = await db.execute(
         select(Category)
@@ -281,32 +283,7 @@ async def get_full_menu(
             Category.branch_id == branch_id,
             Category.is_active == True,
         )
+        .options(selectinload(Category.items))
         .order_by(Category.display_order)
     )
-    categories = list(result.scalars().all())
-
-    for category in categories:
-        # Resolve translation — fall back to English if lang not available
-        category.name = (
-            category.name.get(lang) or category.name.get("en", "")
-        )
-
-        items_result = await db.execute(
-            select(MenuItem)
-            .where(MenuItem.category_id == category.id)
-            .order_by(MenuItem.display_order)
-        )
-        items = list(items_result.scalars().all())
-
-        for item in items:
-            item.name = (
-                item.name.get(lang) or item.name.get("en", "")
-            )
-            if item.description:
-                item.description = (
-                    item.description.get(lang) or item.description.get("en")
-                )
-
-        category.items = items
-
-    return categories
+    return list(result.scalars().all())

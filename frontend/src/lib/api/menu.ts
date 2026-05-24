@@ -125,6 +125,18 @@ export async function toggleItemAvailability(
   return res.data;
 }
 
+export async function reorderItems(
+  branchId: string,
+  categoryId: string,
+  orderedIds: string[],
+): Promise<MenuItem[]> {
+  const res = await api.put<MenuItem[]>(
+    `/menu/branch/${branchId}/categories/${categoryId}/items/reorder`,
+    { ordered_ids: orderedIds },
+  );
+  return res.data;
+}
+
 export async function uploadMenuImage(
   branchId: string,
   file: File,

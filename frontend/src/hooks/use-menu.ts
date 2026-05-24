@@ -13,6 +13,7 @@ import {
   toggleItemAvailability,
   uploadMenuImage,
   getFullMenu,
+  reorderItems,
 } from '@/lib/api/menu';
 import type { Category, MenuItem } from '@/types/api';
 
@@ -198,6 +199,36 @@ export function useToggleAvailability(branchId: string, categoryId: string) {
         qc.setQueryData(menuKeys.items(branchId, categoryId), ctx.previous);
       }
       toast.error('Failed to update availability');
+    },
+  });
+}
+
+export function useReorderItems(branchId: string, categoryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderedIds: string[]) =>
+      reorderItems(branchId, categoryId, orderedIds),
+    onMutate: async (orderedIds) => {
+      // Optimistic update — reorder immediately in the UI
+      await qc.cancelQueries({
+        queryKey: menuKeys.items(branchId, categoryId),
+      });
+      const previous = qc.getQueryData<MenuItem[]>(
+        menuKeys.items(branchId, categoryId),
+      );
+      if (previous) {
+        const reordered = orderedIds
+          .map((id) => previous.find((i) => i.id === id)!)
+          .filter(Boolean);
+        qc.setQueryData(menuKeys.items(branchId, categoryId), reordered);
+      }
+      return { previous };
+    },
+    onError: (_err, _ids, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(menuKeys.items(branchId, categoryId), ctx.previous);
+      }
+      toast.error('Failed to reorder items');
     },
   });
 }

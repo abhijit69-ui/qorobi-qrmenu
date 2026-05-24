@@ -12,6 +12,7 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
+  arrayMove,
 } from '@dnd-kit/sortable';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { CategoryList } from '@/components/menu/category-list';
@@ -52,6 +53,7 @@ import {
   useToggleAvailability,
   useUploadMenuImage,
   useFullMenu,
+  useReorderItems,
 } from '@/hooks/use-menu';
 import type { Category, MenuItem } from '@/types/api';
 import type { SaveItemData } from '@/components/menu/item-editor';
@@ -111,7 +113,7 @@ export default function MenuPage() {
         [activeCategory.id]: items.length,
       }));
     }
-  }, [activeCategory?.id, items.length, loadingItems]);
+  }, [activeCategory?.id, items.length, loadingItems, activeCategory]);
 
   // Build counts — prefer fullMenu (accurate from first render), fall back to visited counts
   const itemCounts = categories.reduce(
@@ -132,6 +134,10 @@ export default function MenuPage() {
   const updateItem = useUpdateItem(branchId!, activeCategory?.id ?? '');
   const deleteItem = useDeleteItem(branchId!, activeCategory?.id ?? '');
   const toggleAvailability = useToggleAvailability(
+    branchId!,
+    activeCategory?.id ?? '',
+  );
+  const reorderItemsMutation = useReorderItems(
     branchId!,
     activeCategory?.id ?? '',
   );
@@ -180,7 +186,15 @@ export default function MenuPage() {
   const handleItemReorder = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    // Visual reorder only for now — full reorder endpoint call to be added
+
+    // Use the full items list (not filteredItems) so we always send
+    // all IDs — the backend requires the complete ordered set
+    const oldIndex = items.findIndex((i) => i.id === active.id);
+    const newIndex = items.findIndex((i) => i.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(items, oldIndex, newIndex);
+    reorderItemsMutation.mutate(reordered.map((i) => i.id));
   };
 
   const isEditorOpen = editingItem !== undefined;
