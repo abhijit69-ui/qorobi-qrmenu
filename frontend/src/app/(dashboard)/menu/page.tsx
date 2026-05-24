@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -54,6 +54,7 @@ import {
   useUploadMenuImage,
 } from '@/hooks/use-menu';
 import type { Category, MenuItem } from '@/types/api';
+import type { SaveItemData } from '@/components/menu/item-editor';
 
 export default function MenuPage() {
   const { currentBranch } = useBranchStore();
@@ -76,18 +77,40 @@ export default function MenuPage() {
     null,
   );
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
+  // Accumulates real item counts per category as each is visited — persists across switches
+  const [itemCountsMap, setItemCountsMap] = useState<Record<string, number>>(
+    {},
+  );
 
   // Queries
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories(branchId);
-  const { data: items = [], isLoading: loadingItems } = useItems(
-    branchId,
-    selectedCategory?.id ?? null,
-  );
 
-  // Auto-select first category
+  // Derive activeCategory BEFORE useItems so we can pass the right categoryId.
+  // selectedCategory is null on first render — fall back to first category.
   const activeCategory =
     selectedCategory ?? (categories.length > 0 ? categories[0] : null);
+
+  const { data: items = [], isLoading: loadingItems } = useItems(
+    branchId,
+    activeCategory?.id ?? null,
+  );
+
+  // Whenever items finish loading for the active category, record the count.
+  // This accumulates across category switches so badges stay accurate.
+  useEffect(() => {
+    if (activeCategory && !loadingItems) {
+      setItemCountsMap((prev) => ({
+        ...prev,
+        [activeCategory.id]: items.length,
+      }));
+    }
+  }, [activeCategory?.id, items.length, loadingItems]);
+
+  const itemCounts = categories.reduce(
+    (acc, cat) => ({ ...acc, [cat.id]: itemCountsMap[cat.id] ?? 0 }),
+    {} as Record<string, number>,
+  );
 
   // Mutations
   const createCategory = useCreateCategory(branchId!);
@@ -103,12 +126,6 @@ export default function MenuPage() {
   );
   const uploadImage = useUploadMenuImage(branchId!);
 
-  // Computed
-  const itemCounts = categories.reduce(
-    (acc, cat) => ({ ...acc, [cat.id]: 0 }),
-    {} as Record<string, number>,
-  );
-
   const filteredItems = items.filter((item) => {
     if (!searchQuery) return true;
     const name = item.name['en'] ?? Object.values(item.name)[0] ?? '';
@@ -117,14 +134,19 @@ export default function MenuPage() {
 
   // Handlers
   const handleSaveItem = useCallback(
-    async (data: Parameters<typeof createItem.mutateAsync>[0]) => {
+    async (data: SaveItemData) => {
+      // createItem API doesn't accept null for description — convert to undefined
+      const createPayload = {
+        ...data,
+        description: data.description ?? undefined,
+      };
       if (editingItem) {
         await updateItem.mutateAsync({
           itemId: editingItem.id,
           data,
         });
       } else {
-        await createItem.mutateAsync(data);
+        await createItem.mutateAsync(createPayload);
       }
       setEditingItem(undefined);
     },
@@ -138,7 +160,11 @@ export default function MenuPage() {
         data: { name: { en: newCategoryName } },
       });
     } else {
-      await createCategory.mutateAsync({ en: newCategoryName });
+      const newCategory = await createCategory.mutateAsync({
+        en: newCategoryName,
+      });
+      // Auto-select the newly created category
+      setSelectedCategory(newCategory);
     }
     setAddCategoryOpen(false);
     setEditingCategory(null);

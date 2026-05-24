@@ -17,6 +17,24 @@ import type { MenuItem, Category } from '@/types/api';
 import { SUPPORTED_LANGUAGES } from '@/lib/constants';
 import { formatCurrency } from '@/lib/utils';
 
+// ─── Helpers for setValueAs ───────────────────────────────────────
+
+const toNumber = (v: unknown): number => {
+  const n = parseFloat(String(v));
+  return isNaN(n) ? 0 : n;
+};
+
+const toNumOrNull = (v: unknown): number | null => {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = parseInt(String(v), 10);
+  return isNaN(n) ? null : n;
+};
+
+// ─── Schema ───────────────────────────────────────────────────────
+// z.coerce.number() is broken in Zod v4 — it infers as `unknown`.
+// Use z.number() (plain) and let RHF's setValueAs handle string→number
+// conversion before Zod ever sees the value.
+
 const itemSchema = z.object({
   name_en: z.string().min(1, 'English name is required'),
   name_th: z.string().optional(),
@@ -26,14 +44,29 @@ const itemSchema = z.object({
   name_vi: z.string().optional(),
   desc_en: z.string().optional(),
   desc_th: z.string().optional(),
-  price: z.coerce.number().min(0, 'Price must be positive'),
-  tax_percent: z.coerce.number().min(0).max(100).default(0),
-  prep_time_min: z.coerce.number().min(0).optional().nullable(),
-  is_available: z.boolean().default(true),
-  tags: z.array(z.string()).default([]),
+  price: z.number().min(0, 'Price must be positive'),
+  tax_percent: z.number().min(0).max(100),
+  prep_time_min: z.number().int().min(0).nullable().optional(),
+  is_available: z.boolean(),
+  tags: z.array(z.string()),
 });
 
 type ItemForm = z.infer<typeof itemSchema>;
+
+// ─── SaveItemData — explicit type so onSave never needs `as any` ──
+
+export interface SaveItemData {
+  name: Record<string, string>;
+  description?: Record<string, string> | null;
+  price: number;
+  tax_percent: number;
+  prep_time_min: number | null;
+  is_available: boolean;
+  tags: string[];
+  image_url?: string | null;
+}
+
+// ─── Props ────────────────────────────────────────────────────────
 
 interface ItemEditorProps {
   item?: MenuItem | null;
@@ -41,20 +74,14 @@ interface ItemEditorProps {
   selectedCategoryId: string;
   currency: string;
   isLoading?: boolean;
-  onSave: (data: {
-    name: Record<string, string>;
-    description: Record<string, string> | null;
-    price: number;
-    tax_percent: number;
-    prep_time_min: number | null;
-    is_available: boolean;
-    tags: string[];
-  }) => void;
+  onSave: (data: SaveItemData) => void;
   onDelete?: () => void;
   onClose: () => void;
   onImageUpload: (file: File) => Promise<string>;
   imageUploading?: boolean;
 }
+
+// ─── Component ───────────────────────────────────────────────────
 
 export function ItemEditor({
   item,
@@ -110,7 +137,7 @@ export function ItemEditor({
       });
       setImageUrl(item.image_url);
     }
-  }, [item]);
+  }, [item, form]);
 
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -159,8 +186,8 @@ export function ItemEditor({
       prep_time_min: data.prep_time_min ?? null,
       is_available: data.is_available,
       tags: data.tags,
-      ...(imageUrl ? { image_url: imageUrl } : {}),
-    } as any);
+      image_url: imageUrl,
+    });
   }
 
   const tags = form.watch('tags');
@@ -287,7 +314,9 @@ export function ItemEditor({
                   type='number'
                   placeholder='Prep time (min)'
                   className='h-8 text-xs'
-                  {...form.register('prep_time_min')}
+                  {...form.register('prep_time_min', {
+                    setValueAs: toNumOrNull,
+                  })}
                 />
               </div>
             </div>
@@ -346,7 +375,7 @@ export function ItemEditor({
                 type='number'
                 step='0.01'
                 placeholder='0.00'
-                {...form.register('price')}
+                {...form.register('price', { setValueAs: toNumber })}
               />
               {form.formState.errors.price && (
                 <p className='text-xs text-destructive'>
@@ -361,7 +390,7 @@ export function ItemEditor({
                 type='number'
                 step='0.1'
                 placeholder='0'
-                {...form.register('tax_percent')}
+                {...form.register('tax_percent', { setValueAs: toNumber })}
               />
               <p className='text-xs text-muted-foreground'>
                 Applied to the item price. Leave 0 if not applicable.
@@ -446,6 +475,7 @@ export function ItemEditor({
           Cancel
         </Button>
         <Button
+          type='button'
           size='sm'
           className='text-xs'
           disabled={isLoading}
