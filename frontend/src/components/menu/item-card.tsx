@@ -23,6 +23,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
 import type { MenuItem } from '@/types/api';
+import Image from 'next/image';
 
 interface ItemCardProps {
   item: MenuItem;
@@ -78,9 +79,11 @@ export const ItemCard = memo(function ItemCard({
 
       {/* Image */}
       {item.image_url ? (
-        <img
+        <Image
           src={item.image_url}
           alt={name}
+          width={48}
+          height={48}
           className='w-12 h-12 rounded-lg object-cover shrink-0'
         />
       ) : (

@@ -16,6 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import type { MenuItem, Category } from '@/types/api';
 import { SUPPORTED_LANGUAGES } from '@/lib/constants';
 import { formatCurrency } from '@/lib/utils';
+import Image from 'next/image';
 
 // ─── Helpers for setValueAs ───────────────────────────────────────
 
@@ -233,7 +234,8 @@ export function ItemEditor({
               >
                 {imageUrl ? (
                   <>
-                    <img
+                    <Image
+                      fill
                       src={imageUrl}
                       alt='Item'
                       className='w-full h-full object-cover'
