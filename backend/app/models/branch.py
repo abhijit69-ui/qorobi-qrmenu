@@ -19,6 +19,9 @@ class Branch(Base):
 
     # Location info (useful for SEA/UAE multi-branch)
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(500), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)          # ISO 4217
     timezone: Mapped[str] = mapped_column(String(50), default="Asia/Singapore", nullable=False)
 

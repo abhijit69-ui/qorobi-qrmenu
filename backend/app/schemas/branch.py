@@ -8,6 +8,9 @@ class BranchCreate(BaseModel):
     business_id: uuid.UUID
     theme_color: str = "#000000"
     address: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    website: str | None = None
     currency: str = "USD"
     timezone: str = "Asia/Singapore"
 
@@ -30,6 +33,9 @@ class BranchUpdate(BaseModel):
     name: str | None = None
     theme_color: str | None = None
     address: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    website: str | None = None
     currency: str | None = None
     timezone: str | None = None
     logo_url: str | None = None
@@ -45,6 +51,9 @@ class BranchResponse(BaseModel):
     logo_url: str | None
     theme_color: str
     address: str | None
+    phone: str | None
+    email: str | None
+    website: str | None
     currency: str
     timezone: str
     is_active: bool

@@ -22,7 +22,6 @@ const SIZE_PRESETS = [
 // Feature taglines — pick one or rotate
 const TAGLINES = [
   'Real-time menu updates. No app needed.',
-  'Always up-to-date. Available in 6 languages.',
   'Instant menu access. No download required.',
   'Multilingual menu. Scan in your language.',
 ];

@@ -27,6 +27,9 @@ export interface Branch {
   logo_url: string | null;
   theme_color: string;
   address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
   currency: string;
   timezone: string;
   is_active: boolean;

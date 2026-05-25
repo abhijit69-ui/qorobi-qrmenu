@@ -22,6 +22,7 @@ import {
   useCreateBranch,
   useFinishOnboarding,
 } from '@/hooks/use-onboarding';
+import { CURRENCIES, TIMEZONES } from '@/lib/constants';
 
 // ─── Schemas ─────────────────────────────────────────────────────
 
@@ -41,28 +42,6 @@ type BusinessForm = z.infer<typeof businessSchema>;
 type BranchForm = z.infer<typeof branchSchema>;
 
 // ─── Constants ───────────────────────────────────────────────────
-
-const CURRENCIES = [
-  { value: 'USD', label: 'USD — US Dollar' },
-  { value: 'SGD', label: 'SGD — Singapore Dollar' },
-  { value: 'MYR', label: 'MYR — Malaysian Ringgit' },
-  { value: 'THB', label: 'THB — Thai Baht' },
-  { value: 'IDR', label: 'IDR — Indonesian Rupiah' },
-  { value: 'PHP', label: 'PHP — Philippine Peso' },
-  { value: 'VND', label: 'VND — Vietnamese Dong' },
-  { value: 'AED', label: 'AED — UAE Dirham' },
-];
-
-const TIMEZONES = [
-  { value: 'Asia/Singapore', label: 'Singapore (GMT+8)' },
-  { value: 'Asia/Kuala_Lumpur', label: 'Kuala Lumpur (GMT+8)' },
-  { value: 'Asia/Bangkok', label: 'Bangkok (GMT+7)' },
-  { value: 'Asia/Jakarta', label: 'Jakarta (GMT+7)' },
-  { value: 'Asia/Manila', label: 'Manila (GMT+8)' },
-  { value: 'Asia/Ho_Chi_Minh', label: 'Ho Chi Minh City (GMT+7)' },
-  { value: 'Asia/Dubai', label: 'Dubai (GMT+4)' },
-  { value: 'Asia/Kolkata', label: 'India (GMT+5:30)' },
-];
 
 const THEME_COLORS = [
   '#7C3AED',

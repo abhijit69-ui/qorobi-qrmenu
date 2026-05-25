@@ -7,6 +7,32 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'vi', label: 'Vietnamese', flag: '🇻🇳' },
 ] as const;
 
+// ─── Currencies & Timezones ──────────────────────────────────────
+// Curated for our SEA-first + UAE expansion target market. Used by both the
+// onboarding flow (creating a branch) and the branches Settings tab (editing).
+
+export const CURRENCIES = [
+  { value: 'USD', label: 'USD — US Dollar' },
+  { value: 'SGD', label: 'SGD — Singapore Dollar' },
+  { value: 'MYR', label: 'MYR — Malaysian Ringgit' },
+  { value: 'THB', label: 'THB — Thai Baht' },
+  { value: 'IDR', label: 'IDR — Indonesian Rupiah' },
+  { value: 'PHP', label: 'PHP — Philippine Peso' },
+  { value: 'VND', label: 'VND — Vietnamese Dong' },
+  { value: 'AED', label: 'AED — UAE Dirham' },
+] as const;
+
+export const TIMEZONES = [
+  { value: 'Asia/Singapore', label: 'Singapore (GMT+8)' },
+  { value: 'Asia/Kuala_Lumpur', label: 'Kuala Lumpur (GMT+8)' },
+  { value: 'Asia/Bangkok', label: 'Bangkok (GMT+7)' },
+  { value: 'Asia/Jakarta', label: 'Jakarta (GMT+7)' },
+  { value: 'Asia/Manila', label: 'Manila (GMT+8)' },
+  { value: 'Asia/Ho_Chi_Minh', label: 'Ho Chi Minh City (GMT+7)' },
+  { value: 'Asia/Dubai', label: 'Dubai (GMT+4)' },
+  { value: 'Asia/Kolkata', label: 'India (GMT+5:30)' },
+] as const;
+
 export const SUBSCRIPTION_PLANS = {
   starter: { name: 'Starter', price: 9, branches: 1, languages: 3 },
   growth: { name: 'Growth', price: 19, branches: 3, languages: 6 },
