@@ -33,3 +33,25 @@ export async function getBranch(
   });
   return res.data;
 }
+
+export async function downloadQrPng(
+  branchId: string,
+  businessId: string,
+): Promise<Blob> {
+  const res = await api.get(`/branches/${branchId}/qr/png`, {
+    params: { business_id: businessId },
+    responseType: 'blob',
+  });
+  return res.data;
+}
+
+export async function downloadQrSvg(
+  branchId: string,
+  businessId: string,
+): Promise<Blob> {
+  const res = await api.get(`/branches/${branchId}/qr/svg`, {
+    params: { business_id: businessId },
+    responseType: 'blob',
+  });
+  return res.data;
+}
