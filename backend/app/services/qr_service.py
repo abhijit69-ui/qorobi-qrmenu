@@ -8,7 +8,7 @@ from app.models.branch import Branch
 def _get_menu_url(slug: str) -> str:
     """
     The URL the QR code encodes.
-    In production this will be https://servora.io/m/{slug}
+    In production this will be https://qorobi.com/m/{slug}
     """
     from app.core.config import settings
     base = settings.FRONTEND_URL

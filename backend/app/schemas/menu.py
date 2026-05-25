@@ -115,3 +115,34 @@ class MenuItemResponse(BaseModel):
 
 class CategoryWithItemsResponse(CategoryResponse):
     items: list[MenuItemResponse] = []
+
+
+# ─── Public Menu Response (resolved strings, not dicts) ──────────
+
+class PublicMenuItemResponse(BaseModel):
+    id: uuid.UUID
+    category_id: uuid.UUID
+    name: str                  # resolved string, not dict
+    description: str | None
+    price: float
+    image_url: str | None
+    is_available: bool
+    display_order: int
+    prep_time_min: int | None
+    tags: list[str] | None
+    tax_percent: float
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class PublicCategoryResponse(BaseModel):
+    id: uuid.UUID
+    branch_id: uuid.UUID
+    name: str                  # resolved string, not dict
+    display_order: int
+    is_active: bool
+    created_at: datetime
+    items: list[PublicMenuItemResponse] = []
+
+    model_config = {"from_attributes": True}

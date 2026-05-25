@@ -126,25 +126,44 @@ async def get_top_items(
     branch_id: uuid.UUID,
     limit: int = 10,
 ) -> list[dict]:
-    result = await db.execute(
+    # Step 1 — aggregate by item_id only, no name in GROUP BY
+    counts_result = await db.execute(
         select(
             AnalyticsItemView.item_id,
-            MenuItem.name.label("item_name"),
             func.count().label("view_count"),
         )
-        .join(MenuItem, AnalyticsItemView.item_id == MenuItem.id)
         .where(AnalyticsItemView.branch_id == branch_id)
-        .group_by(AnalyticsItemView.item_id, MenuItem.name)
+        .group_by(AnalyticsItemView.item_id)
         .order_by(func.count().desc())
         .limit(limit)
     )
+    rows = counts_result.all()
+
+    if not rows:
+        return []
+
+    # Step 2 — fetch names for those item_ids in one query
+    item_ids = [row.item_id for row in rows]
+    names_result = await db.execute(
+        select(MenuItem.id, MenuItem.name)
+        .where(MenuItem.id.in_(item_ids))
+    )
+    names_map = {
+        row.id: (
+            row.name.get("en", "") if isinstance(row.name, dict)
+            else str(row.name)
+        )
+        for row in names_result.all()
+    }
+
+    # Step 3 — combine, preserving order from Step 1
     return [
         {
             "item_id": row.item_id,
-            "item_name": row.item_name.get("en", "") if isinstance(row.item_name, dict) else row.item_name,
+            "item_name": names_map.get(row.item_id, "Unknown"),
             "view_count": row.view_count,
         }
-        for row in result.all()
+        for row in rows
     ]
 
 

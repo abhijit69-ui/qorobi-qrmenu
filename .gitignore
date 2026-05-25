@@ -52,3 +52,5 @@ temp/
 # BUILD FILES
 # ==========================================
 *.tsbuildinfo
+
+AI_CONTEXT.md

@@ -137,7 +137,7 @@ export default function OnboardingPage() {
         <div className='w-7 h-7 rounded-lg bg-primary flex items-center justify-center'>
           <span className='text-primary-foreground font-bold text-xs'>S</span>
         </div>
-        <span className='font-semibold text-sm'>Servora</span>
+        <span className='font-semibold text-sm'>Qorobi</span>
       </header>
 
       <div className='flex-1 flex items-center justify-center px-4 py-12'>
