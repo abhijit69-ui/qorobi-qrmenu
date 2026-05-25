@@ -43,12 +43,6 @@ async def upload_menu_image(
         result = cloudinary.uploader.upload(
             contents,
             folder=f"qorobi/branches/{branch_id}/menu",
-            # Auto-optimize: convert to webp, resize to max 800px width
-            transformation=[
-                {"width": 800, "crop": "limit"},
-                {"quality": "auto"},
-                {"fetch_format": "auto"},
-            ],
             resource_type="image",
         )
         return result["secure_url"]
@@ -85,11 +79,6 @@ async def upload_branch_logo(
         result = cloudinary.uploader.upload(
             contents,
             folder=f"qorobi/branches/{branch_id}/logo",
-            transformation=[
-                {"width": 400, "height": 400, "crop": "fill", "gravity": "auto"},
-                {"quality": "auto"},
-                {"fetch_format": "auto"},
-            ],
             resource_type="image",
         )
         return result["secure_url"]

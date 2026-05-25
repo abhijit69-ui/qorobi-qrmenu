@@ -152,18 +152,27 @@ export default function MenuPage() {
   // Handlers
   const handleSaveItem = useCallback(
     async (data: SaveItemData) => {
+      // Upload image to Cloudinary only on save (deferred upload)
+      let imageUrl = data.image_url;
+      if (data.image_file) {
+        imageUrl = await uploadImage.mutateAsync(data.image_file);
+      }
+
       const createPayload = {
         ...data,
+        image_url: imageUrl,
         description: data.description ?? undefined,
       };
+      delete (createPayload as Record<string, unknown>).image_file;
+
       if (editingItem) {
-        await updateItem.mutateAsync({ itemId: editingItem.id, data });
+        await updateItem.mutateAsync({ itemId: editingItem.id, data: { ...data, image_url: imageUrl } });
       } else {
         await createItem.mutateAsync(createPayload);
       }
       setEditingItem(undefined);
     },
-    [editingItem, createItem, updateItem],
+    [editingItem, createItem, updateItem, uploadImage],
   );
 
   const handleSaveCategory = async () => {
@@ -372,14 +381,12 @@ export default function MenuPage() {
               categories={categories}
               selectedCategoryId={activeCategory?.id ?? ''}
               currency={currency}
-              isLoading={createItem.isPending || updateItem.isPending}
+              isLoading={createItem.isPending || updateItem.isPending || uploadImage.isPending}
               onSave={handleSaveItem}
               onDelete={
                 editingItem ? () => setDeletingItem(editingItem) : undefined
               }
               onClose={() => setEditingItem(undefined)}
-              onImageUpload={uploadImage.mutateAsync}
-              imageUploading={uploadImage.isPending}
             />
           </div>
         )}

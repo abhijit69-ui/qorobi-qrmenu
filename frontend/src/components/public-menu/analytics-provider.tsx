@@ -40,6 +40,7 @@ export function AnalyticsProvider({
   const isPreview = searchParams.get('preview') === '1';
   const visitorId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
+  const viewedItems = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (isPreview) return; // skip ID generation entirely in preview
@@ -49,6 +50,8 @@ export function AnalyticsProvider({
 
   function trackView(itemId: string) {
     if (isPreview) return; // silent no-op in preview mode
+    if (viewedItems.current.has(itemId)) return; // already tracked this session
+    viewedItems.current.add(itemId);
     trackItemView({
       branch_id: branchId,
       item_id: itemId,

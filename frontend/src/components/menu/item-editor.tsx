@@ -65,6 +65,7 @@ export interface SaveItemData {
   is_available: boolean;
   tags: string[];
   image_url?: string | null;
+  image_file?: File | null;
 }
 
 // ─── Props ────────────────────────────────────────────────────────
@@ -78,8 +79,6 @@ interface ItemEditorProps {
   onSave: (data: SaveItemData) => void;
   onDelete?: () => void;
   onClose: () => void;
-  onImageUpload: (file: File) => Promise<string>;
-  imageUploading?: boolean;
 }
 
 // ─── Component ───────────────────────────────────────────────────
@@ -90,8 +89,6 @@ export function ItemEditor({
   onSave,
   onDelete,
   onClose,
-  onImageUpload,
-  imageUploading,
   currency,
 }: ItemEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +96,8 @@ export function ItemEditor({
   const [imageUrl, setImageUrl] = useState<string | null>(
     item?.image_url ?? null,
   );
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
 
   const form = useForm<ItemForm>({
     resolver: zodResolver(itemSchema),
@@ -143,9 +142,29 @@ export function ItemEditor({
   async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = await onImageUpload(file);
-    setImageUrl(url);
+    // Show local preview immediately — no upload yet
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    setLocalPreview(URL.createObjectURL(file));
+    setImageFile(file);
+    setImageUrl(null); // clear any existing remote URL
   }
+
+  function handleRemoveImage() {
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    setLocalPreview(null);
+    setImageFile(null);
+    setImageUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (localPreview) URL.revokeObjectURL(localPreview);
+    };
+  }, [localPreview]);
+
+  const displayImage = localPreview || imageUrl;
 
   function handleAddTag() {
     const tag = tagInput.trim();
@@ -188,6 +207,7 @@ export function ItemEditor({
       is_available: data.is_available,
       tags: data.tags,
       image_url: imageUrl,
+      image_file: imageFile,
     });
   }
 
@@ -232,11 +252,11 @@ export function ItemEditor({
                 className='relative w-full h-36 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors overflow-hidden'
                 onClick={() => fileInputRef.current?.click()}
               >
-                {imageUrl ? (
+                {displayImage ? (
                   <>
                     <Image
                       fill
-                      src={imageUrl}
+                      src={displayImage}
                       alt='Item'
                       className='w-full h-full object-cover'
                     />
@@ -246,22 +266,25 @@ export function ItemEditor({
                   </>
                 ) : (
                   <div className='text-center'>
-                    {imageUploading ? (
-                      <Loader2 className='w-6 h-6 animate-spin text-muted-foreground mx-auto' />
-                    ) : (
-                      <>
-                        <Upload className='w-6 h-6 text-muted-foreground mx-auto mb-1' />
-                        <p className='text-xs text-muted-foreground'>
-                          Click to upload
-                        </p>
-                        <p className='text-xs text-muted-foreground/60'>
-                          JPG, PNG up to 5MB
-                        </p>
-                      </>
-                    )}
+                    <Upload className='w-6 h-6 text-muted-foreground mx-auto mb-1' />
+                    <p className='text-xs text-muted-foreground'>
+                      Click to upload
+                    </p>
+                    <p className='text-xs text-muted-foreground/60'>
+                      JPG, PNG up to 5MB
+                    </p>
                   </div>
                 )}
               </div>
+              {displayImage && (
+                <button
+                  type='button'
+                  onClick={handleRemoveImage}
+                  className='text-xs text-destructive hover:underline'
+                >
+                  Remove image
+                </button>
+              )}
               <input
                 ref={fileInputRef}
                 type='file'

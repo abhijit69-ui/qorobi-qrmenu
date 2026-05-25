@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.dependencies import get_current_owner, get_db
 from app.models.owner import Owner
 from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
-from app.schemas.branch import BranchCreate
 from app.services import business_service, branch_service
 
 from app.services.qr_service import generate_qr_png, generate_qr_svg

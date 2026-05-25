@@ -53,13 +53,18 @@ export function CategoryNav({ categories, themeColor }: CategoryNavProps) {
     <div
       ref={scrollRef}
       className='flex gap-2 overflow-x-auto scrollbar-none px-4 py-3'
-      style={{ scrollbarWidth: 'none' }}
+      style={{
+        scrollbarWidth: 'none',
+        maskImage: 'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 24px), transparent 100%)',
+        WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 24px), transparent 100%)',
+      }}
     >
       {categories.map(({ id, name }) => (
         <button
           key={id}
           data-id={id}
           onClick={() => scrollTo(id)}
+          aria-current={activeId === id ? 'true' : undefined}
           className='shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap'
           style={
             activeId === id

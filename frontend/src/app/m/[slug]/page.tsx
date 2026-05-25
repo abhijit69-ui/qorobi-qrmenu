@@ -61,6 +61,15 @@ export default async function PublicMenuPage({
   // Filter out empty categories for cleaner display
   const categories = menu.filter((cat) => cat.items.length > 0);
 
+  // Determine if theme color is light (needs dark text) or dark (needs white text)
+  const hex = branch.theme_color.replace('#', '');
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const headerTextClass = luminance > 0.6 ? 'text-gray-900' : 'text-white';
+  const headerSubTextClass = luminance > 0.6 ? 'text-gray-600' : 'text-white/70';
+
   return (
     <AnalyticsProvider branchId={branch.id} language={lang}>
       <div className='min-h-screen bg-gray-50'>
@@ -86,17 +95,17 @@ export default async function PublicMenuPage({
                   </div>
                 ) : (
                   <div className='w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0'>
-                    <span className='text-white font-bold text-lg'>
+                    <span className={`${headerTextClass} font-bold text-lg`}>
                       {branch.name[0]}
                     </span>
                   </div>
                 )}
                 <div>
-                  <h1 className='text-white font-bold text-base leading-tight'>
+                  <h1 className={`${headerTextClass} font-bold text-base leading-tight`}>
                     {branch.name}
                   </h1>
                   {branch.address && (
-                    <p className='text-white/70 text-xs'>{branch.address}</p>
+                    <p className={`${headerSubTextClass} text-xs`}>{branch.address}</p>
                   )}
                 </div>
               </div>
@@ -140,12 +149,13 @@ export default async function PublicMenuPage({
                   {category.name}
                 </h2>
                 <div className='space-y-3'>
-                  {category.items.map((item) => (
+                  {category.items.map((item, idx) => (
                     <MenuItemCard
                       key={item.id}
                       item={item}
                       currency={branch.currency}
                       themeColor={branch.theme_color}
+                      priority={idx < 3}
                     />
                   ))}
                 </div>
@@ -154,10 +164,20 @@ export default async function PublicMenuPage({
           )}
 
           {/* Footer */}
-          <footer className='text-center pt-6 pb-4'>
+          <footer className='text-center pt-6 pb-4 space-y-1'>
+            <p className='text-xs text-gray-300'>
+              Updated {new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+            </p>
             <p className='text-xs text-gray-400'>
               Powered by{' '}
-              <span className='font-semibold text-gray-500'>Qorobi</span>
+              <a
+                href='https://qorobi.io'
+                target='_blank'
+                rel='noopener noreferrer'
+                className='font-semibold text-gray-500 hover:text-gray-700 transition-colors'
+              >
+                Qorobi
+              </a>
             </p>
           </footer>
         </main>
