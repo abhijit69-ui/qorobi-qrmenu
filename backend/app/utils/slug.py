@@ -1,12 +1,9 @@
-import re
+from slugify import slugify
 
 
 def generate_slug(name: str) -> str:
     """
     "The Brew House — Orchard Rd" → "the-brew-house-orchard-rd"
+    Transliterates Unicode (Thai, Arabic, etc.) to ASCII.
     """
-    slug = name.lower()
-    slug = re.sub(r"[^\w\s-]", "", slug)       # remove special chars
-    slug = re.sub(r"[\s_-]+", "-", slug)        # spaces/underscores to hyphens
-    slug = slug.strip("-")                       # trim leading/trailing hyphens
-    return slug
+    return slugify(name)

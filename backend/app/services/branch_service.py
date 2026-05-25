@@ -1,3 +1,4 @@
+import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException, status
@@ -8,7 +9,7 @@ from app.utils.slug import generate_slug
 
 async def get_branches_by_business(
     db: AsyncSession,
-    business_id: str,
+    business_id: uuid.UUID,
 ) -> list[Branch]:
     result = await db.execute(
         select(Branch).where(Branch.business_id == business_id)
@@ -18,8 +19,8 @@ async def get_branches_by_business(
 
 async def get_branch_by_id(
     db: AsyncSession,
-    branch_id: str,
-    business_id: str,
+    branch_id: uuid.UUID,
+    business_id: uuid.UUID,
 ) -> Branch:
     result = await db.execute(
         select(Branch).where(
@@ -91,6 +92,14 @@ async def update_slug(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Slug is locked after first QR download and cannot be changed",
+        )
+
+    import re
+    new_slug = new_slug.strip().lower()
+    if not new_slug or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,62}[a-z0-9]", new_slug):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Slug must be 3-64 characters, lowercase alphanumeric and hyphens only, cannot start/end with a hyphen",
         )
 
     # Check uniqueness

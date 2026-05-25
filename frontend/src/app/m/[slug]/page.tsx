@@ -12,7 +12,7 @@ import { MenuItemCard } from '@/components/public-menu/menu-item-card';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lang?: string }>;
+  searchParams: Promise<{ lang?: string; preview?: string }>;
 }
 
 // Generate viewport with dynamic theme color
@@ -47,12 +47,13 @@ export default async function PublicMenuPage({
   searchParams,
 }: PageProps) {
   const { slug } = await params;
-  const { lang = 'en' } = await searchParams;
+  const { lang = 'en', preview } = await searchParams;
+  const isPreview = preview === '1';
 
   // Both fetches happen in parallel — ISR cached
   const [branch, menu] = await Promise.all([
     getPublicBranch(slug),
-    getPublicMenu(slug, lang),
+    getPublicMenu(slug, lang, isPreview),
   ]);
 
   if (!branch || !menu) notFound();

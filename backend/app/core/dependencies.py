@@ -53,6 +53,12 @@ async def get_current_owner(
     # Treat blank string the same as missing
     email: str | None = raw_email.strip() if raw_email and raw_email.strip() else None
 
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email not found in token. Ensure your Clerk JWT template includes the email claim.",
+        )
+
     full_name: str | None = payload.get("name") or None
 
     owner, _ = await get_or_create_owner(

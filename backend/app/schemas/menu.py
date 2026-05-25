@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from pydantic import BaseModel, field_validator
 
 
@@ -50,12 +51,12 @@ class MenuItemCreate(BaseModel):
     category_id: uuid.UUID
     name: dict                    # {"en": "Grilled Salmon", "th": "..."}
     description: dict | None = None
-    price: float
+    price: Decimal
     image_url: str | None = None
     is_available: bool = True
     prep_time_min: int | None = None
     tags: list[str] | None = None
-    tax_percent: float = 0.0
+    tax_percent: Decimal = Decimal("0.00")
 
     @field_validator("name")
     @classmethod
@@ -66,14 +67,14 @@ class MenuItemCreate(BaseModel):
 
     @field_validator("price")
     @classmethod
-    def price_must_be_positive(cls, v: float) -> float:
+    def price_must_be_positive(cls, v: Decimal) -> Decimal:
         if v < 0:
             raise ValueError("Price cannot be negative")
         return round(v, 2)
 
     @field_validator("tax_percent")
     @classmethod
-    def tax_must_be_valid(cls, v: float) -> float:
+    def tax_must_be_valid(cls, v: Decimal) -> Decimal:
         if not (0 <= v <= 100):
             raise ValueError("tax_percent must be between 0 and 100")
         return v
@@ -82,12 +83,12 @@ class MenuItemCreate(BaseModel):
 class MenuItemUpdate(BaseModel):
     name: dict | None = None
     description: dict | None = None
-    price: float | None = None
+    price: Decimal | None = None
     image_url: str | None = None
     is_available: bool | None = None
     prep_time_min: int | None = None
     tags: list[str] | None = None
-    tax_percent: float | None = None
+    tax_percent: Decimal | None = None
 
 
 class MenuItemReorder(BaseModel):
@@ -99,13 +100,13 @@ class MenuItemResponse(BaseModel):
     category_id: uuid.UUID
     name: dict
     description: dict | None
-    price: float
+    price: Decimal
     image_url: str | None
     is_available: bool
     display_order: int
     prep_time_min: int | None
     tags: list[str] | None
-    tax_percent: float
+    tax_percent: Decimal
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -124,13 +125,13 @@ class PublicMenuItemResponse(BaseModel):
     category_id: uuid.UUID
     name: str                  # resolved string, not dict
     description: str | None
-    price: float
+    price: Decimal
     image_url: str | None
     is_available: bool
     display_order: int
     prep_time_min: int | None
     tags: list[str] | None
-    tax_percent: float
+    tax_percent: Decimal
     created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -1,11 +1,31 @@
+"""
+Analytics service.
+
+Write path:
+  log_scan / log_item_view  →  Redis list  →  (flush worker)  →  Postgres bulk insert
+
+Fallback: if Redis is unavailable, write directly to Postgres so we never lose data.
+
+Read path: aggregate queries hit Postgres directly (Redis is write-only buffer).
+"""
+import json
+import logging
 import uuid
 from datetime import datetime, timezone, timedelta
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, distinct
 
+from app.core.redis import get_redis
+from app.db.session import AsyncSessionLocal
 from app.models.analytics import AnalyticsScan, AnalyticsItemView
 from app.models.menu import MenuItem
-from app.db.session import AsyncSessionLocal
+
+logger = logging.getLogger(__name__)
+
+# Redis list keys — the flush worker reads from these
+SCANS_KEY = "analytics:scans"
+ITEM_VIEWS_KEY = "analytics:item_views"
 
 
 # ─── Write events ─────────────────────────────────────────────────
@@ -19,18 +39,26 @@ async def log_scan(
     language: str | None = None,
     referrer: str | None = None,
 ) -> None:
-    async with AsyncSessionLocal() as db:
-        scan = AnalyticsScan(
-            branch_id=branch_id,
-            ip_hash=ip_hash,
-            user_agent=user_agent,
-            visitor_id=visitor_id,
-            session_id=session_id,
-            language=language,
-            referrer=referrer,
-        )
-        db.add(scan)
-        await db.commit()
+    """
+    Buffer a scan event. Writes to Redis (fast), falls back to direct
+    DB write if Redis is unavailable.
+    """
+    event = {
+        "branch_id": str(branch_id),
+        "ip_hash": ip_hash,
+        "user_agent": user_agent,
+        "visitor_id": visitor_id,
+        "session_id": session_id,
+        "language": language,
+        "referrer": referrer,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        redis = get_redis()
+        await redis.rpush(SCANS_KEY, json.dumps(event))
+    except Exception as e:
+        logger.warning("Redis push failed for scan, falling back to DB: %s", e)
+        await _write_scan_direct(event)
 
 
 async def log_item_view(
@@ -40,16 +68,64 @@ async def log_item_view(
     session_id: str | None = None,
     language: str | None = None,
 ) -> None:
-    async with AsyncSessionLocal() as db:
-        view = AnalyticsItemView(
-            branch_id=branch_id,
-            item_id=item_id,
-            visitor_id=visitor_id,
-            session_id=session_id,
-            language=language,
-        )
-        db.add(view)
-        await db.commit()
+    """
+    Buffer an item view event. Writes to Redis (fast), falls back to direct
+    DB write if Redis is unavailable.
+    """
+    event = {
+        "branch_id": str(branch_id),
+        "item_id": str(item_id),
+        "visitor_id": visitor_id,
+        "session_id": session_id,
+        "language": language,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        redis = get_redis()
+        await redis.rpush(ITEM_VIEWS_KEY, json.dumps(event))
+    except Exception as e:
+        logger.warning("Redis push failed for item view, falling back to DB: %s", e)
+        await _write_item_view_direct(event)
+
+
+# ─── Direct DB fallback writers (used when Redis is unavailable) ──
+
+async def _write_scan_direct(event: dict) -> None:
+    """Last-resort path: direct DB write when Redis is down."""
+    try:
+        async with AsyncSessionLocal() as db:
+            scan = AnalyticsScan(
+                branch_id=uuid.UUID(event["branch_id"]),
+                ip_hash=event.get("ip_hash"),
+                user_agent=event.get("user_agent"),
+                visitor_id=event.get("visitor_id"),
+                session_id=event.get("session_id"),
+                language=event.get("language"),
+                referrer=event.get("referrer"),
+                created_at=datetime.fromisoformat(event["created_at"]),
+            )
+            db.add(scan)
+            await db.commit()
+    except Exception:
+        logger.exception("Direct DB write failed for scan event")
+
+
+async def _write_item_view_direct(event: dict) -> None:
+    """Last-resort path: direct DB write when Redis is down."""
+    try:
+        async with AsyncSessionLocal() as db:
+            view = AnalyticsItemView(
+                branch_id=uuid.UUID(event["branch_id"]),
+                item_id=uuid.UUID(event["item_id"]),
+                visitor_id=event.get("visitor_id"),
+                session_id=event.get("session_id"),
+                language=event.get("language"),
+                created_at=datetime.fromisoformat(event["created_at"]),
+            )
+            db.add(view)
+            await db.commit()
+    except Exception:
+        logger.exception("Direct DB write failed for item view event")
 
 
 # ─── Read aggregates ──────────────────────────────────────────────

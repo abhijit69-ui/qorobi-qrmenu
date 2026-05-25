@@ -5,12 +5,16 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 export async function getPublicMenu(
   slug: string,
   lang: string = 'en',
+  preview: boolean = false,
 ): Promise<PublicCategory[] | null> {
   try {
-    const res = await fetch(`${API_URL}/public/menu/${slug}?lang=${lang}`, {
-      next: { revalidate: 30 },
-      headers: { 'Content-Type': 'application/json' },
-    });
+    const params = new URLSearchParams({ lang });
+    if (preview) params.set('preview', '1');
+
+    const res = await fetch(
+      `${API_URL}/public/menu/${slug}?${params.toString()}`,
+      { next: { revalidate: preview ? 0 : 30 } }, // no cache in preview
+    );
     if (!res.ok) return null;
     return res.json();
   } catch {

@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from sqlalchemy import String, Text, ForeignKey, Boolean, Integer, Numeric, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base_class import Base
@@ -26,13 +27,13 @@ class MenuItem(Base):
     # {"en": "Grilled Salmon", "th": "แซลมอนย่าง", "ar": "سلمون مشوي"}
     description: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # {"en": "Fresh atlantic salmon...", "th": "..."}
-    price: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     image_url: Mapped[str | None] = mapped_column(String, nullable=True)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     prep_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
-    tax_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=0.0, nullable=False)
+    tax_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0.0, nullable=False)
 
     # Relationships
     category: Mapped["Category"] = relationship(back_populates="items")

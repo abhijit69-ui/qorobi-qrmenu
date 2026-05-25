@@ -1,3 +1,4 @@
+import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from fastapi import HTTPException, status
@@ -7,7 +8,7 @@ from app.models.branch import Branch
 
 async def get_businesses_by_owner(
     db: AsyncSession,
-    owner_id: str,
+    owner_id: uuid.UUID,
 ) -> list[Business]:
     result = await db.execute(
         select(Business).where(Business.owner_id == owner_id)
@@ -17,8 +18,8 @@ async def get_businesses_by_owner(
 
 async def get_business_by_id(
     db: AsyncSession,
-    business_id: str,
-    owner_id: str,
+    business_id: uuid.UUID,
+    owner_id: uuid.UUID,
 ) -> Business:
     result = await db.execute(
         select(Business).where(
@@ -37,7 +38,7 @@ async def get_business_by_id(
 
 async def create_business(
     db: AsyncSession,
-    owner_id: str,
+    owner_id: uuid.UUID,
     name: str,
 ) -> Business:
     business = Business(owner_id=owner_id, name=name)

@@ -25,6 +25,7 @@ async def get_public_menu(
     request: Request,
     background_tasks: BackgroundTasks,
     lang: str = "en",
+    preview: bool = False,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -40,19 +41,21 @@ async def get_public_menu(
     if not branch or not branch.is_active:
         raise HTTPException(status_code=404, detail="Menu not found")
 
-    client_ip = request.headers.get("x-forwarded-for", request.client.host)
-    ip_hash = _hash_ip(client_ip.split(",")[0].strip())
-
-    background_tasks.add_task(
-        log_scan,
-        branch.id,
-        ip_hash,
-        request.headers.get("user-agent", ""),
-        request.headers.get("x-visitor-id"),
-        request.headers.get("x-session-id"),
-        lang,
-        request.headers.get("referer", ""),
-    )
+    # Only log analytics for real customer visits
+    if not preview:
+        fallback = request.client.host if request.client else "0.0.0.0"
+        client_ip = request.headers.get("x-forwarded-for") or fallback
+        ip_hash = _hash_ip(client_ip.split(",")[0].strip())
+        background_tasks.add_task(
+            log_scan,
+            branch.id,
+            ip_hash,
+            request.headers.get("user-agent", ""),
+            request.headers.get("x-visitor-id"),
+            request.headers.get("x-session-id"),
+            lang,
+            request.headers.get("referer", ""),
+        )
 
     categories = await get_full_menu(db, branch.id)
 

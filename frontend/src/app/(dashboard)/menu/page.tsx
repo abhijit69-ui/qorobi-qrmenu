@@ -210,7 +210,9 @@ export default function MenuPage() {
               variant='outline'
               size='sm'
               className='text-xs gap-1.5'
-              onClick={() => window.open(`/m/${currentBranch?.slug}`, '_blank')}
+              onClick={() =>
+                window.open(`/m/${currentBranch?.slug}?preview=1`, '_blank')
+              }
             >
               <Eye className='w-3.5 h-3.5' />
               Preview Menu

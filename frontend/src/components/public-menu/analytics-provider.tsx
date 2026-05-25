@@ -1,7 +1,7 @@
-// src/components/public-menu/analytics-provider.tsx
 'use client';
 
 import { useEffect, createContext, useContext, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { trackItemView } from '@/lib/api/public-menu';
 
 function getOrCreate(storage: Storage, key: string): string {
@@ -36,16 +36,19 @@ export function AnalyticsProvider({
   language,
   children,
 }: AnalyticsProviderProps) {
+  const searchParams = useSearchParams();
+  const isPreview = searchParams.get('preview') === '1';
   const visitorId = useRef<string | null>(null);
   const sessionId = useRef<string | null>(null);
 
   useEffect(() => {
-    // Initialize IDs once on mount — localStorage/sessionStorage only in browser
+    if (isPreview) return; // skip ID generation entirely in preview
     visitorId.current = getOrCreate(localStorage, 'qorobi_visitor_id');
     sessionId.current = getOrCreate(sessionStorage, 'qorobi_session_id');
-  }, []);
+  }, [isPreview]);
 
   function trackView(itemId: string) {
+    if (isPreview) return; // silent no-op in preview mode
     trackItemView({
       branch_id: branchId,
       item_id: itemId,
