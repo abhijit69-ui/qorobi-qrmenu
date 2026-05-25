@@ -261,7 +261,7 @@ function BranchCard({
           />
         ) : (
           /* Placeholder gradient when no image is set */
-          <div className='w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-muted to-muted/60'>
+          <div className='w-full h-full flex flex-col items-center justify-center gap-2 bg-linear-to-br from-muted to-muted/60'>
             <Store className='w-8 h-8 text-muted-foreground/30' />
             <span className='text-[10px] text-muted-foreground/50'>
               No image

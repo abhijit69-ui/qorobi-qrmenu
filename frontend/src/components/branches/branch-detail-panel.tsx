@@ -13,6 +13,16 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -99,17 +109,39 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
 
   // is_active is a live toggle — save on change, with optimistic local state
   // and rollback on error (refetch corrects either way).
+  //
+  // Disabling a branch makes the public menu return 404 to anyone scanning
+  // the QR (see backend `public.py`), so we gate that direction behind an
+  // AlertDialog. Re-enabling stays one-click.
   const [isActive, setIsActive] = useState(branch.is_active);
+  const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
+
   useEffect(() => {
     setIsActive(branch.is_active);
   }, [branch.is_active]);
 
-  function handleToggleActive(checked: boolean) {
+  function persistActive(checked: boolean) {
     setIsActive(checked);
     updateBranchMut.mutate(
       { branchId: branch.id, payload: { is_active: checked } },
       { onError: () => setIsActive(!checked) },
     );
+  }
+
+  function handleToggleActive(checked: boolean) {
+    if (!checked) {
+      // Going Active → Inactive: confirm before applying. Switch stays in
+      // its current position because we don't update `isActive` here.
+      setConfirmDisableOpen(true);
+      return;
+    }
+    // Going Inactive → Active: low-stakes, apply immediately.
+    persistActive(true);
+  }
+
+  function handleConfirmDisable() {
+    setConfirmDisableOpen(false);
+    persistActive(false);
   }
 
   // ── Logo state (deferred upload — file is only sent to Cloudinary on save) ──
@@ -280,10 +312,10 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
           />
           <h3 className='text-sm font-semibold truncate'>{branch.name}</h3>
           <Badge
-            variant={branch.is_active ? 'default' : 'secondary'}
+            variant={isActive ? 'default' : 'secondary'}
             className='text-[10px] shrink-0'
           >
-            {branch.is_active ? 'Active' : 'Inactive'}
+            {isActive ? 'Active' : 'Inactive'}
           </Badge>
         </div>
         <button
@@ -403,25 +435,22 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
                 value={branch.timezone}
               />
 
-              {/* Status with live toggle */}
+              {/* Status — read-only display (toggle lives in Settings tab) */}
               <div className='flex items-start gap-3'>
                 <div className='w-7 h-7 rounded-md bg-muted flex items-center justify-center text-muted-foreground shrink-0 mt-0.5'>
                   <Activity className='w-3.5 h-3.5' />
                 </div>
-                <div className='flex-1 flex items-center justify-between'>
-                  <div>
-                    <p className='text-[10px] text-muted-foreground uppercase tracking-wide'>
-                      Status
-                    </p>
-                    <p className='text-xs'>
-                      {isActive ? 'Active' : 'Inactive'}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={isActive}
-                    onCheckedChange={handleToggleActive}
-                    disabled={updateBranchMut.isPending}
-                  />
+                <div className='flex-1'>
+                  <p className='text-[10px] text-muted-foreground uppercase tracking-wide'>
+                    Status
+                  </p>
+                  <p
+                    className={`text-xs font-medium ${
+                      isActive ? 'text-green-500' : 'text-red-500'
+                    }`}
+                  >
+                    {isActive ? 'Active' : 'Inactive'}
+                  </p>
                 </div>
               </div>
 
@@ -778,21 +807,53 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
           <Separator />
 
           {/* Status toggle — saves immediately on change */}
-          <div className='flex items-center justify-between'>
-            <div>
+          <div className='flex items-start justify-between gap-3'>
+            <div className='min-w-0'>
               <p className='text-xs font-medium'>Branch Status</p>
-              <p className='text-[10px] text-muted-foreground'>
-                Toggle to enable or disable this branch
+              <p className='text-[10px] text-muted-foreground mt-0.5 leading-relaxed'>
+                When disabled, customers scanning the QR will see{' '}
+                <span className='font-medium'>&ldquo;Menu not found&rdquo;</span>
+                {' '}until you re-enable it. Existing menu data and analytics
+                are preserved.
               </p>
             </div>
             <Switch
               checked={isActive}
               onCheckedChange={handleToggleActive}
               disabled={updateBranchMut.isPending}
+              className='shrink-0 mt-0.5'
             />
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Confirmation when disabling — public menu will 404 for customers */}
+      <AlertDialog
+        open={confirmDisableOpen}
+        onOpenChange={setConfirmDisableOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disable this branch?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Customers scanning the QR for{' '}
+              <strong>{branch.name}</strong> will see &ldquo;Menu not
+              found&rdquo; until you re-enable it. Your menu data, analytics
+              and QR code are preserved — this only takes the public menu
+              offline.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
+              onClick={handleConfirmDisable}
+            >
+              Disable Branch
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
