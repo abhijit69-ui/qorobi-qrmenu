@@ -1,10 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Upload, X, Clock, Plus } from 'lucide-react';
+import {
+  Loader2,
+  Upload,
+  X,
+  Clock,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,6 +61,19 @@ const itemSchema = z.object({
 });
 
 type ItemForm = z.infer<typeof itemSchema>;
+
+// ─── Wizard step config ───────────────────────────────────────────
+// Controls the Next / Back / Save button flow in the editor footer.
+// Each tab declares which fields must be valid before "Next" advances.
+
+const TAB_ORDER = ['general', 'pricing', 'translations'] as const;
+type TabKey = (typeof TAB_ORDER)[number];
+
+const TAB_FIELDS: Record<TabKey, (keyof ItemForm)[]> = {
+  general: ['name_en'],
+  pricing: ['price', 'tax_percent'],
+  translations: [], // all translation fields are optional
+};
 
 // ─── SaveItemData — explicit type so onSave never needs `as any` ──
 
@@ -213,6 +234,41 @@ export function ItemEditor({
 
   const tags = form.watch('tags');
 
+  // ─── Wizard navigation ─────────────────────────────────────────
+  const [currentTab, setCurrentTab] = useState<TabKey>('general');
+  const currentIndex = TAB_ORDER.indexOf(currentTab);
+  const isFirstTab = currentIndex === 0;
+  const isLastTab = currentIndex === TAB_ORDER.length - 1;
+
+  async function handleNext() {
+    // Validate just the fields on the current tab. If they pass,
+    // advance to the next tab. If not, RHF will display field errors
+    // and the user stays on the current tab to fix them.
+    const fields = TAB_FIELDS[currentTab];
+    const valid = fields.length === 0 ? true : await form.trigger(fields);
+    if (!valid) return;
+    const next = TAB_ORDER[currentIndex + 1];
+    if (next) setCurrentTab(next);
+  }
+
+  function handleBack() {
+    const prev = TAB_ORDER[currentIndex - 1];
+    if (prev) setCurrentTab(prev);
+  }
+
+  // If the user reaches the final Save and the whole-form validation
+  // surfaces an error on a field that lives on an earlier tab, jump
+  // them back to the first tab containing an error so they can see it.
+  function handleSubmitInvalid(errors: FieldErrors<ItemForm>) {
+    for (const tab of TAB_ORDER) {
+      const tabErr = TAB_FIELDS[tab].some((f) => errors[f]);
+      if (tabErr) {
+        setCurrentTab(tab);
+        return;
+      }
+    }
+  }
+
   return (
     <div className='flex flex-col h-full'>
       {/* Header */}
@@ -231,7 +287,10 @@ export function ItemEditor({
 
       {/* Content */}
       <div className='flex-1 overflow-y-auto'>
-        <Tabs defaultValue='general'>
+        <Tabs
+          value={currentTab}
+          onValueChange={(v) => setCurrentTab(v as TabKey)}
+        >
           <TabsList className='w-full rounded-none border-b h-9 bg-transparent'>
             <TabsTrigger value='general' className='text-xs flex-1'>
               General
@@ -491,27 +550,56 @@ export function ItemEditor({
           </Button>
         )}
         <div className='flex-1' />
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          className='text-xs'
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
-        <Button
-          type='button'
-          size='sm'
-          className='text-xs'
-          disabled={isLoading}
-          onClick={form.handleSubmit(handleSubmit)}
-        >
-          {isLoading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin mr-1' />
-          ) : null}
-          {item ? 'Save Changes' : 'Create Item'}
-        </Button>
+
+        {/* Cancel only on the first tab — Back replaces it elsewhere */}
+        {isFirstTab ? (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='text-xs'
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+        ) : (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='text-xs gap-1'
+            onClick={handleBack}
+          >
+            <ChevronLeft className='w-3.5 h-3.5' />
+            Back
+          </Button>
+        )}
+
+        {/* Next on tabs 1–2; Save Changes / Create Item on the last tab */}
+        {!isLastTab ? (
+          <Button
+            type='button'
+            size='sm'
+            className='text-xs gap-1'
+            onClick={handleNext}
+          >
+            Next
+            <ChevronRight className='w-3.5 h-3.5' />
+          </Button>
+        ) : (
+          <Button
+            type='button'
+            size='sm'
+            className='text-xs'
+            disabled={isLoading}
+            onClick={form.handleSubmit(handleSubmit, handleSubmitInvalid)}
+          >
+            {isLoading ? (
+              <Loader2 className='w-3.5 h-3.5 animate-spin mr-1' />
+            ) : null}
+            {item ? 'Save Changes' : 'Create Item'}
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -40,7 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, Eye } from 'lucide-react';
+import { Plus, Search, Eye, Pencil, Loader2 } from 'lucide-react';
 import { useBranchStore } from '@/stores/branch-store';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -76,6 +76,14 @@ export default function MenuPage() {
   );
   // undefined = panel closed · null = new item · MenuItem = edit mode
   const [searchQuery, setSearchQuery] = useState('');
+  // Debounced version — used by the filter so we don't re-filter (and
+  // re-render the items list) on every keystroke. The visible input
+  // value still updates immediately for responsive typing.
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery), 150);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -83,6 +91,19 @@ export default function MenuPage() {
     null,
   );
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
+  const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
+
+  // ── Hydration-safe layout gating ──────────────────────────────────
+  // On SSR + first client render, render both mobile & desktop trees
+  // with their existing CSS hide classes (no hydration mismatch, no
+  // layout flash). After mount, render only the active tree so we
+  // don't pay double for DnD providers + ItemCard list rendering.
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+  const showMobile = !hasMounted || isMobile;
+  const showDesktop = !hasMounted || !isMobile;
 
   // ── DnD sensors — PointerSensor covers mouse & touch (pen too) ───
   // TouchSensor added explicitly for better mobile long-press activation
@@ -119,14 +140,19 @@ export default function MenuPage() {
     }
   }, [activeCategory?.id, items.length, loadingItems, activeCategory]);
 
-  const itemCounts = categories.reduce(
-    (acc, cat) => {
+  // Counts for category badges. Prefer fullMenu (accurate from first
+  // render once it loads); fall back to visited-counts as we navigate.
+  // Wrapped in useMemo to avoid rebuilding the object on every render
+  // (and to avoid the O(N²) spread that was here before).
+  const itemCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const cat of categories) {
       const fullMenuCat = fullMenu?.find((c) => c.id === cat.id);
-      const count = fullMenuCat?.items?.length ?? visitedCountsMap[cat.id] ?? 0;
-      return { ...acc, [cat.id]: count };
-    },
-    {} as Record<string, number>,
-  );
+      counts[cat.id] =
+        fullMenuCat?.items?.length ?? visitedCountsMap[cat.id] ?? 0;
+    }
+    return counts;
+  }, [categories, fullMenu, visitedCountsMap]);
 
   // ── Mutations ─────────────────────────────────────────────────────
   const createCategory = useCreateCategory(branchId!);
@@ -146,11 +172,16 @@ export default function MenuPage() {
   );
   const uploadImage = useUploadMenuImage(branchId!);
 
-  const filteredItems = items.filter((item) => {
-    if (!searchQuery) return true;
-    const name = item.name['en'] ?? Object.values(item.name)[0] ?? '';
-    return name.toLowerCase().includes(searchQuery.toLowerCase());
-  });
+  // Memoized so the items list doesn't re-filter on every render.
+  // Recomputes only when items or the debounced search term change.
+  const filteredItems = useMemo(() => {
+    if (!debouncedSearch) return items;
+    const q = debouncedSearch.toLowerCase();
+    return items.filter((item) => {
+      const name = item.name['en'] ?? Object.values(item.name)[0] ?? '';
+      return name.toLowerCase().includes(q);
+    });
+  }, [items, debouncedSearch]);
 
   // ── Handlers ──────────────────────────────────────────────────────
   const handleSaveItem = useCallback(
@@ -180,6 +211,11 @@ export default function MenuPage() {
   );
 
   const handleSaveCategory = async () => {
+    // Re-entry guard — prevents duplicate categories from rapid clicks
+    // or repeated Enter-key presses while the request is in flight.
+    if (createCategory.isPending || updateCategory.isPending) return;
+    if (!newCategoryName.trim()) return;
+
     if (editingCategory) {
       await updateCategory.mutateAsync({
         categoryId: editingCategory.id,
@@ -246,16 +282,6 @@ export default function MenuPage() {
               <span className='hidden xs:inline'>Preview Menu</span>
               <span className='xs:hidden'>Preview</span>
             </Button>
-            {/* Add Item in header only on desktop (md+) */}
-            <Button
-              size='sm'
-              className='text-xs gap-1.5 hidden md:flex'
-              onClick={openAddItem}
-              disabled={!activeCategory}
-            >
-              <Plus className='w-3.5 h-3.5' />
-              Add Item
-            </Button>
           </div>
         }
       />
@@ -263,25 +289,39 @@ export default function MenuPage() {
       {/* ══════════════════════════════════════════════════════════════
           MOBILE LAYOUT  (hidden on md+)
       ══════════════════════════════════════════════════════════════ */}
+      {showMobile && (
       <div className='flex flex-col flex-1 overflow-hidden md:hidden'>
-        {/* Categories label + New button */}
+        {/* Categories label + Edit / New buttons */}
         <div className='flex items-center justify-between px-4 pt-3 pb-1 shrink-0'>
           <p className='text-[11px] font-medium text-muted-foreground uppercase tracking-wider'>
             Categories
           </p>
-          <Button
-            variant='outline'
-            size='sm'
-            className='h-7 text-xs gap-1'
-            onClick={() => {
-              setEditingCategory(null);
-              setNewCategoryName('');
-              setAddCategoryOpen(true);
-            }}
-          >
-            <Plus className='w-3 h-3' />
-            New
-          </Button>
+          <div className='flex items-center gap-1.5'>
+            {categories.length > 0 && (
+              <Button
+                variant='ghost'
+                size='sm'
+                className='h-7 text-xs gap-1 px-2'
+                onClick={() => setManageCategoriesOpen(true)}
+              >
+                <Pencil className='w-3 h-3' />
+                Edit
+              </Button>
+            )}
+            <Button
+              variant='outline'
+              size='sm'
+              className='h-7 text-xs gap-1'
+              onClick={() => {
+                setEditingCategory(null);
+                setNewCategoryName('');
+                setAddCategoryOpen(true);
+              }}
+            >
+              <Plus className='w-3 h-3' />
+              New
+            </Button>
+          </div>
         </div>
 
         {/* Horizontal category chips */}
@@ -424,7 +464,7 @@ export default function MenuPage() {
                       currency={currency}
                       onEdit={setEditingItem}
                       onDelete={setDeletingItem}
-                      onToggle={(item) => toggleAvailability.mutate(item.id)}
+                      onToggle={toggleAvailability.mutate}
                     />
                   ))}
                 </div>
@@ -432,20 +472,13 @@ export default function MenuPage() {
             </DndContext>
           )}
         </div>
-
-        {/* Mobile drag hint footer */}
-        {filteredItems.length > 1 && (
-          <div className='px-4 py-2.5 border-t text-center shrink-0'>
-            <p className='text-[11px] text-muted-foreground'>
-              Hold and drag to reorder items
-            </p>
-          </div>
-        )}
       </div>
+      )}
 
       {/* ══════════════════════════════════════════════════════════════
           DESKTOP LAYOUT  (hidden below md)
       ══════════════════════════════════════════════════════════════ */}
+      {showDesktop && (
       <div className='hidden md:flex flex-1 overflow-hidden'>
         {/* Categories sidebar */}
         <div className='hidden md:flex w-56 lg:w-64 border-r flex-col shrink-0'>
@@ -578,7 +611,7 @@ export default function MenuPage() {
                         currency={currency}
                         onEdit={setEditingItem}
                         onDelete={setDeletingItem}
-                        onToggle={(item) => toggleAvailability.mutate(item.id)}
+                        onToggle={toggleAvailability.mutate}
                       />
                     ))}
                   </div>
@@ -595,6 +628,7 @@ export default function MenuPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* ── Mobile: bottom sheet editor ──────────────────────────── */}
       <Sheet
@@ -629,10 +663,67 @@ export default function MenuPage() {
         </SheetContent>
       </Sheet>
 
+      {/* ── Mobile: manage categories bottom sheet ─────────────── */}
+      <Sheet
+        open={manageCategoriesOpen}
+        onOpenChange={setManageCategoriesOpen}
+      >
+        <SheetContent
+          side='bottom'
+          // Hide the built-in close X — the inner CategoryList header
+          // already has an Add (+) action at top-right; the close affordance
+          // here is the drag pill / backdrop tap to keep things uncluttered.
+          showCloseButton={false}
+          className='p-0 h-[80svh] rounded-t-2xl flex flex-col overflow-hidden md:hidden'
+        >
+          {/* a11y: required Title + Description for Radix Dialog */}
+          <SheetTitle className='sr-only'>Manage Categories</SheetTitle>
+          <SheetDescription className='sr-only'>
+            Reorder, rename, or delete your menu categories. Drag the handle
+            to reorder.
+          </SheetDescription>
+          {/* Drag pill — visual swipe-to-dismiss cue */}
+          <div className='flex justify-center pt-2.5 pb-1 shrink-0'>
+            <div className='w-9 h-1 rounded-full bg-muted-foreground/25' />
+          </div>
+          {/* Reuse the same CategoryList — selecting a category also
+              closes the sheet so the user lands on the chosen list. */}
+          <CategoryList
+            categories={categories}
+            selectedId={activeCategory?.id ?? null}
+            onSelect={(cat) => {
+              setSelectedCategory(cat);
+              setManageCategoriesOpen(false);
+            }}
+            onAdd={() => {
+              setEditingCategory(null);
+              setNewCategoryName('');
+              setAddCategoryOpen(true);
+            }}
+            onEdit={(cat) => {
+              setEditingCategory(cat);
+              setNewCategoryName(cat.name['en'] ?? '');
+              setAddCategoryOpen(true);
+            }}
+            onDelete={setDeletingCategory}
+            onReorder={(ids) => reorderCategories.mutate(ids)}
+            itemCounts={itemCounts}
+          />
+        </SheetContent>
+      </Sheet>
+
       {/* ── Add / Edit Category Dialog (shared mobile + desktop) ── */}
       <Dialog
         open={addCategoryOpen}
         onOpenChange={(open) => {
+          // Don't allow closing while a save is in flight — prevents the
+          // dialog vanishing mid-request and confusing the user.
+          if (
+            !open &&
+            (createCategory.isPending || updateCategory.isPending)
+          ) {
+            return;
+          }
           setAddCategoryOpen(open);
           if (!open) {
             setEditingCategory(null);
@@ -653,6 +744,7 @@ export default function MenuPage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSaveCategory();
             }}
+            disabled={createCategory.isPending || updateCategory.isPending}
             autoFocus
           />
           <DialogFooter>
@@ -660,14 +752,22 @@ export default function MenuPage() {
               variant='outline'
               size='sm'
               onClick={() => setAddCategoryOpen(false)}
+              disabled={createCategory.isPending || updateCategory.isPending}
             >
               Cancel
             </Button>
             <Button
               size='sm'
-              disabled={!newCategoryName.trim()}
+              disabled={
+                !newCategoryName.trim() ||
+                createCategory.isPending ||
+                updateCategory.isPending
+              }
               onClick={handleSaveCategory}
             >
+              {(createCategory.isPending || updateCategory.isPending) && (
+                <Loader2 className='w-3.5 h-3.5 animate-spin mr-1' />
+              )}
               {editingCategory ? 'Save' : 'Create'}
             </Button>
           </DialogFooter>

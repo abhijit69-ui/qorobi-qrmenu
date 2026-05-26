@@ -30,7 +30,7 @@ interface ItemCardProps {
   currency: string;
   onEdit: (item: MenuItem) => void;
   onDelete: (item: MenuItem) => void;
-  onToggle: (item: MenuItem) => void;
+  onToggle: (itemId: string) => void;
 }
 
 export const ItemCard = memo(function ItemCard({
@@ -138,7 +138,7 @@ export const ItemCard = memo(function ItemCard({
       {/* Availability toggle */}
       <Switch
         checked={item.is_available}
-        onCheckedChange={() => onToggle(item)}
+        onCheckedChange={() => onToggle(item.id)}
         className='shrink-0'
       />
 
@@ -154,7 +154,7 @@ export const ItemCard = memo(function ItemCard({
             <Pencil className='w-3.5 h-3.5 mr-2' />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onToggle(item)}>
+          <DropdownMenuItem onClick={() => onToggle(item.id)}>
             {item.is_available ? (
               <>
                 <EyeOff className='w-3.5 h-3.5 mr-2' />

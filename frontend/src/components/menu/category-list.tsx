@@ -112,8 +112,9 @@ function SortableCategoryItem({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className='opacity-0 group-hover:opacity-100 transition-opacity shrink-0'
+            className='opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0 p-1 -m-1'
             onClick={(e) => e.stopPropagation()}
+            aria-label='Category options'
           >
             <MoreHorizontal className='w-4 h-4' />
           </button>

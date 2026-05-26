@@ -23,6 +23,7 @@ export const menuKeys = {
   categories: (branchId: string) => ['categories', branchId] as const,
   items: (branchId: string, categoryId: string) =>
     ['items', branchId, categoryId] as const,
+  fullMenu: (branchId: string) => ['full-menu', branchId] as const,
 };
 
 // ─── Categories ───────────────────────────────────────────────────
@@ -43,6 +44,7 @@ export function useCreateCategory(branchId: string) {
       createCategory(branchId, name),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: menuKeys.categories(branchId) });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Category created');
     },
     onError: () => toast.error('Failed to create category'),
@@ -61,6 +63,7 @@ export function useUpdateCategory(branchId: string) {
     }) => updateCategory(branchId, categoryId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: menuKeys.categories(branchId) });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Category updated');
     },
     onError: () => toast.error('Failed to update category'),
@@ -73,6 +76,7 @@ export function useDeleteCategory(branchId: string) {
     mutationFn: (categoryId: string) => deleteCategory(branchId, categoryId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: menuKeys.categories(branchId) });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Category deleted');
     },
     onError: () => toast.error('Failed to delete category'),
@@ -104,6 +108,10 @@ export function useReorderCategories(branchId: string) {
       }
       toast.error('Failed to reorder categories');
     },
+    onSettled: () => {
+      // Reconcile full-menu cache with server truth (order may surface there)
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
+    },
   });
 }
 
@@ -128,6 +136,7 @@ export function useCreateItem(branchId: string, categoryId: string) {
         queryKey: menuKeys.items(branchId, categoryId),
       });
       qc.invalidateQueries({ queryKey: menuKeys.categories(branchId) });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Item created');
     },
     onError: () => toast.error('Failed to create item'),
@@ -148,6 +157,7 @@ export function useUpdateItem(branchId: string, categoryId: string) {
       qc.invalidateQueries({
         queryKey: menuKeys.items(branchId, categoryId),
       });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Item updated');
     },
     onError: () => toast.error('Failed to update item'),
@@ -163,6 +173,7 @@ export function useDeleteItem(branchId: string, categoryId: string) {
         queryKey: menuKeys.items(branchId, categoryId),
       });
       qc.invalidateQueries({ queryKey: menuKeys.categories(branchId) });
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
       toast.success('Item deleted');
     },
     onError: () => toast.error('Failed to delete item'),
@@ -200,6 +211,10 @@ export function useToggleAvailability(branchId: string, categoryId: string) {
       }
       toast.error('Failed to update availability');
     },
+    onSettled: () => {
+      // Reconcile full-menu cache with server truth after success or rollback
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
+    },
   });
 }
 
@@ -230,6 +245,10 @@ export function useReorderItems(branchId: string, categoryId: string) {
       }
       toast.error('Failed to reorder items');
     },
+    onSettled: () => {
+      // Reconcile full-menu cache (item order surfaces there too)
+      qc.invalidateQueries({ queryKey: menuKeys.fullMenu(branchId) });
+    },
   });
 }
 
@@ -242,7 +261,7 @@ export function useUploadMenuImage(branchId: string) {
 
 export function useFullMenu(branchId: string | null) {
   return useQuery({
-    queryKey: ['full-menu', branchId],
+    queryKey: menuKeys.fullMenu(branchId ?? ''),
     queryFn: () => getFullMenu(branchId!),
     enabled: !!branchId,
     staleTime: 30 * 1000,
