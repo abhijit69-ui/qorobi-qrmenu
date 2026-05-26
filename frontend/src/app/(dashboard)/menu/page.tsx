@@ -41,7 +41,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Plus, Search, Eye, Pencil, Loader2 } from 'lucide-react';
-import { useBranchStore } from '@/stores/branch-store';
+import { useCurrentBranch } from '@/hooks/use-businesses';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   useCategories,
@@ -62,7 +62,7 @@ import type { Category, MenuItem } from '@/types/api';
 import type { SaveItemData } from '@/components/menu/item-editor';
 
 export default function MenuPage() {
-  const { currentBranch } = useBranchStore();
+  const currentBranch = useCurrentBranch();
   const branchId = currentBranch?.id ?? null;
   const currency = currentBranch?.currency ?? 'USD';
   const isMobile = useIsMobile();

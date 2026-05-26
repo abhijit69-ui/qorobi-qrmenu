@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     branches,
     menu,
     analytics,
+    billing,
     public,
     webhooks,
 )
@@ -21,9 +22,10 @@ api_router.include_router(businesses.router, prefix="/businesses", tags=["Busine
 api_router.include_router(branches.router, prefix="/branches", tags=["Branches"])
 api_router.include_router(menu.router, prefix="/menu", tags=["Menu"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
+api_router.include_router(billing.router, tags=["Billing"])
 
 # Public — no auth, customer-facing
 api_router.include_router(public.router, prefix="/public", tags=["Public"])
 
-# Stripe webhooks — signed separately, not JWT auth
+# Paddle webhooks — signature-verified, not JWT auth
 api_router.include_router(webhooks.router, prefix="/webhooks", tags=["Webhooks"])

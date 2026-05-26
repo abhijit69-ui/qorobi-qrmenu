@@ -71,14 +71,30 @@ app.dependency_overrides[get_current_owner] = override_get_current_owner
 
 @pytest.fixture(autouse=True)
 def mock_redis():
-    """Mock Redis so tests don't hit Upstash."""
+    """Mock Redis so tests don't hit Upstash.
+
+    Patches every module that does `from app.core.redis import get_redis`
+    at top level — Python copies the symbol into each module's namespace,
+    so patching only `app.core.redis.get_redis` wouldn't catch them.
+
+    The mock returns sensible defaults:
+    - `set(key, value, nx=True, ex=N)` returns True (lock acquired)
+    - `delete(key)` returns 1 (one key deleted)
+    - `rpush` / `lpop` are stubbed for analytics buffering tests
+
+    Individual tests can override per-call return values via
+    `mock.set.return_value = ...` etc.
+    """
     mock = AsyncMock()
     mock.rpush = AsyncMock(return_value=1)
     mock.lpop = AsyncMock(return_value=None)
     mock.ping = AsyncMock(return_value=True)
+    mock.set = AsyncMock(return_value=True)        # SET NX succeeds (no duplicate)
+    mock.delete = AsyncMock(return_value=1)        # DEL returns count of removed keys
     with patch("app.core.redis.get_redis", return_value=mock):
         with patch("app.services.analytics_service.get_redis", return_value=mock):
-            yield mock
+            with patch("app.api.v1.endpoints.webhooks.get_redis", return_value=mock):
+                yield mock
 
 
 # ─── HTTP Client ──────────────────────────────────────────────────

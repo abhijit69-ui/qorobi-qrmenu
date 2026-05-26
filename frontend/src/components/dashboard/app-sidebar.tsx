@@ -41,7 +41,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 import { useBranchStore } from '@/stores/branch-store';
-import { useBusinesses, useBranches } from '@/hooks/use-businesses';
+import {
+  useBusinesses,
+  useBranches,
+  useCurrentBusiness,
+  useCurrentBranch,
+} from '@/hooks/use-businesses';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const navItems = [
@@ -59,12 +64,10 @@ export function AppSidebar() {
 
   const pathname = usePathname();
 
-  const {
-    currentBusiness,
-    currentBranch,
-    setCurrentBusiness,
-    setCurrentBranch,
-  } = useBranchStore();
+  const currentBusiness = useCurrentBusiness();
+  const currentBranch = useCurrentBranch();
+  const setCurrentBusinessId = useBranchStore((s) => s.setCurrentBusinessId);
+  const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
 
   const { data: businesses, isLoading: loadingBusinesses } = useBusinesses();
   const { data: branches } = useBranches(currentBusiness?.id ?? null);
@@ -155,7 +158,7 @@ export function AppSidebar() {
                     key={branch.id}
                     className='flex items-center gap-2 cursor-pointer'
                     onClick={() => {
-                      setCurrentBranch(branch);
+                      setCurrentBranchId(branch.id);
                       closeMobile();
                     }}
                   >
@@ -193,7 +196,7 @@ export function AppSidebar() {
                       key={business.id}
                       className='cursor-pointer'
                       onClick={() => {
-                        setCurrentBusiness(business);
+                        setCurrentBusinessId(business.id);
                         closeMobile();
                       }}
                     >

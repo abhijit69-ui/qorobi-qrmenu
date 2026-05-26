@@ -6,7 +6,7 @@ import { createBranch, CreateBranchPayload } from '@/lib/api/branches';
 import { useBranchStore } from '@/stores/branch-store';
 
 export function useCreateBusiness() {
-  const { setCurrentBusiness } = useBranchStore();
+  const setCurrentBusinessId = useBranchStore((s) => s.setCurrentBusinessId);
 
   return useMutation({
     mutationFn: async (name: string) => {
@@ -14,7 +14,7 @@ export function useCreateBusiness() {
       return createBusiness(name);
     },
     onSuccess: (business) => {
-      setCurrentBusiness(business);
+      setCurrentBusinessId(business.id);
     },
     onError: () => {
       toast.error('Failed to create business. Please try again.');
@@ -23,12 +23,12 @@ export function useCreateBusiness() {
 }
 
 export function useCreateBranch() {
-  const { setCurrentBranch } = useBranchStore();
+  const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
 
   return useMutation({
     mutationFn: (payload: CreateBranchPayload) => createBranch(payload),
     onSuccess: (branch) => {
-      setCurrentBranch(branch);
+      setCurrentBranchId(branch.id);
     },
     onError: () => {
       toast.error('Failed to create branch. Please try again.');

@@ -1,8 +1,14 @@
+import enum
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Points to backend/.env no matter where you run from
 ENV_FILE = Path(__file__).resolve().parent.parent.parent / ".env"
+
+
+class PaddleEnvironment(str, enum.Enum):
+    sandbox = "sandbox"
+    production = "production"
 
 
 class Settings(BaseSettings):
@@ -18,9 +24,23 @@ class Settings(BaseSettings):
     # Clerk
     CLERK_FRONTEND_API_URL: str
 
-    # Stripe
-    STRIPE_SECRET_KEY: str
-    STRIPE_WEBHOOK_SECRET: str
+    # ─── Paddle Billing ──────────────────────────────────────────────────────
+    # Sandbox creds live alongside production creds — we toggle environments
+    # by flipping PADDLE_ENVIRONMENT and the 6 PADDLE_PRICE_* values.
+    PADDLE_ENVIRONMENT: PaddleEnvironment = PaddleEnvironment.sandbox
+    PADDLE_API_KEY: str               # server-side, used for REST calls (customer portal, plan changes)
+    PADDLE_WEBHOOK_SECRET: str        # endpoint secret per notification destination
+    PADDLE_CLIENT_TOKEN: str          # safe to expose; passed to Paddle.js initialize
+
+    # Plan price IDs (one per plan × billing cycle).
+    # Source of truth for plan ↔ price mapping is `app/core/plans.py::PADDLE_PRICE_MAP`,
+    # which is what webhook handlers consult to derive plan + cycle from a price_id.
+    PADDLE_PRICE_STARTER_MONTHLY: str
+    PADDLE_PRICE_STARTER_ANNUAL: str
+    PADDLE_PRICE_GROWTH_MONTHLY: str
+    PADDLE_PRICE_GROWTH_ANNUAL: str
+    PADDLE_PRICE_PRO_MONTHLY: str
+    PADDLE_PRICE_PRO_ANNUAL: str
 
     # Cloudinary
     CLOUDINARY_CLOUD_NAME: str
@@ -41,6 +61,13 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.ENVIRONMENT == "development"
+
+    @property
+    def paddle_api_base_url(self) -> str:
+        """Paddle Billing API base URL. Sandbox and production are separate hosts."""
+        if self.PADDLE_ENVIRONMENT == PaddleEnvironment.production:
+            return "https://api.paddle.com"
+        return "https://sandbox-api.paddle.com"
 
 
 settings = Settings()

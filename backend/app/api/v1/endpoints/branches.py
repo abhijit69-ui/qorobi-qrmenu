@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, UploadFile, File
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import get_current_owner, get_db
+from app.core.dependencies import get_current_owner, get_db, require_active_subscription
 from app.models.owner import Owner
 from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
 from app.services import business_service, branch_service
@@ -38,6 +38,7 @@ async def create_branch(
     business = await business_service.get_business_by_id(
         db, payload.business_id, current_owner.id
     )
+    require_active_subscription(business)
     await business_service.check_branch_limit(db, business)
     return await branch_service.create_branch(db, payload)
 

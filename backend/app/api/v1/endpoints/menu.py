@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.storage_service import upload_menu_image
 
-from app.core.dependencies import get_current_owner, get_db
+from app.core.dependencies import get_current_owner, get_db, require_active_subscription
 from app.models.owner import Owner
 from app.schemas.menu import (
     CategoryCreate, CategoryUpdate, CategoryReorder, CategoryResponse,
@@ -13,6 +13,22 @@ from app.schemas.menu import (
 from app.services import menu_service
 
 router = APIRouter()
+
+
+async def _require_active_sub_for_branch(db: AsyncSession, branch_id: uuid.UUID, owner_id: uuid.UUID) -> None:
+    """Resolve business via branch ownership join and enforce active subscription."""
+    from app.models.business import Business
+    from app.models.branch import Branch
+    from sqlalchemy import select
+
+    result = await db.execute(
+        select(Business)
+        .join(Branch, Branch.business_id == Business.id)
+        .where(Branch.id == branch_id, Business.owner_id == owner_id)
+    )
+    business = result.scalar_one_or_none()
+    if business:
+        require_active_subscription(business)
 
 
 # ─── Full menu (admin preview) ────────────────────────────────────
@@ -48,6 +64,7 @@ async def create_category(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     payload.branch_id = branch_id
     return await menu_service.create_category(db, payload)
 
@@ -61,6 +78,7 @@ async def update_category(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     category = await menu_service.get_category_by_id(db, category_id, branch_id)
     return await menu_service.update_category(db, category, payload)
 
@@ -73,6 +91,7 @@ async def delete_category(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     category = await menu_service.get_category_by_id(db, category_id, branch_id)
     await menu_service.delete_category(db, category)
 
@@ -89,6 +108,7 @@ async def reorder_categories(
     Called after drag-and-drop in the dashboard.
     """
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     return await menu_service.reorder_categories(db, branch_id, payload.ordered_ids)
 
 
@@ -115,6 +135,7 @@ async def create_item(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     payload.category_id = category_id
     return await menu_service.create_item(db, payload)
@@ -130,6 +151,7 @@ async def update_item(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     item = await menu_service.get_item_by_id(db, item_id, category_id)
     return await menu_service.update_item(db, item, payload)
@@ -144,6 +166,7 @@ async def delete_item(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     item = await menu_service.get_item_by_id(db, item_id, category_id)
     await menu_service.delete_item(db, item)
@@ -162,6 +185,7 @@ async def toggle_item_availability(
     No request body needed — just flips the current state.
     """
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     item = await menu_service.get_item_by_id(db, item_id, category_id)
     return await menu_service.toggle_availability(db, item)
@@ -177,6 +201,7 @@ async def reorder_items(
 ):
     """Send full list of item IDs in new order after drag-and-drop."""
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     return await menu_service.reorder_items(db, category_id, payload.ordered_ids)
 
@@ -193,5 +218,6 @@ async def upload_item_image(
     Upload first, then pass the URL in MenuItemCreate or MenuItemUpdate.
     """
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
     url = await upload_menu_image(file, str(branch_id))
     return {"url": url}

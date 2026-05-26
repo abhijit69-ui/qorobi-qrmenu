@@ -21,16 +21,21 @@ import {
   Smartphone,
   Receipt,
 } from 'lucide-react';
-import { useBranchStore } from '@/stores/branch-store';
+import {
+  useCurrentBusiness,
+  useCurrentBranch,
+  useBusinesses,
+  useBranches,
+} from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
-import { useBusinesses, useBranches } from '@/hooks/use-businesses';
 import { toast } from 'sonner';
 
 const FRONTEND_URL =
   process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://qorobi.io';
 
 export default function QrCodesPage() {
-  const { currentBusiness, currentBranch } = useBranchStore();
+  const currentBusiness = useCurrentBusiness();
+  const currentBranch = useCurrentBranch();
   useBusinesses();
   useBranches(currentBusiness?.id ?? null);
 

@@ -8,12 +8,21 @@ class TestBusinessCRUD:
     """Business creation and management."""
 
     async def test_create_business(self, client, owner):
+        """A freshly created business starts with no plan and `incomplete` status.
+
+        The owner must complete Paddle checkout to populate plan + status; this
+        is enforced by the webhook handler (Phase 3b) and gates downstream
+        write operations (Phase 2).
+        """
         resp = await client.post("/api/v1/businesses", json={"name": "My Restaurant"})
         assert resp.status_code == 201
         data = resp.json()
         assert data["name"] == "My Restaurant"
-        assert data["subscription_plan"] == "starter"
-        assert data["subscription_status"] == "trial"
+        assert data["subscription_plan"] is None
+        assert data["subscription_status"] == "incomplete"
+        assert data["billing_cycle"] is None
+        assert data["branch_limit"] == 0
+        assert data["cancel_at_period_end"] is False
 
     async def test_list_businesses(self, client, owner, business):
         resp = await client.get("/api/v1/businesses")
@@ -93,4 +102,4 @@ class TestBranchLimit:
             "name": "New Branch",
             "business_id": str(biz.id),
         })
-        assert resp.status_code == 403
+        assert resp.status_code == 402

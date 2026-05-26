@@ -1,7 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,15 +32,14 @@ import {
   CheckCircle2,
   Lock,
 } from 'lucide-react';
-import { useBranchStore } from '@/stores/branch-store';
-import { useBusinesses, useBranches } from '@/hooks/use-businesses';
+import { useBusinesses, useBranches, useCurrentBusiness } from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { BranchDetailPanel } from '@/components/branches/branch-detail-panel';
 import type { Branch } from '@/types/api';
 
 export default function BranchesPage() {
-  const { currentBusiness, currentBranch } = useBranchStore();
+  const currentBusiness = useCurrentBusiness();
   useBusinesses();
   const { data: branches, isLoading } = useBranches(
     currentBusiness?.id ?? null,
@@ -56,6 +63,53 @@ export default function BranchesPage() {
     branches &&
     branches.length >= currentBusiness.branch_limit;
 
+  // Stable selection handler — toggles selection by id. Memoized so
+  // BranchCard (wrapped in React.memo) doesn't re-render every time the
+  // page itself re-renders (e.g. when `selectedBranchId` flips).
+  const handleSelectBranch = useCallback((id: string) => {
+    setSelectedBranchId((prev) => (prev === id ? null : id));
+  }, []);
+
+  // Focus restoration: when the panel closes (Escape, X button, sheet
+  // dismiss), return focus to the card that originally opened it. We
+  // track the latest selected id in a ref so `handleClosePanel` can stay
+  // stable (no `selectedBranchId` in its deps) while still reading the
+  // most recent value at the moment of close.
+  const lastSelectedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    lastSelectedIdRef.current = selectedBranchId;
+  }, [selectedBranchId]);
+
+  const handleClosePanel = useCallback(() => {
+    const prevId = lastSelectedIdRef.current;
+    setSelectedBranchId(null);
+    if (!prevId) return;
+    // Defer to next frame so the panel is unmounted before we move focus
+    // back — otherwise focus would still be inside the (about-to-be-gone)
+    // panel's tree at the moment we call .focus().
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-branch-id="${prevId}"]`)
+        ?.focus();
+    });
+  }, []);
+
+  // Escape-to-close on the desktop panel. The mobile bottom-sheet is a Radix
+  // Dialog and gets this for free; the desktop fixed `<aside>` does not.
+  useEffect(() => {
+    if (!isPanelOpen || isMobile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClosePanel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isPanelOpen, isMobile, handleClosePanel]);
+
+  // Match skeleton count to the user's branch_limit so the loading shape
+  // mirrors what's about to render (no CLS when cards arrive). Fall back to
+  // 3 before the business query has resolved.
+  const skeletonCount = currentBusiness?.branch_limit ?? 3;
+
   return (
     <div className='flex flex-col h-screen overflow-hidden'>
       <PageHeader
@@ -75,10 +129,12 @@ export default function BranchesPage() {
         }
       />
 
-      {/* Main layout — shrinks when panel opens */}
+      {/* Main layout — shrinks when panel opens.
+          `transition-[margin-right]` instead of `transition-all` so we don't
+          accidentally animate paint-heavy properties during scroll. */}
       <div className='flex flex-1 overflow-hidden'>
         <div
-          className={`flex flex-col flex-1 overflow-y-auto transition-all duration-200 ${
+          className={`flex flex-col flex-1 overflow-y-auto transition-[margin-right] duration-200 ${
             isPanelOpen ? 'lg:mr-96' : ''
           }`}
         >
@@ -128,8 +184,8 @@ export default function BranchesPage() {
             {/* Grid */}
             {isLoading ? (
               <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'>
-                {[1, 2].map((i) => (
-                  <Skeleton key={i} className='h-[380px] rounded-xl' />
+                {Array.from({ length: skeletonCount }).map((_, i) => (
+                  <BranchCardSkeleton key={i} />
                 ))}
               </div>
             ) : branches && branches.length > 0 ? (
@@ -139,13 +195,9 @@ export default function BranchesPage() {
                     key={branch.id}
                     branch={branch}
                     isPrimary={idx === 0}
-                    isSelected={selectedBranch?.id === branch.id}
-                    isCurrent={currentBranch?.id === branch.id}
-                    onSelect={() =>
-                      setSelectedBranchId((prev) =>
-                        prev === branch.id ? null : branch.id,
-                      )
-                    }
+                    isSelected={selectedBranchId === branch.id}
+                    isFirstCard={idx === 0}
+                    onSelect={handleSelectBranch}
                   />
                 ))}
 
@@ -205,15 +257,22 @@ export default function BranchesPage() {
           </div>
         </div>
 
-        {/* Detail panel */}
-        {/* Desktop (≥ lg): fixed slide-in right panel */}
-        {isPanelOpen && selectedBranch && (
-          <div className='hidden lg:flex fixed right-0 top-0 bottom-0 w-96 border-l bg-background z-20 flex-col shadow-xl mt-14'>
+        {/* Detail panel — DESKTOP only.
+            Critical: gate on `!isMobile` (not just `hidden lg:flex`) so the
+            panel doesn't mount in parallel with the mobile bottom sheet
+            below `lg`. Two simultaneous mounts would mean two react-hook-form
+            instances, two analytics subscribers, and double the effects. */}
+        {!isMobile && isPanelOpen && selectedBranch && (
+          <aside
+            role='complementary'
+            aria-label='Branch details'
+            className='hidden lg:flex fixed right-0 top-0 bottom-0 w-96 border-l bg-background z-20 flex-col shadow-xl mt-14'
+          >
             <BranchDetailPanel
               branch={selectedBranch}
-              onClose={() => setSelectedBranchId(null)}
+              onClose={handleClosePanel}
             />
-          </div>
+          </aside>
         )}
       </div>
 
@@ -222,7 +281,7 @@ export default function BranchesPage() {
       <Sheet
         open={isMobile && isPanelOpen}
         onOpenChange={(open) => {
-          if (!open) setSelectedBranchId(null);
+          if (!open) handleClosePanel();
         }}
       >
         <SheetContent
@@ -254,7 +313,7 @@ export default function BranchesPage() {
           {selectedBranch && (
             <BranchDetailPanel
               branch={selectedBranch}
-              onClose={() => setSelectedBranchId(null)}
+              onClose={handleClosePanel}
             />
           )}
         </SheetContent>
@@ -265,26 +324,75 @@ export default function BranchesPage() {
 
 // ─── Branch Card ──────────────────────────────────────────────────
 
-function BranchCard({
-  branch,
-  isPrimary,
-  isSelected,
-  onSelect,
-}: {
+interface BranchCardProps {
   branch: Branch;
   isPrimary: boolean;
   isSelected: boolean;
-  isCurrent: boolean;
-  onSelect: () => void;
-}) {
-  const { data: analytics } = useBranchAnalytics(branch.id);
+  /** First card in the grid — flagged for `priority` LCP loading. */
+  isFirstCard: boolean;
+  onSelect: (id: string) => void;
+}
+
+function BranchCardImpl({
+  branch,
+  isPrimary,
+  isSelected,
+  isFirstCard,
+  onSelect,
+}: BranchCardProps) {
+  // Lazy-fetch this card's analytics only after it scrolls into view. This
+  // avoids the N+1 fan-out where every card fires an analytics request on
+  // first paint — particularly painful when the user has many branches.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [hasIntersected, setHasIntersected] = useState(false);
+
+  useEffect(() => {
+    if (hasIntersected || !cardRef.current) return;
+    const el = cardRef.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasIntersected(true);
+          observer.disconnect();
+        }
+      },
+      // Pre-load slightly before entry so stats are populated by the time
+      // the card hits the viewport.
+      { rootMargin: '200px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasIntersected]);
+
+  const { data: analytics } = useBranchAnalytics(branch.id, {
+    enabled: hasIntersected,
+    // Don't multiply N branches × focus events into N parallel requests —
+    // the panel uses the default (true) for the actively-viewed branch.
+    refetchOnWindowFocus: false,
+  });
 
   const logoUrl = branch.logo_url;
+  const handleClick = () => onSelect(branch.id);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(branch.id);
+    }
+  };
 
   return (
     <div
-      onClick={onSelect}
-      className={`relative rounded-xl border bg-card cursor-pointer transition-all overflow-hidden ${
+      ref={cardRef}
+      data-branch-id={branch.id}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      role='button'
+      tabIndex={0}
+      aria-pressed={isSelected}
+      aria-label={`${branch.name} — ${
+        isSelected ? 'selected' : 'open details'
+      }`}
+      className={`relative rounded-xl border bg-card cursor-pointer transition-all overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
         isSelected
           ? 'border-primary shadow-md ring-1 ring-primary/20'
           : 'hover:border-primary/40 hover:shadow-sm'
@@ -297,6 +405,9 @@ function BranchCard({
             fill
             src={logoUrl}
             alt={branch.name}
+            // Above-the-fold first card → mark as priority so Next/Image
+            // preloads it (improves LCP). Subsequent cards lazy-load.
+            priority={isFirstCard}
             className='object-cover'
             sizes='(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw'
           />
@@ -381,7 +492,7 @@ function BranchCard({
             className='flex-1 h-8 text-xs'
             onClick={(e) => {
               e.stopPropagation();
-              onSelect();
+              onSelect(branch.id);
             }}
           >
             Manage
@@ -393,16 +504,21 @@ function BranchCard({
             asChild
             onClick={(e) => e.stopPropagation()}
           >
-            <a href='/qr-codes'>
+            {/* Deep-link the QR codes page to this branch so the user lands
+                on the right one. Client-side nav via next/link prefetches. */}
+            <Link href={{ pathname: '/qr-codes', query: { branch: branch.id } }}>
               <QrCode className='w-3.5 h-3.5 mr-1.5' />
               View QR
-            </a>
+            </Link>
           </Button>
         </div>
       </div>
     </div>
   );
 }
+
+const BranchCard = memo(BranchCardImpl);
+BranchCard.displayName = 'BranchCard';
 
 // ─── Locked "Add More Branches" Card ─────────────────────────────
 
@@ -432,6 +548,51 @@ function LockedBranchCard() {
           <Crown className='w-3.5 h-3.5 mr-1.5' />
           Upgrade to {nextPlan}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Branch Card Skeleton ────────────────────────────────────────
+// Mirrors `BranchCard`'s exact layout (image hero → title row → stats →
+// footer) so its height is determined by the same padding + spacing as
+// the real card, eliminating CLS when content lands. A plain `h-[380px]`
+// box was visibly taller than the rendered cards (~338–358px), causing
+// the grid to shift up by 20–40px per row on first paint.
+
+function BranchCardSkeleton() {
+  return (
+    <div className='rounded-xl border bg-card overflow-hidden'>
+      {/* Image hero — same `h-44` as the real card */}
+      <Skeleton className='h-44 w-full rounded-none' />
+
+      {/* Body — same `p-4 space-y-3` as the real card */}
+      <div className='p-4 space-y-3'>
+        {/* Name + status row */}
+        <div className='space-y-2'>
+          <div className='flex items-center gap-2'>
+            <Skeleton className='w-2.5 h-2.5 rounded-full' />
+            <Skeleton className='h-4 flex-1 max-w-[60%]' />
+            <Skeleton className='h-4 w-12 rounded-full' />
+          </div>
+          <Skeleton className='h-3 w-3/4' />
+        </div>
+
+        {/* Stats row */}
+        <div className='grid grid-cols-3 gap-2 py-1'>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className='space-y-1'>
+              <Skeleton className='h-4 w-full' />
+              <Skeleton className='h-2.5 w-2/3' />
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className='flex items-center gap-2 pt-1 border-t'>
+          <Skeleton className='h-8 flex-1' />
+          <Skeleton className='h-8 w-20' />
+        </div>
       </div>
     </div>
   );

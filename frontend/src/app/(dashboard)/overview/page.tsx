@@ -10,9 +10,13 @@ import { SubscriptionCard } from '@/components/dashboard/subscription-card';
 import { VisitorsChart } from '@/components/dashboard/visitors-chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QrCode, Users, Eye, Trophy } from 'lucide-react';
-import { useBranchStore } from '@/stores/branch-store';
+import {
+  useCurrentBusiness,
+  useCurrentBranch,
+  useBusinesses,
+  useBranches,
+} from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
-import { useBusinesses, useBranches } from '@/hooks/use-businesses';
 
 // Fallback empty chart data for new accounts
 const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
@@ -22,7 +26,8 @@ const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
 });
 
 export default function OverviewPage() {
-  const { currentBusiness, currentBranch } = useBranchStore();
+  const currentBusiness = useCurrentBusiness();
+  const currentBranch = useCurrentBranch();
 
   // Ensure store is hydrated from API if empty
   useBusinesses();

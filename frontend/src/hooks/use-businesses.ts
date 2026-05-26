@@ -11,13 +11,15 @@ import {
 } from '@/lib/api/branches';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { useBranchStore } from '@/stores/branch-store';
-import type { Branch } from '@/types/api';
+import type { Branch, Business } from '@/types/api';
 
 // ─── Query keys ───────────────────────────────────────────────────
 
 export const branchKeys = {
   all: (businessId: string) => ['branches', businessId] as const,
 };
+
+const businessesKey = ['businesses'] as const;
 
 // ─── Cache helper ─────────────────────────────────────────────────
 // Splice an updated Branch into the cached branches list. Keeps the array
@@ -42,27 +44,45 @@ function mergeBranchInCache(
   });
 }
 
+// ─── List queries (also bootstrap the selection store) ───────────
+
+/**
+ * Fetches the user's businesses and auto-picks the first one if no
+ * `currentBusinessId` is selected. Should be called once at the layout
+ * level (the sidebar already does this) so every page can rely on the
+ * selection being initialized.
+ */
 export function useBusinesses() {
-  const { currentBusiness, setCurrentBusiness } = useBranchStore();
+  const currentBusinessId = useBranchStore((s) => s.currentBusinessId);
+  const setCurrentBusinessId = useBranchStore((s) => s.setCurrentBusinessId);
 
   const query = useQuery({
-    queryKey: ['businesses'],
+    queryKey: businessesKey,
     queryFn: getBusinesses,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Auto-set first business if store is empty
+  // Auto-pick the first business when nothing is selected.
   useEffect(() => {
-    if (!currentBusiness && query.data && query.data.length > 0) {
-      setCurrentBusiness(query.data[0]);
+    if (!currentBusinessId && query.data && query.data.length > 0) {
+      setCurrentBusinessId(query.data[0].id);
     }
-  }, [query.data, currentBusiness, setCurrentBusiness]);
+  }, [query.data, currentBusinessId, setCurrentBusinessId]);
 
   return query;
 }
 
+/**
+ * Fetches the branches for a given business and reconciles the persisted
+ * `currentBranchId` against the list:
+ *   • if no branch is selected, picks the first one;
+ *   • if the selected branch is gone (deleted, or belongs to a different
+ *     business after a switch), picks the first available branch;
+ *   • otherwise leaves the selection untouched.
+ */
 export function useBranches(businessId: string | null) {
-  const { currentBranch, setCurrentBranch } = useBranchStore();
+  const currentBranchId = useBranchStore((s) => s.currentBranchId);
+  const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
 
   const query = useQuery({
     queryKey: branchKeys.all(businessId ?? ''),
@@ -71,30 +91,69 @@ export function useBranches(businessId: string | null) {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Auto-set first branch if store is empty
   useEffect(() => {
-    if (!currentBranch && query.data && query.data.length > 0) {
-      setCurrentBranch(query.data[0]);
+    if (!query.data || query.data.length === 0) return;
+    const stillExists =
+      currentBranchId && query.data.some((b) => b.id === currentBranchId);
+    if (!stillExists) {
+      setCurrentBranchId(query.data[0].id);
     }
-  }, [query.data, currentBranch, setCurrentBranch]);
+  }, [query.data, currentBranchId, setCurrentBranchId]);
 
   return query;
+}
+
+// ─── Live derivation hooks ────────────────────────────────────────
+//
+// `useCurrentBusiness` / `useCurrentBranch` return the live object from
+// the React Query cache, keyed off the persisted id. They subscribe via
+// `useQuery` + `select`, so when a mutation pushes an updated row into
+// the cache, every consumer re-renders with fresh data — no manual
+// store sync needed.
+
+export function useCurrentBusiness(): Business | null {
+  const currentBusinessId = useBranchStore((s) => s.currentBusinessId);
+
+  const { data } = useQuery({
+    queryKey: businessesKey,
+    queryFn: getBusinesses,
+    staleTime: 5 * 60 * 1000,
+    // `select` runs on the cached list and is structurally compared by
+    // React Query, so the same Business object yields the same reference
+    // across renders — `useMemo` chains downstream stay stable.
+    select: (list: Business[]) =>
+      list.find((b) => b.id === currentBusinessId) ?? null,
+  });
+
+  return data ?? null;
+}
+
+export function useCurrentBranch(): Branch | null {
+  const currentBusinessId = useBranchStore((s) => s.currentBusinessId);
+  const currentBranchId = useBranchStore((s) => s.currentBranchId);
+
+  const { data } = useQuery({
+    queryKey: branchKeys.all(currentBusinessId ?? ''),
+    queryFn: () => getBranches(currentBusinessId!),
+    enabled: !!currentBusinessId,
+    staleTime: 5 * 60 * 1000,
+    select: (list: Branch[]) =>
+      list.find((b) => b.id === currentBranchId) ?? null,
+  });
+
+  return data ?? null;
 }
 
 // ─── Mutations ────────────────────────────────────────────────────
 //
 // All branch mutations push the canonical updated Branch returned by the
-// backend straight into the React Query cache via `setQueryData`. This:
-//   • avoids an extra GET roundtrip after every save
-//   • gives consumers (cards, panel, overview tab) instant fresh data
-//   • keeps the branches array reference stable for downstream `useMemo`s
-//
-// The branch store is also synced so any code reading `currentBranch`
-// (e.g., the menu builder) sees the new values immediately.
+// backend straight into the React Query cache via `setQueryData`. Because
+// `useCurrentBranch` / cards / panels all subscribe to that cache, the
+// fresh values flow through automatically — there's no longer any need
+// to manually sync the Zustand store after a mutation.
 
 export function useUpdateBranch(businessId: string) {
   const qc = useQueryClient();
-  const { currentBranch, setCurrentBranch } = useBranchStore();
 
   return useMutation({
     mutationFn: ({
@@ -106,7 +165,6 @@ export function useUpdateBranch(businessId: string) {
     }) => updateBranch(branchId, businessId, payload),
     onSuccess: (updated: Branch) => {
       mergeBranchInCache(qc, businessId, updated);
-      if (currentBranch?.id === updated.id) setCurrentBranch(updated);
       toast.success('Branch updated');
     },
     onError: (err) =>
@@ -116,7 +174,6 @@ export function useUpdateBranch(businessId: string) {
 
 export function useUpdateBranchSlug(businessId: string) {
   const qc = useQueryClient();
-  const { currentBranch, setCurrentBranch } = useBranchStore();
 
   return useMutation({
     mutationFn: ({
@@ -128,7 +185,6 @@ export function useUpdateBranchSlug(businessId: string) {
     }) => updateBranchSlug(branchId, businessId, newSlug),
     onSuccess: (updated: Branch) => {
       mergeBranchInCache(qc, businessId, updated);
-      if (currentBranch?.id === updated.id) setCurrentBranch(updated);
       toast.success('Slug updated');
     },
     onError: (err) =>
@@ -138,14 +194,12 @@ export function useUpdateBranchSlug(businessId: string) {
 
 export function useUploadBranchLogo(businessId: string) {
   const qc = useQueryClient();
-  const { currentBranch, setCurrentBranch } = useBranchStore();
 
   return useMutation({
     mutationFn: ({ branchId, file }: { branchId: string; file: File }) =>
       uploadBranchLogo(branchId, businessId, file),
     onSuccess: (updated: Branch) => {
       mergeBranchInCache(qc, businessId, updated);
-      if (currentBranch?.id === updated.id) setCurrentBranch(updated);
       toast.success('Logo uploaded');
     },
     onError: (err) =>

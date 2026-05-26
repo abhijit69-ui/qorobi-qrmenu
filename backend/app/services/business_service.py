@@ -53,12 +53,16 @@ async def check_branch_limit(
     business: Business,
 ) -> None:
     """
-    Raises 403 if the business has hit its plan's branch limit.
-    Call this before creating a new branch.
+    Raises 403 if the business has hit its plan's branch limit, or if the
+    subscription is not in a state that allows new resource creation.
+
+    Past-due / paused / canceled / incomplete businesses cannot create new
+    branches even within their plan limit — they must recover their subscription
+    first. Existing branches keep working (read-only access is gated separately).
     """
     if business.subscription_status not in (
         SubscriptionStatus.active,
-        SubscriptionStatus.trial,
+        SubscriptionStatus.trialing,
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
