@@ -17,6 +17,7 @@ import {
   Store,
   X,
   Plus,
+  CreditCard,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -47,6 +48,7 @@ import {
   useCurrentBusiness,
   useCurrentBranch,
 } from '@/hooks/use-businesses';
+import { useCurrentPlan } from '@/hooks/use-feature';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const navItems = [
@@ -56,6 +58,7 @@ const navItems = [
   { title: 'Analytics', href: '/analytics', icon: BarChart3 },
   { title: 'Branches', href: '/branches', icon: GitBranch },
   { title: 'QR Codes', href: '/qr-codes', icon: QrCode },
+  { title: 'Billing', href: '/billing', icon: CreditCard },
   { title: 'Settings', href: '/settings', icon: Settings },
 ];
 
@@ -66,6 +69,7 @@ export function AppSidebar() {
 
   const currentBusiness = useCurrentBusiness();
   const currentBranch = useCurrentBranch();
+  const currentPlan = useCurrentPlan();
   const setCurrentBusinessId = useBranchStore((s) => s.setCurrentBusinessId);
   const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
 
@@ -257,25 +261,31 @@ export function AppSidebar() {
 
       {/* ── Footer ── */}
       <SidebarFooter className='px-3 py-4 gap-3'>
-        {/* Upgrade prompt */}
-        <div className='rounded-xl bg-primary/10 border border-primary/20 p-3 space-y-2'>
-          <div className='flex items-center gap-2'>
-            <Crown className='w-4 h-4 text-primary' />
-            <span className='text-xs font-semibold text-primary'>
-              Upgrade to Growth
-            </span>
+        {/* Upgrade prompt — hidden when on Pro (highest plan) */}
+        {currentPlan !== 'pro' && (
+          <div className='rounded-xl bg-primary/10 border border-primary/20 p-3 space-y-2'>
+            <div className='flex items-center gap-2'>
+              <Crown className='w-4 h-4 text-primary' />
+              <span className='text-xs font-semibold text-primary'>
+                {!currentPlan || currentPlan === 'starter'
+                  ? 'Upgrade to Growth'
+                  : 'Upgrade to Pro'}
+              </span>
+            </div>
+            <p className='text-xs text-muted-foreground leading-relaxed'>
+              {!currentPlan || currentPlan === 'starter'
+                ? 'Unlock ordering, advanced analytics, and more.'
+                : 'Get white-label, custom domains, and RBAC.'}
+            </p>
+            <Link
+              href='/billing'
+              className='block w-full text-center text-xs bg-primary text-primary-foreground rounded-lg py-1.5 font-medium hover:bg-primary/90 transition-colors'
+              onClick={closeMobile}
+            >
+              Upgrade Now
+            </Link>
           </div>
-          <p className='text-xs text-muted-foreground leading-relaxed'>
-            Unlock ordering, advanced analytics, and more.
-          </p>
-          <Link
-            href='/settings/billing'
-            className='block w-full text-center text-xs bg-primary text-primary-foreground rounded-lg py-1.5 font-medium hover:bg-primary/90 transition-colors'
-            onClick={closeMobile}
-          >
-            Upgrade Now
-          </Link>
-        </div>
+        )}
 
         {/* User */}
         <div className='flex items-center gap-3 px-1'>

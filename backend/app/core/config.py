@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     PADDLE_PRICE_PRO_MONTHLY: str
     PADDLE_PRICE_PRO_ANNUAL: str
 
+    # Static customer portal link (fallback when API portal-sessions call fails)
+    PADDLE_PORTAL_URL: str = ""
+
     # Cloudinary
     CLOUDINARY_CLOUD_NAME: str
     CLOUDINARY_API_KEY: str

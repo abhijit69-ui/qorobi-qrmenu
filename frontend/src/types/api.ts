@@ -12,8 +12,19 @@ export interface Business {
   id: string;
   owner_id: string;
   name: string;
-  subscription_plan: 'starter' | 'growth' | 'pro' | 'business';
-  subscription_status: 'trial' | 'active' | 'canceled' | 'past_due';
+  subscription_plan: 'starter' | 'growth' | 'pro' | null;
+  subscription_status:
+    | 'incomplete'
+    | 'trialing'
+    | 'active'
+    | 'past_due'
+    | 'paused'
+    | 'canceled';
+  billing_cycle: 'monthly' | 'annual' | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  last_payment_at: string | null;
   branch_limit: number;
   created_at: string;
 }

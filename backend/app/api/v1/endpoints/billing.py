@@ -76,11 +76,15 @@ async def _get_owner_business(db: AsyncSession, owner: Owner) -> Business:
 async def _get_customer_portal_url(customer_id: str | None) -> str | None:
     """Fetch a Paddle customer portal session URL via the Paddle REST API.
 
-    Returns None if the customer has no paddle_customer_id yet (pre-checkout)
-    or if the API call fails (non-critical — frontend shows upgrade CTA instead).
+    Falls back to PADDLE_PORTAL_URL (static portal link) if the API call
+    fails or customer_id is not yet set. In production the API call should
+    always succeed (returns a short-lived authenticated URL); the fallback
+    is a safety net for sandbox or transient failures.
     """
+    fallback = settings.PADDLE_PORTAL_URL or None
+
     if not customer_id:
-        return None
+        return fallback
 
     url = f"{settings.paddle_api_base_url}/customers/{customer_id}/portal-sessions"
     headers = {
@@ -91,9 +95,9 @@ async def _get_customer_portal_url(customer_id: str | None) -> str | None:
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(url, headers=headers, json={})
-            if resp.status_code == 200:
+            if resp.status_code in (200, 201):
                 data = resp.json().get("data", {})
-                return data.get("urls", {}).get("general", {}).get("overview")
+                return data.get("urls", {}).get("general", {}).get("overview") or fallback
             logger.warning(
                 "Paddle portal-sessions API returned %d: %s",
                 resp.status_code,
@@ -102,7 +106,7 @@ async def _get_customer_portal_url(customer_id: str | None) -> str | None:
     except httpx.HTTPError as e:
         logger.warning("Paddle portal-sessions API error: %s", e)
 
-    return None
+    return fallback
 
 
 # ─── Endpoints ───────────────────────────────────────────────────────────────
@@ -202,3 +206,72 @@ async def create_checkout(
         )
 
     return CheckoutResponse(transaction_id=txn_id)
+
+
+# ─── Plan change (upgrade/downgrade) ────────────────────────────────────────
+
+
+class PlanChangeRequest(BaseModel):
+    price_id: str
+
+
+@router.post("/me/billing/change-plan", status_code=200)
+async def change_plan(
+    payload: PlanChangeRequest,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change plan on an existing subscription via Paddle Subscription Update API.
+
+    Uses PATCH /subscriptions/{id} to swap the price. Paddle handles proration
+    automatically. The `subscription.updated` webhook syncs the new plan to our DB.
+    """
+    business = await _get_owner_business(db, current_owner)
+
+    if business.subscription_status not in (
+        SubscriptionStatus.active,
+        SubscriptionStatus.trialing,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No active subscription to change. Subscribe first.",
+        )
+
+    if not business.paddle_subscription_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Subscription not yet linked. Please wait a moment and retry.",
+        )
+
+    url = f"{settings.paddle_api_base_url}/subscriptions/{business.paddle_subscription_id}"
+    headers = {
+        "Authorization": f"Bearer {settings.PADDLE_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "items": [{"price_id": payload.price_id, "quantity": 1}],
+        "proration_billing_mode": "prorated_immediately",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.patch(url, headers=headers, json=body)
+    except httpx.HTTPError as e:
+        logger.error("Paddle update-subscription API error: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to reach payment provider. Please try again.",
+        )
+
+    if resp.status_code != 200:
+        logger.error(
+            "Paddle update-subscription returned %d: %s",
+            resp.status_code,
+            resp.text[:300],
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Payment provider rejected the plan change. Please try again.",
+        )
+
+    return {"status": "success", "message": "Plan change submitted. It may take a moment to reflect."}
