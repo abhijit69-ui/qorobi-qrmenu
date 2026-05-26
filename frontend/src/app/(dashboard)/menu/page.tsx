@@ -5,6 +5,7 @@ import {
   DndContext,
   closestCenter,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   DragEndEvent,
@@ -21,6 +22,7 @@ import { ItemEditor } from '@/components/menu/item-editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +42,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Plus, Search, Eye } from 'lucide-react';
 import { useBranchStore } from '@/stores/branch-store';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   useCategories,
   useCreateCategory,
@@ -62,15 +65,16 @@ export default function MenuPage() {
   const { currentBranch } = useBranchStore();
   const branchId = currentBranch?.id ?? null;
   const currency = currentBranch?.currency ?? 'USD';
+  const isMobile = useIsMobile();
 
-  // UI state
+  // ── UI state ─────────────────────────────────────────────────────
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
     null,
   );
   const [editingItem, setEditingItem] = useState<MenuItem | null | undefined>(
     undefined,
   );
-  // undefined = panel closed, null = new item, MenuItem = edit item
+  // undefined = panel closed · null = new item · MenuItem = edit mode
   const [searchQuery, setSearchQuery] = useState('');
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -80,18 +84,20 @@ export default function MenuPage() {
   );
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
 
-  // Sensors for drag and drop
-  const sensors = useSensors(useSensor(PointerSensor));
+  // ── DnD sensors — PointerSensor covers mouse & touch (pen too) ───
+  // TouchSensor added explicitly for better mobile long-press activation
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
+  );
 
-  // Queries
+  // ── Queries ───────────────────────────────────────────────────────
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories(branchId);
-
-  // Fetch full menu once on load to get accurate counts for all categories immediately
   const { data: fullMenu } = useFullMenu(branchId);
 
-  // Derive activeCategory BEFORE useItems so we can pass the right categoryId.
-  // selectedCategory is null on first render — fall back to first category.
   const activeCategory =
     selectedCategory ?? (categories.length > 0 ? categories[0] : null);
 
@@ -100,8 +106,6 @@ export default function MenuPage() {
     activeCategory?.id ?? null,
   );
 
-  // Visited counts accumulate as categories are clicked — used as fallback
-  // when fullMenu hasn't loaded yet or after mutations invalidate fullMenu.
   const [visitedCountsMap, setVisitedCountsMap] = useState<
     Record<string, number>
   >({});
@@ -115,7 +119,6 @@ export default function MenuPage() {
     }
   }, [activeCategory?.id, items.length, loadingItems, activeCategory]);
 
-  // Build counts — prefer fullMenu (accurate from first render), fall back to visited counts
   const itemCounts = categories.reduce(
     (acc, cat) => {
       const fullMenuCat = fullMenu?.find((c) => c.id === cat.id);
@@ -125,7 +128,7 @@ export default function MenuPage() {
     {} as Record<string, number>,
   );
 
-  // Mutations
+  // ── Mutations ─────────────────────────────────────────────────────
   const createCategory = useCreateCategory(branchId!);
   const updateCategory = useUpdateCategory(branchId!);
   const deleteCategory = useDeleteCategory(branchId!);
@@ -149,15 +152,13 @@ export default function MenuPage() {
     return name.toLowerCase().includes(searchQuery.toLowerCase());
   });
 
-  // Handlers
+  // ── Handlers ──────────────────────────────────────────────────────
   const handleSaveItem = useCallback(
     async (data: SaveItemData) => {
-      // Upload image to Cloudinary only on save (deferred upload)
       let imageUrl = data.image_url;
       if (data.image_file) {
         imageUrl = await uploadImage.mutateAsync(data.image_file);
       }
-
       const createPayload = {
         ...data,
         image_url: imageUrl,
@@ -166,7 +167,10 @@ export default function MenuPage() {
       delete (createPayload as Record<string, unknown>).image_file;
 
       if (editingItem) {
-        await updateItem.mutateAsync({ itemId: editingItem.id, data: { ...data, image_url: imageUrl } });
+        await updateItem.mutateAsync({
+          itemId: editingItem.id,
+          data: { ...data, image_url: imageUrl },
+        });
       } else {
         await createItem.mutateAsync(createPayload);
       }
@@ -195,21 +199,35 @@ export default function MenuPage() {
   const handleItemReorder = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-
-    // Use the full items list (not filteredItems) so we always send
-    // all IDs — the backend requires the complete ordered set
     const oldIndex = items.findIndex((i) => i.id === active.id);
     const newIndex = items.findIndex((i) => i.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
-
     const reordered = arrayMove(items, oldIndex, newIndex);
     reorderItemsMutation.mutate(reordered.map((i) => i.id));
   };
 
   const isEditorOpen = editingItem !== undefined;
 
+  const openAddItem = () => {
+    if (activeCategory) setEditingItem(null);
+  };
+
+  // ── Shared ItemEditor props ───────────────────────────────────────
+  const editorProps = {
+    item: editingItem,
+    categories,
+    selectedCategoryId: activeCategory?.id ?? '',
+    currency,
+    isLoading:
+      createItem.isPending || updateItem.isPending || uploadImage.isPending,
+    onSave: handleSaveItem,
+    onDelete: editingItem ? () => setDeletingItem(editingItem) : undefined,
+    onClose: () => setEditingItem(undefined),
+  };
+
   return (
     <div className='flex flex-col h-screen'>
+      {/* ── Page header ─────────────────────────────────────────── */}
       <PageHeader
         title='Menu Builder'
         description='Create and manage your menu items in real-time.'
@@ -224,12 +242,15 @@ export default function MenuPage() {
               }
             >
               <Eye className='w-3.5 h-3.5' />
-              Preview Menu
+              {/* Label hidden on very small screens to save space */}
+              <span className='hidden xs:inline'>Preview Menu</span>
+              <span className='xs:hidden'>Preview</span>
             </Button>
+            {/* Add Item in header only on desktop (md+) */}
             <Button
               size='sm'
-              className='text-xs gap-1.5'
-              onClick={() => setEditingItem(null)}
+              className='text-xs gap-1.5 hidden md:flex'
+              onClick={openAddItem}
               disabled={!activeCategory}
             >
               <Plus className='w-3.5 h-3.5' />
@@ -239,9 +260,194 @@ export default function MenuPage() {
         }
       />
 
-      {/* Main layout */}
-      <div className='flex flex-1 overflow-hidden'>
-        {/* Categories panel — hidden on mobile */}
+      {/* ══════════════════════════════════════════════════════════════
+          MOBILE LAYOUT  (hidden on md+)
+      ══════════════════════════════════════════════════════════════ */}
+      <div className='flex flex-col flex-1 overflow-hidden md:hidden'>
+        {/* Categories label + New button */}
+        <div className='flex items-center justify-between px-4 pt-3 pb-1 shrink-0'>
+          <p className='text-[11px] font-medium text-muted-foreground uppercase tracking-wider'>
+            Categories
+          </p>
+          <Button
+            variant='outline'
+            size='sm'
+            className='h-7 text-xs gap-1'
+            onClick={() => {
+              setEditingCategory(null);
+              setNewCategoryName('');
+              setAddCategoryOpen(true);
+            }}
+          >
+            <Plus className='w-3 h-3' />
+            New
+          </Button>
+        </div>
+
+        {/* Horizontal category chips */}
+        <div className='px-4 pb-3 shrink-0'>
+          {loadingCategories ? (
+            <div className='flex gap-2'>
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className='h-8 w-24 rounded-full' />
+              ))}
+            </div>
+          ) : categories.length === 0 ? (
+            <p className='text-xs text-muted-foreground py-1'>
+              No categories yet — tap New to add one.
+            </p>
+          ) : (
+            <div className='flex gap-2 overflow-x-auto pb-1 scrollbar-none'>
+              {categories.map((cat) => {
+                const isActive = activeCategory?.id === cat.id;
+                const count = itemCounts[cat.id] ?? 0;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-foreground border border-border hover:bg-muted/70'
+                    }`}
+                  >
+                    {cat.name['en'] ?? Object.values(cat.name)[0]}
+                    <span
+                      className={`text-[11px] rounded-full px-1.5 ${
+                        isActive
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Section label + search + Add Item row */}
+        {activeCategory && (
+          <div className='px-4 pb-3 space-y-2 shrink-0'>
+            <div className='flex items-baseline gap-2'>
+              <p className='text-sm font-semibold'>
+                {activeCategory.name['en'] ??
+                  Object.values(activeCategory.name)[0]}
+              </p>
+              <p className='text-xs text-muted-foreground'>
+                {items.length} {items.length === 1 ? 'item' : 'items'}
+              </p>
+            </div>
+            <div className='flex items-center gap-2'>
+              <div className='relative flex-1'>
+                <Search className='absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground' />
+                <Input
+                  placeholder='Search items...'
+                  className='h-9 pl-8 text-sm'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Button
+                size='sm'
+                className='h-9 text-sm gap-1.5 shrink-0'
+                onClick={openAddItem}
+                disabled={!activeCategory}
+              >
+                <Plus className='w-4 h-4' />
+                Add Item
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Items list */}
+        <div className='flex-1 overflow-y-auto px-4 pb-4'>
+          {!activeCategory ? (
+            <div className='flex flex-col items-center justify-center h-full text-center'>
+              <p className='text-sm font-medium text-muted-foreground'>
+                No category selected
+              </p>
+              <p className='text-xs text-muted-foreground mt-1'>
+                Create a category first to add menu items
+              </p>
+              <Button
+                size='sm'
+                variant='outline'
+                className='mt-3 text-xs'
+                onClick={() => setAddCategoryOpen(true)}
+              >
+                <Plus className='w-3.5 h-3.5 mr-1' />
+                Add Category
+              </Button>
+            </div>
+          ) : loadingItems ? (
+            <div className='space-y-3'>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className='h-20 rounded-lg' />
+              ))}
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className='flex flex-col items-center justify-center h-full text-center pt-10'>
+              <p className='text-sm font-medium text-muted-foreground'>
+                {searchQuery ? 'No items match your search' : 'No items yet'}
+              </p>
+              {!searchQuery && (
+                <Button
+                  size='sm'
+                  variant='outline'
+                  className='mt-3 text-xs'
+                  onClick={openAddItem}
+                >
+                  <Plus className='w-3.5 h-3.5 mr-1' />
+                  Add first item
+                </Button>
+              )}
+            </div>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleItemReorder}
+            >
+              <SortableContext
+                items={filteredItems.map((i) => i.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className='space-y-2'>
+                  {filteredItems.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      item={item}
+                      currency={currency}
+                      onEdit={setEditingItem}
+                      onDelete={setDeletingItem}
+                      onToggle={(item) => toggleAvailability.mutate(item.id)}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          )}
+        </div>
+
+        {/* Mobile drag hint footer */}
+        {filteredItems.length > 1 && (
+          <div className='px-4 py-2.5 border-t text-center shrink-0'>
+            <p className='text-[11px] text-muted-foreground'>
+              Hold and drag to reorder items
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════
+          DESKTOP LAYOUT  (hidden below md)
+      ══════════════════════════════════════════════════════════════ */}
+      <div className='hidden md:flex flex-1 overflow-hidden'>
+        {/* Categories sidebar */}
         <div className='hidden md:flex w-56 lg:w-64 border-r flex-col shrink-0'>
           {loadingCategories ? (
             <div className='p-3 space-y-2'>
@@ -277,7 +483,7 @@ export default function MenuPage() {
             isEditorOpen ? 'lg:mr-80 xl:mr-96' : ''
           }`}
         >
-          {/* Items toolbar */}
+          {/* Toolbar */}
           <div className='flex items-center gap-3 px-4 py-3 border-b shrink-0'>
             {activeCategory && (
               <div>
@@ -300,6 +506,15 @@ export default function MenuPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
+            <Button
+              size='sm'
+              className='text-xs gap-1.5'
+              onClick={() => setEditingItem(null)}
+              disabled={!activeCategory}
+            >
+              <Plus className='w-3.5 h-3.5' />
+              Add Item
+            </Button>
           </div>
 
           {/* Items list */}
@@ -373,26 +588,48 @@ export default function MenuPage() {
           </div>
         </div>
 
-        {/* Item editor — slide in panel on desktop */}
+        {/* Desktop: fixed right panel */}
         {isEditorOpen && (
-          <div className='hidden lg:flex fixed right-0 top-0 bottom-0 w-80 xl:w-96 border-l bg-background z-20 flex-col shadow-xl mt-14'>
-            <ItemEditor
-              item={editingItem}
-              categories={categories}
-              selectedCategoryId={activeCategory?.id ?? ''}
-              currency={currency}
-              isLoading={createItem.isPending || updateItem.isPending || uploadImage.isPending}
-              onSave={handleSaveItem}
-              onDelete={
-                editingItem ? () => setDeletingItem(editingItem) : undefined
-              }
-              onClose={() => setEditingItem(undefined)}
-            />
+          <div className='fixed right-0 top-0 bottom-0 w-80 xl:w-96 border-l bg-background z-20 flex flex-col shadow-xl mt-14'>
+            <ItemEditor {...editorProps} />
           </div>
         )}
       </div>
 
-      {/* Add/Edit Category Dialog */}
+      {/* ── Mobile: bottom sheet editor ──────────────────────────── */}
+      <Sheet
+        open={isMobile && isEditorOpen}
+        onOpenChange={(open) => {
+          if (!open) setEditingItem(undefined);
+        }}
+      >
+        <SheetContent
+          side='bottom'
+          // Remove the default SheetContent close button padding & radius so we
+          // can render the ItemEditor header flush inside the sheet.
+          className='p-0 h-[92svh] rounded-t-2xl flex flex-col overflow-hidden md:hidden'
+        >
+          {/* Visually hidden title/description for screen readers — Radix
+              Dialog requires a Title for a11y. The visible header lives
+              inside the ItemEditor below. */}
+          <SheetTitle className='sr-only'>
+            {editingItem ? 'Edit Menu Item' : 'Add Menu Item'}
+          </SheetTitle>
+          <SheetDescription className='sr-only'>
+            {editingItem
+              ? 'Update the details of an existing menu item.'
+              : 'Fill in the details to add a new item to your menu.'}
+          </SheetDescription>
+          {/* Drag pill — indicates swipe-to-dismiss */}
+          <div className='flex justify-center pt-2.5 pb-1 shrink-0'>
+            <div className='w-9 h-1 rounded-full bg-muted-foreground/25' />
+          </div>
+          {/* Reuse the exact same ItemEditor — no changes needed */}
+          <ItemEditor {...editorProps} />
+        </SheetContent>
+      </Sheet>
+
+      {/* ── Add / Edit Category Dialog (shared mobile + desktop) ── */}
       <Dialog
         open={addCategoryOpen}
         onOpenChange={(open) => {
@@ -437,7 +674,7 @@ export default function MenuPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Category Confirmation */}
+      {/* ── Delete Category Confirmation ──────────────────────────── */}
       <AlertDialog
         open={!!deletingCategory}
         onOpenChange={(open) => !open && setDeletingCategory(null)}
@@ -461,9 +698,8 @@ export default function MenuPage() {
               onClick={() => {
                 if (deletingCategory) {
                   deleteCategory.mutate(deletingCategory.id);
-                  if (selectedCategory?.id === deletingCategory.id) {
+                  if (selectedCategory?.id === deletingCategory.id)
                     setSelectedCategory(null);
-                  }
                   setDeletingCategory(null);
                 }
               }}
@@ -474,7 +710,7 @@ export default function MenuPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Item Confirmation */}
+      {/* ── Delete Item Confirmation ──────────────────────────────── */}
       <AlertDialog
         open={!!deletingItem}
         onOpenChange={(open) => !open && setDeletingItem(null)}
@@ -498,9 +734,8 @@ export default function MenuPage() {
               onClick={() => {
                 if (deletingItem) {
                   deleteItem.mutate(deletingItem.id);
-                  if (editingItem?.id === deletingItem.id) {
+                  if (editingItem?.id === deletingItem.id)
                     setEditingItem(undefined);
-                  }
                   setDeletingItem(null);
                 }
               }}

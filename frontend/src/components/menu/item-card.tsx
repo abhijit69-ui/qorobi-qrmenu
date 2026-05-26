@@ -145,7 +145,7 @@ export const ItemCard = memo(function ItemCard({
       {/* Menu */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className='opacity-0 group-hover:opacity-100 transition-opacity shrink-0 text-muted-foreground'>
+          <button className='opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0 text-muted-foreground'>
             <MoreHorizontal className='w-4 h-4' />
           </button>
         </DropdownMenuTrigger>

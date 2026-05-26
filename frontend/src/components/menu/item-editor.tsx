@@ -222,7 +222,8 @@ export function ItemEditor({
         </h3>
         <button
           onClick={onClose}
-          className='text-muted-foreground hover:text-foreground transition-colors'
+          className='hidden md:block text-muted-foreground hover:text-foreground transition-colors'
+          aria-label='Close'
         >
           <X className='w-4 h-4' />
         </button>
