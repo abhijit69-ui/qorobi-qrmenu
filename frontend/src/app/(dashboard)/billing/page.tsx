@@ -34,15 +34,15 @@ const STATUS_LABELS: Record<string, { label: string; variant: 'default' | 'secon
 const PLAN_DETAILS: Record<PlanKey, { features: string[]; icon: typeof Crown }> = {
   starter: {
     icon: Zap,
-    features: ['1 branch', '50 menu items', '3 languages', 'QR generation', 'Basic analytics'],
+    features: ['1 branch', '75 menu items', '3 languages', 'QR generation', 'Basic analytics'],
   },
   growth: {
     icon: Crown,
-    features: ['3 branches', 'Unlimited items', '6 languages', 'Ordering system', 'Kitchen dashboard', 'Advanced analytics'],
+    features: ['3 branches', 'Unlimited items', '6 languages', 'QR generation', 'Ordering system', 'Kitchen dashboard', 'Advanced analytics'],
   },
   pro: {
     icon: Crown,
-    features: ['10 branches', 'Unlimited items', '6 languages', 'White-label', 'Custom domains', 'RBAC', 'Priority support'],
+    features: ['10 branches', 'Unlimited items', '6 languages', 'QR generation', 'White-label', 'Custom domains', 'RBAC', 'Advanced analytics', 'Priority support'],
   },
 };
 

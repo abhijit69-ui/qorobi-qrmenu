@@ -197,6 +197,84 @@ async def get_scans_last_7_days(
     return [{"date": str(row.date), "count": row.count} for row in result.all()]
 
 
+async def get_scans_by_period(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+    days: int = 7,
+) -> list[dict]:
+    """Daily scan counts for the given period (7/14/30/90 days)."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    result = await db.execute(
+        select(
+            func.date(AnalyticsScan.created_at).label("date"),
+            func.count().label("count"),
+        )
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.created_at >= cutoff,
+        )
+        .group_by(func.date(AnalyticsScan.created_at))
+        .order_by(func.date(AnalyticsScan.created_at))
+    )
+    return [{"date": str(row.date), "count": row.count} for row in result.all()]
+
+
+async def get_peak_hours(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+    days: int = 30,
+) -> list[dict]:
+    """Scan count grouped by hour of day (0-23). Uses last N days of data."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    result = await db.execute(
+        select(
+            func.extract("hour", AnalyticsScan.created_at).label("hour"),
+            func.count().label("count"),
+        )
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.created_at >= cutoff,
+        )
+        .group_by(func.extract("hour", AnalyticsScan.created_at))
+        .order_by(func.extract("hour", AnalyticsScan.created_at))
+    )
+    return [{"hour": int(row.hour), "count": row.count} for row in result.all()]
+
+
+async def get_referrer_breakdown(
+    db: AsyncSession,
+    branch_id: uuid.UUID,
+    days: int = 30,
+) -> list[dict]:
+    """Top referrer sources. Groups by referrer domain, last N days."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    result = await db.execute(
+        select(
+            AnalyticsScan.referrer,
+            func.count().label("count"),
+        )
+        .where(
+            AnalyticsScan.branch_id == branch_id,
+            AnalyticsScan.created_at >= cutoff,
+            AnalyticsScan.referrer.isnot(None),
+            AnalyticsScan.referrer != "",
+        )
+        .group_by(AnalyticsScan.referrer)
+        .order_by(func.count().desc())
+        .limit(10)
+    )
+    rows = result.all()
+    total = sum(r.count for r in rows) or 1
+    return [
+        {
+            "referrer": row.referrer or "Direct / QR",
+            "count": row.count,
+            "percentage": round((row.count / total) * 100, 1),
+        }
+        for row in rows
+    ]
+
+
 async def get_top_items(
     db: AsyncSession,
     branch_id: uuid.UUID,

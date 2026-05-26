@@ -56,7 +56,7 @@ class PlanFeatures:
 PLAN_FEATURES: dict[SubscriptionPlan, PlanFeatures] = {
     SubscriptionPlan.starter: PlanFeatures(
         branch_limit=1,
-        item_limit=50,
+        item_limit=75,
         language_limit=3,
         # No advanced features on Starter — drives upgrade CTAs.
     ),

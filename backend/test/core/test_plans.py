@@ -45,7 +45,7 @@ class TestPlanFeaturesCatalog:
     def test_starter_limits(self):
         f = PLAN_FEATURES[SubscriptionPlan.starter]
         assert f.branch_limit == 1
-        assert f.item_limit == 50
+        assert f.item_limit == 75
         assert f.language_limit == 3
 
     def test_starter_has_no_premium_features(self):

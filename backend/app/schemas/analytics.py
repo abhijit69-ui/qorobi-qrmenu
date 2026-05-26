@@ -28,17 +28,25 @@ class LanguageBreakdown(BaseModel):
     percentage: float
 
 
-class VisitorSummary(BaseModel):
-    total_scans: int
-    unique_visitors: int
-    returning_visitors: int
+class PeakHour(BaseModel):
+    hour: int
+    count: int
+
+
+class ReferrerBreakdown(BaseModel):
+    referrer: str
+    count: int
+    percentage: float
 
 
 class AnalyticsDashboardResponse(BaseModel):
     total_scans: int
     unique_visitors: int
-    returning_visitors: int
-    scans_last_7_days: list[ScanSummary]
+    returning_visitors: int | None = None  # None = gated (Starter)
+    scans_by_period: list[ScanSummary]
     top_items: list[ItemViewSummary]
     total_item_views: int
-    language_breakdown: list[LanguageBreakdown]
+    language_breakdown: list[LanguageBreakdown] | None = None  # None = gated
+    peak_hours: list[PeakHour] | None = None  # None = gated
+    referrer_breakdown: list[ReferrerBreakdown] | None = None  # None = gated
+    days: int  # which period was requested
