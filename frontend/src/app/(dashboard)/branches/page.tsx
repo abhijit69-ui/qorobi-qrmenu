@@ -7,6 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import {
   Plus,
   MapPin,
   Eye,
@@ -21,6 +27,7 @@ import {
 import { useBranchStore } from '@/stores/branch-store';
 import { useBusinesses, useBranches } from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { BranchDetailPanel } from '@/components/branches/branch-detail-panel';
 import type { Branch } from '@/types/api';
 
@@ -30,6 +37,7 @@ export default function BranchesPage() {
   const { data: branches, isLoading } = useBranches(
     currentBusiness?.id ?? null,
   );
+  const isMobile = useIsMobile();
 
   // Track only the *id* of the selected branch — derive the actual Branch
   // object from the cached list so it stays fresh after mutations / refetches.
@@ -52,7 +60,7 @@ export default function BranchesPage() {
     <div className='flex flex-col h-screen overflow-hidden'>
       <PageHeader
         title='Branches'
-        description='Manage all your restaurant branches in one place.'
+        description='Manage all your branches.'
         actions={
           <>
             <Badge variant='outline' className='gap-1 text-xs'>
@@ -198,26 +206,59 @@ export default function BranchesPage() {
         </div>
 
         {/* Detail panel */}
+        {/* Desktop (≥ lg): fixed slide-in right panel */}
         {isPanelOpen && selectedBranch && (
-          <>
-            {/* Desktop: fixed right panel */}
-            <div className='hidden lg:flex fixed right-0 top-0 bottom-0 w-96 border-l bg-background z-20 flex-col shadow-xl mt-14'>
-              <BranchDetailPanel
-                branch={selectedBranch}
-                onClose={() => setSelectedBranchId(null)}
-              />
-            </div>
-
-            {/* Mobile/Tablet: full-screen overlay */}
-            <div className='lg:hidden fixed inset-0 top-14 bg-background z-20 flex flex-col'>
-              <BranchDetailPanel
-                branch={selectedBranch}
-                onClose={() => setSelectedBranchId(null)}
-              />
-            </div>
-          </>
+          <div className='hidden lg:flex fixed right-0 top-0 bottom-0 w-96 border-l bg-background z-20 flex-col shadow-xl mt-14'>
+            <BranchDetailPanel
+              branch={selectedBranch}
+              onClose={() => setSelectedBranchId(null)}
+            />
+          </div>
         )}
       </div>
+
+      {/* Mobile + tablet portrait (< lg): bottom sheet
+          Mounted at root so the sheet's open/close animations work cleanly. */}
+      <Sheet
+        open={isMobile && isPanelOpen}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBranchId(null);
+        }}
+      >
+        <SheetContent
+          side='bottom'
+          // Hide the default floating X — the BranchDetailPanel's own header
+          // includes a clearly placed close button on every breakpoint, so a
+          // second floating one would be visually crowded by the panel's
+          // colored dot + name + Active badge in the header.
+          showCloseButton={false}
+          // Use the `data-[side=bottom]:h-[Xsvh]` form rather than a plain
+          // `h-[Xsvh]`. The shadcn SheetContent base class includes
+          // `data-[side=bottom]:h-auto`, which is variant-scoped and would
+          // otherwise win on CSS specificity over an unscoped override,
+          // letting the sheet expand to its content's natural height
+          // (effectively full-screen when the panel content is dense, e.g.
+          // on narrow phones where rows wrap and stack taller).
+          // Matching the variant lets twMerge dedupe the base correctly.
+          className='p-0 data-[side=bottom]:h-[80svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
+        >
+          {/* a11y: required Title + Description for Radix Dialog */}
+          <SheetTitle className='sr-only'>Branch details</SheetTitle>
+          <SheetDescription className='sr-only'>
+            View and edit branch information, settings, and analytics.
+          </SheetDescription>
+          {/* Drag pill — visual swipe-to-dismiss cue */}
+          <div className='flex justify-center pt-2.5 pb-1 shrink-0'>
+            <div className='w-9 h-1 rounded-full bg-muted-foreground/25' />
+          </div>
+          {selectedBranch && (
+            <BranchDetailPanel
+              branch={selectedBranch}
+              onClose={() => setSelectedBranchId(null)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

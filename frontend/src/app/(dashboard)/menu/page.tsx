@@ -641,7 +641,7 @@ export default function MenuPage() {
           side='bottom'
           // Remove the default SheetContent close button padding & radius so we
           // can render the ItemEditor header flush inside the sheet.
-          className='p-0 h-[92svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
+          className='p-0 data-[side=bottom]:h-[92svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
         >
           {/* Visually hidden title/description for screen readers — Radix
               Dialog requires a Title for a11y. The visible header lives
@@ -674,7 +674,7 @@ export default function MenuPage() {
           // already has an Add (+) action at top-right; the close affordance
           // here is the drag pill / backdrop tap to keep things uncluttered.
           showCloseButton={false}
-          className='p-0 h-[80svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
+          className='p-0 data-[side=bottom]:h-[80svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
         >
           {/* a11y: required Title + Description for Radix Dialog */}
           <SheetTitle className='sr-only'>Manage Categories</SheetTitle>

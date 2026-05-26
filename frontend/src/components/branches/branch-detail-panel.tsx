@@ -302,7 +302,7 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
   );
 
   return (
-    <div className='flex flex-col h-full'>
+    <div className='flex flex-col h-full min-h-0'>
       {/* ── Panel Header ── */}
       <div className='flex items-center justify-between px-5 py-3.5 border-b shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
@@ -320,26 +320,32 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
         </div>
         <button
           onClick={onClose}
-          className='text-muted-foreground hover:text-foreground transition-colors shrink-0'
+          className='text-muted-foreground hover:text-foreground transition-colors shrink-0 p-1 -m-1'
           aria-label='Close panel'
         >
           <X className='w-4 h-4' />
         </button>
       </div>
 
-      {/* ── Tabs ── */}
-      <Tabs defaultValue='overview' className='flex-1 flex flex-col min-h-0'>
-        <TabsList className='w-full rounded-none border-b h-10 bg-transparent shrink-0'>
-          <TabsTrigger value='overview' className='text-xs flex-1'>
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value='settings' className='text-xs flex-1'>
-            Settings
-          </TabsTrigger>
-        </TabsList>
+      {/* ── Tabs ─────────────────────────────────────────────────
+          Mirrors the ItemEditor pattern: a simple flex wrapper holds
+          the scroll container, and the Tabs render inside without
+          having to be the flex container themselves. Avoids the brittle
+          `<Tabs flex-1 flex flex-col min-h-0>` chain that can let dense
+          content push the panel header off-screen on mobile sheets. */}
+      <div className='flex-1 overflow-y-auto min-h-0'>
+        <Tabs defaultValue='overview'>
+          <TabsList className='w-full rounded-none border-b h-10 bg-transparent sticky top-0 z-10 bg-popover'>
+            <TabsTrigger value='overview' className='text-xs flex-1'>
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value='settings' className='text-xs flex-1'>
+              Settings
+            </TabsTrigger>
+          </TabsList>
 
-        {/* ════ Overview Tab ════ */}
-        <TabsContent value='overview' className='flex-1 overflow-y-auto mt-0'>
+          {/* ════ Overview Tab ════ */}
+          <TabsContent value='overview' className='mt-0'>
           {/* ── Branch Logo (deferred upload — uploads to Cloudinary on save) ── */}
           <div className='px-5 pt-4 pb-2 space-y-2'>
             <div className='flex items-center justify-between'>
@@ -552,10 +558,10 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
         </TabsContent>
 
         {/* ════ Settings Tab ════ */}
-        <TabsContent
-          value='settings'
-          className='flex-1 overflow-y-auto p-5 space-y-4 mt-0'
-        >
+          <TabsContent
+            value='settings'
+            className='p-5 space-y-4 mt-0'
+          >
           {/* ── Section: Identity ── */}
           <div className='space-y-1'>
             <p className='text-xs font-semibold'>Identity</p>
@@ -825,7 +831,8 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
             />
           </div>
         </TabsContent>
-      </Tabs>
+        </Tabs>
+      </div>
 
       {/* Confirmation when disabling — public menu will 404 for customers */}
       <AlertDialog

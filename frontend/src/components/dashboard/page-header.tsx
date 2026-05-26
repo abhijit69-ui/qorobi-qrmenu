@@ -12,10 +12,12 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
       <div className='lg:hidden'>
         <SidebarTrigger />
       </div>
-      <div className='flex-1'>
-        <h1 className='text-sm font-semibold'>{title}</h1>
+      <div className='flex-1 min-w-0'>
+        <h1 className='text-sm font-semibold truncate'>{title}</h1>
         {description && (
-          <p className='text-xs text-muted-foreground'>{description}</p>
+          <p className='hidden sm:block text-xs text-muted-foreground truncate'>
+            {description}
+          </p>
         )}
       </div>
       {actions && <div className='flex items-center gap-2'>{actions}</div>}
