@@ -112,7 +112,7 @@ function SortableCategoryItem({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className='opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0 p-1 -m-1'
+            className='opacity-100 xl:opacity-0 xl:group-hover:opacity-100 transition-opacity shrink-0 p-1 -m-1'
             onClick={(e) => e.stopPropagation()}
             aria-label='Category options'
           >

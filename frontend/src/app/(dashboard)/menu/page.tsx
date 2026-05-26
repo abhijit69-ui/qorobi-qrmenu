@@ -287,10 +287,10 @@ export default function MenuPage() {
       />
 
       {/* ══════════════════════════════════════════════════════════════
-          MOBILE LAYOUT  (hidden on md+)
+          MOBILE LAYOUT  (hidden on lg+)
       ══════════════════════════════════════════════════════════════ */}
       {showMobile && (
-      <div className='flex flex-col flex-1 overflow-hidden md:hidden'>
+      <div className='flex flex-col flex-1 overflow-hidden lg:hidden'>
         {/* Categories label + Edit / New buttons */}
         <div className='flex items-center justify-between px-4 pt-3 pb-1 shrink-0'>
           <p className='text-[11px] font-medium text-muted-foreground uppercase tracking-wider'>
@@ -476,12 +476,12 @@ export default function MenuPage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════════
-          DESKTOP LAYOUT  (hidden below md)
+          DESKTOP LAYOUT  (hidden below lg)
       ══════════════════════════════════════════════════════════════ */}
       {showDesktop && (
-      <div className='hidden md:flex flex-1 overflow-hidden'>
+      <div className='hidden lg:flex flex-1 overflow-hidden'>
         {/* Categories sidebar */}
-        <div className='hidden md:flex w-56 lg:w-64 border-r flex-col shrink-0'>
+        <div className='hidden lg:flex w-56 xl:w-64 border-r flex-col shrink-0'>
           {loadingCategories ? (
             <div className='p-3 space-y-2'>
               {Array.from({ length: 5 }).map((_, i) => (
@@ -530,7 +530,7 @@ export default function MenuPage() {
               </div>
             )}
             <div className='flex-1' />
-            <div className='relative w-48 lg:w-64'>
+            <div className='relative w-48 xl:w-64'>
               <Search className='absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground' />
               <Input
                 placeholder='Search items...'
@@ -641,7 +641,7 @@ export default function MenuPage() {
           side='bottom'
           // Remove the default SheetContent close button padding & radius so we
           // can render the ItemEditor header flush inside the sheet.
-          className='p-0 h-[92svh] rounded-t-2xl flex flex-col overflow-hidden md:hidden'
+          className='p-0 h-[92svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
         >
           {/* Visually hidden title/description for screen readers — Radix
               Dialog requires a Title for a11y. The visible header lives
@@ -674,7 +674,7 @@ export default function MenuPage() {
           // already has an Add (+) action at top-right; the close affordance
           // here is the drag pill / backdrop tap to keep things uncluttered.
           showCloseButton={false}
-          className='p-0 h-[80svh] rounded-t-2xl flex flex-col overflow-hidden md:hidden'
+          className='p-0 h-[80svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
         >
           {/* a11y: required Title + Description for Radix Dialog */}
           <SheetTitle className='sr-only'>Manage Categories</SheetTitle>

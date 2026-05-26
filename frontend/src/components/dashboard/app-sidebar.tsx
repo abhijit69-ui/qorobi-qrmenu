@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserButton } from '@clerk/nextjs';
@@ -67,6 +68,20 @@ export function AppSidebar() {
 
   const { data: businesses, isLoading: loadingBusinesses } = useBusinesses();
   const { data: branches } = useBranches(currentBusiness?.id ?? null);
+
+  // ── Mobile UX: auto-close the drawer after any meaningful action
+  // (page nav, branch switch, business switch, footer links). On
+  // desktop this is a cheap no-op since the mobile state isn't read.
+  const closeMobile = useCallback(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [isMobile, setOpenMobile]);
+
+  // Highlight the nav item for the current route OR any sub-route of
+  // it, e.g. `/settings/billing` should still light up the Settings
+  // item. The `+ '/'` boundary prevents `/menu` accidentally matching
+  // a hypothetical `/menu-archive`.
+  const isItemActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + '/');
 
   return (
     <Sidebar>
@@ -139,7 +154,10 @@ export function AppSidebar() {
                   <DropdownMenuItem
                     key={branch.id}
                     className='flex items-center gap-2 cursor-pointer'
-                    onClick={() => setCurrentBranch(branch)}
+                    onClick={() => {
+                      setCurrentBranch(branch);
+                      closeMobile();
+                    }}
                   >
                     <div
                       className='w-5 h-5 rounded shrink-0'
@@ -174,7 +192,10 @@ export function AppSidebar() {
                     <DropdownMenuItem
                       key={business.id}
                       className='cursor-pointer'
-                      onClick={() => setCurrentBusiness(business)}
+                      onClick={() => {
+                        setCurrentBusiness(business);
+                        closeMobile();
+                      }}
                     >
                       <Store className='w-4 h-4 mr-2' />
                       {business.name}
@@ -188,6 +209,7 @@ export function AppSidebar() {
               <Link
                 href='/branches'
                 className='flex items-center gap-2 cursor-pointer text-xs text-muted-foreground'
+                onClick={closeMobile}
               >
                 <Plus className='w-3.5 h-3.5' />
                 Manage branches
@@ -206,11 +228,11 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     asChild
-                    isActive={pathname === item.href}
+                    isActive={isItemActive(item.href)}
                     size='default'
                     className='h-9 px-3'
                   >
-                    <Link href={item.href}>
+                    <Link href={item.href} onClick={closeMobile}>
                       <item.icon className='w-4 h-4' />
                       <span>{item.title}</span>
                       {item.badge && (
@@ -246,6 +268,7 @@ export function AppSidebar() {
           <Link
             href='/settings/billing'
             className='block w-full text-center text-xs bg-primary text-primary-foreground rounded-lg py-1.5 font-medium hover:bg-primary/90 transition-colors'
+            onClick={closeMobile}
           >
             Upgrade Now
           </Link>
