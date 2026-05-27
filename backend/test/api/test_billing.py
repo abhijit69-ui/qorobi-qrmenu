@@ -226,7 +226,17 @@ class TestCreateCheckout:
 
         assert resp.status_code == 502
 
-    async def test_404_when_no_business(self, client, owner):
-        """Owner with no business gets 404."""
-        resp = await client.post(CHECKOUT_URL, json={"price_id": "pri_test"})
-        assert resp.status_code == 404
+    async def test_creates_stub_business_when_none_exists(self, client, owner):
+        """Owner with no business gets a stub created; checkout proceeds normally."""
+        mock_response = MagicMock()
+        mock_response.status_code = 201
+        mock_response.json.return_value = {"data": {"id": "txn_stub"}}
+        with patch("app.api.v1.endpoints.billing.httpx.AsyncClient") as mock_cls:
+            mock_http = AsyncMock()
+            mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+            mock_http.__aexit__ = AsyncMock(return_value=False)
+            mock_http.post = AsyncMock(return_value=mock_response)
+            mock_cls.return_value = mock_http
+            resp = await client.post(CHECKOUT_URL, json={"price_id": "pri_test"})
+        assert resp.status_code == 200
+        assert resp.json()["transaction_id"] == "txn_stub"

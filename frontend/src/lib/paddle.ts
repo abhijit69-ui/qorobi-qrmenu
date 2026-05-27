@@ -35,13 +35,32 @@ export async function getPaddle(): Promise<Paddle | null> {
 
 /**
  * Open the Paddle.js checkout overlay for a given transaction ID.
- * Call after POST /me/billing/checkout returns the transaction_id.
+ * Automatically closes and calls onSuccess when checkout.completed fires.
  */
-export async function openCheckout(transactionId: string) {
+export async function openCheckout(
+  transactionId: string,
+  onSuccess?: () => void,
+) {
   const paddle = await getPaddle();
   if (!paddle) {
     console.error('[Paddle] Not initialized');
     return;
   }
+
+  if (onSuccess) {
+    let completed = false;
+    paddle.Update({
+      eventCallback(event) {
+        if (event.name === 'checkout.completed') {
+          completed = true;
+        }
+        // Wait for the user to close the overlay themselves (after seeing success screen)
+        if (event.name === 'checkout.closed' && completed) {
+          onSuccess();
+        }
+      },
+    });
+  }
+
   paddle.Checkout.open({ transactionId });
 }

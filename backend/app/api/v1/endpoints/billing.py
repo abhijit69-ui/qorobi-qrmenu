@@ -73,6 +73,23 @@ async def _get_owner_business(db: AsyncSession, owner: Owner) -> Business:
     return business
 
 
+async def _get_or_create_stub_business(db: AsyncSession, owner: Owner) -> Business:
+    """Return the owner's business, creating a stub if none exists yet.
+
+    The stub (name='My Business') is created so the checkout transaction can
+    embed custom_data.business_id. Onboarding will update the name/details later.
+    """
+    result = await db.execute(
+        select(Business).where(Business.owner_id == owner.id).limit(1)
+    )
+    business = result.scalar_one_or_none()
+    if business is None:
+        business = Business(owner_id=owner.id, name="My Business")
+        db.add(business)
+        await db.flush()  # populate business.id without committing
+    return business
+
+
 async def _get_customer_portal_url(customer_id: str | None) -> str | None:
     """Fetch a Paddle customer portal session URL via the Paddle REST API.
 
@@ -145,7 +162,7 @@ async def create_checkout(
     fires `subscription.created`, the webhook handler can bind the new
     subscription to this business.
     """
-    business = await _get_owner_business(db, current_owner)
+    business = await _get_or_create_stub_business(db, current_owner)
 
     # Prevent double-subscription: if already subscribed, direct to portal.
     if business.subscription_status in (
@@ -156,6 +173,10 @@ async def create_checkout(
             status_code=status.HTTP_409_CONFLICT,
             detail="Business already has an active subscription. Use the customer portal to manage it.",
         )
+
+    # Commit the stub now so business.id is stable before we embed it in Paddle's custom_data.
+    await db.commit()
+    await db.refresh(business)
 
     url = f"{settings.paddle_api_base_url}/transactions"
     headers = {

@@ -16,24 +16,32 @@ export default clerkMiddleware(async (auth, req) => {
 
   const { userId, sessionClaims } = await auth();
 
-  // Not signed in — redirect to sign in
   if (!userId) {
-    const signInUrl = new URL('/sign-in', req.url);
-    return NextResponse.redirect(signInUrl);
+    return NextResponse.redirect(new URL('/sign-in', req.url));
   }
 
-  const onboardingComplete =
-    (sessionClaims?.metadata as Record<string, unknown>)?.onboardingComplete ===
-    true;
+  const metadata = (sessionClaims?.metadata ?? {}) as Record<string, unknown>;
+  const subscriptionActive = metadata.subscriptionActive === true;
+  const onboardingComplete = metadata.onboardingComplete === true;
+  const pathname = req.nextUrl.pathname;
 
-  // Signed in but onboarding not done — redirect to onboarding
-  // unless they're already on the onboarding page
-  if (!onboardingComplete && !req.nextUrl.pathname.startsWith('/onboarding')) {
+  // No active subscription — redirect to /subscribe
+  if (!subscriptionActive && !pathname.startsWith('/subscribe')) {
+    return NextResponse.redirect(new URL('/subscribe', req.url));
+  }
+
+  // Has subscription but trying to access /subscribe — skip to onboarding or dashboard
+  if (subscriptionActive && pathname.startsWith('/subscribe')) {
+    return NextResponse.redirect(new URL(onboardingComplete ? '/overview' : '/onboarding', req.url));
+  }
+
+  // Subscribed but onboarding not done — redirect to onboarding
+  if (subscriptionActive && !onboardingComplete && !pathname.startsWith('/onboarding')) {
     return NextResponse.redirect(new URL('/onboarding', req.url));
   }
 
-  // Onboarding done but trying to access onboarding again — redirect to overview
-  if (onboardingComplete && req.nextUrl.pathname.startsWith('/onboarding')) {
+  // Fully onboarded but trying to access onboarding — redirect to overview
+  if (onboardingComplete && pathname.startsWith('/onboarding')) {
     return NextResponse.redirect(new URL('/overview', req.url));
   }
 

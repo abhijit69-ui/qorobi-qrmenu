@@ -38,11 +38,14 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.plans import plan_for_price_id
 from app.models.business import Business, SubscriptionStatus
+from app.models.owner import Owner
 
 logger = logging.getLogger(__name__)
 
@@ -234,6 +237,34 @@ def _map_paddle_status(status_str: Any) -> SubscriptionStatus | None:
         return None
 
 
+# ─── Clerk metadata helper ────────────────────────────────────────────────────
+
+
+async def _set_clerk_subscription_active(clerk_user_id: str) -> None:
+    """Set publicMetadata.subscriptionActive = true on the Clerk user.
+
+    Called after subscription.created / trialing / activated so the middleware
+    lets the user past /subscribe and into /onboarding.
+    Best-effort: logs on failure but never raises (webhook must return 200).
+    """
+    url = f"https://api.clerk.com/v1/users/{clerk_user_id}/metadata"
+    headers = {
+        "Authorization": f"Bearer {settings.CLERK_SECRET_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.patch(url, headers=headers, json={"public_metadata": {"subscriptionActive": True}})
+            if resp.status_code not in (200, 204):
+                logger.warning(
+                    "Clerk metadata update failed: status=%d body=%s",
+                    resp.status_code,
+                    resp.text[:200],
+                )
+    except httpx.HTTPError as e:
+        logger.warning("Clerk metadata update HTTP error: %s", e)
+
+
 # ─── Business-row resolution ─────────────────────────────────────────────────
 
 
@@ -375,6 +406,11 @@ async def handle_subscription_created(db: AsyncSession, event: dict[str, Any]) -
         business.billing_cycle,
         business.subscription_status,
     )
+    # Unlock the middleware gate so the user can proceed to /onboarding.
+    owner_result = await db.execute(select(Owner).where(Owner.id == business.owner_id))
+    owner = owner_result.scalar_one_or_none()
+    if owner:
+        await _set_clerk_subscription_active(owner.clerk_user_id)
 
 
 async def handle_subscription_trialing(db: AsyncSession, event: dict[str, Any]) -> None:
@@ -385,6 +421,10 @@ async def handle_subscription_trialing(db: AsyncSession, event: dict[str, Any]) 
         return
     await _apply_subscription_state(business, event["data"])
     await db.commit()
+    owner_result = await db.execute(select(Owner).where(Owner.id == business.owner_id))
+    owner = owner_result.scalar_one_or_none()
+    if owner:
+        await _set_clerk_subscription_active(owner.clerk_user_id)
 
 
 async def handle_subscription_activated(db: AsyncSession, event: dict[str, Any]) -> None:
@@ -395,10 +435,11 @@ async def handle_subscription_activated(db: AsyncSession, event: dict[str, Any])
         return
     await _apply_subscription_state(business, event["data"])
     await db.commit()
-    logger.info(
-        "subscription.activated: business=%s now active",
-        business.id,
-    )
+    logger.info("subscription.activated: business=%s now active", business.id)
+    owner_result = await db.execute(select(Owner).where(Owner.id == business.owner_id))
+    owner = owner_result.scalar_one_or_none()
+    if owner:
+        await _set_clerk_subscription_active(owner.clerk_user_id)
 
 
 async def handle_subscription_updated(db: AsyncSession, event: dict[str, Any]) -> None:
