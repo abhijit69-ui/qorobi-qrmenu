@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { syncOwner } from '@/lib/api/auth';
-import { createBusiness } from '@/lib/api/businesses';
+import { createBusiness, getBusinesses, updateBusiness } from '@/lib/api/businesses';
 import { createBranch, CreateBranchPayload } from '@/lib/api/branches';
 import { useBranchStore } from '@/stores/branch-store';
 
@@ -11,6 +11,12 @@ export function useCreateBusiness() {
   return useMutation({
     mutationFn: async (name: string) => {
       await syncOwner();
+      // If a stub business already exists (created by checkout), update it
+      // instead of creating a new one — avoids subscription_status=incomplete
+      const existing = await getBusinesses();
+      if (existing.length > 0) {
+        return updateBusiness(existing[0].id, { name });
+      }
       return createBusiness(name);
     },
     onSuccess: (business) => {
