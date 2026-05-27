@@ -21,6 +21,8 @@ import {
   Wallpaper,
   Smartphone,
   Receipt,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import {
   useCurrentBusiness,
@@ -32,7 +34,7 @@ import { useBranchAnalytics } from '@/hooks/use-analytics';
 import { toast } from 'sonner';
 
 const FRONTEND_URL =
-  process.env.NEXT_PUBLIC_FRONTEND_URL || 'https://qorobi.io';
+  process.env.NEXT_PUBLIC_FRONTEND_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
 
 export default function QrCodesPage() {
   const currentBusiness = useCurrentBusiness();
@@ -46,6 +48,7 @@ export default function QrCodesPage() {
     currentBranch?.theme_color ?? '#7C3AED',
   );
   const [showLogo, setShowLogo] = useState(true);
+  const [tableCount, setTableCount] = useState(10);
 
   useEffect(() => {
     if (currentBranch?.theme_color) setQrColor(currentBranch.theme_color);
@@ -346,6 +349,55 @@ export default function QrCodesPage() {
               ))}
             </div>
           </div>
+
+          {/* Table QR Codes */}
+          {currentBranch.ordering_enabled && (
+            <div className='rounded-xl border bg-card p-5 space-y-4'>
+              <div>
+                <h3 className='text-sm font-semibold'>Table QR Codes</h3>
+                <p className='text-xs text-muted-foreground'>
+                  Generate per-table QR codes that auto-fill the table number in orders
+                </p>
+              </div>
+              <div className='flex items-center gap-3'>
+                <Label className='text-xs'>Number of tables</Label>
+                <div className='flex items-center gap-2'>
+                  <Button size='sm' variant='outline' className='h-8 w-8 p-0' onClick={() => setTableCount(Math.max(1, tableCount - 1))}>
+                    <Minus className='w-3.5 h-3.5' />
+                  </Button>
+                  <span className='w-8 text-center font-semibold text-sm'>{tableCount}</span>
+                  <Button size='sm' variant='outline' className='h-8 w-8 p-0' onClick={() => setTableCount(Math.min(50, tableCount + 1))}>
+                    <Plus className='w-3.5 h-3.5' />
+                  </Button>
+                </div>
+              </div>
+              <div className='grid grid-cols-5 sm:grid-cols-10 gap-2'>
+                {Array.from({ length: tableCount }, (_, i) => (
+                  <div key={i} className='text-center text-[10px] text-muted-foreground bg-muted/30 rounded-md py-1.5 font-mono'>
+                    T{i + 1}
+                  </div>
+                ))}
+              </div>
+              <Button
+                size='sm'
+                variant='outline'
+                className='w-full'
+                onClick={() => {
+                  const urls = Array.from({ length: tableCount }, (_, i) =>
+                    `Table ${i + 1}: ${menuUrl}?t=T${i + 1}`
+                  ).join('\n');
+                  navigator.clipboard.writeText(urls);
+                  toast.success(`${tableCount} table URLs copied to clipboard`);
+                }}
+              >
+                <Copy className='w-3.5 h-3.5 mr-1.5' />
+                Copy All Table URLs
+              </Button>
+              <p className='text-[11px] text-muted-foreground'>
+                Use these URLs to generate QR codes with any QR generator, or print them as table tent cards. Each URL auto-fills the table number when customers place an order.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* ── Right panel ── */}

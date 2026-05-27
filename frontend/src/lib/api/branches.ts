@@ -23,6 +23,7 @@ export interface UpdateBranchPayload {
   timezone?: string;
   logo_url?: string | null;
   is_active?: boolean;
+  ordering_enabled?: boolean;
 }
 
 export async function createBranch(

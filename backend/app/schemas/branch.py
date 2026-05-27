@@ -40,6 +40,7 @@ class BranchUpdate(BaseModel):
     timezone: str | None = None
     logo_url: str | None = None
     is_active: bool | None = None
+    ordering_enabled: bool | None = None
 
 
 class BranchResponse(BaseModel):
@@ -57,6 +58,7 @@ class BranchResponse(BaseModel):
     currency: str
     timezone: str
     is_active: bool
+    ordering_enabled: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}

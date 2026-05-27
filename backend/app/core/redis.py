@@ -34,6 +34,25 @@ def get_redis() -> Redis:
     return Redis(connection_pool=_pool)
 
 
+async def get_pubsub_redis() -> Redis:
+    """
+    Returns a fresh Redis client on its own connection for Pub/Sub use.
+    
+    IMPORTANT: Do NOT use the shared pool for Pub/Sub. A subscribed connection
+    is blocked waiting for messages and cannot be reused for other commands.
+    Using the pool for Pub/Sub would exhaust it. Always close this client
+    when the SSE connection ends.
+    
+    Caller is responsible for closing: await client.aclose()
+    """
+    return Redis.from_url(
+        settings.REDIS_URL,
+        decode_responses=True,
+        socket_timeout=None,        # no timeout — SSE connections are long-lived
+        socket_connect_timeout=5,
+    )
+
+
 async def close_redis() -> None:
     """Close all pooled connections — call during app shutdown."""
     global _pool

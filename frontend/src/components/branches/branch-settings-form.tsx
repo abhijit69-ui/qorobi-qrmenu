@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Controller,
   useForm,
@@ -19,6 +19,9 @@ import {
   MapPin,
   Palette,
   Phone,
+  ShoppingBag,
+  ChefHat,
+  Crown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +38,8 @@ import {
 import { useUpdateBranch, useUpdateBranchSlug } from '@/hooks/use-businesses';
 import { CURRENCIES, TIMEZONES } from '@/lib/constants';
 import type { Branch } from '@/types/api';
+import api from '@/lib/axios';
+import { toast } from 'sonner';
 
 // ─── Settings form schema ────────────────────────────────────────
 // Mirrors backend `BranchUpdate` validation (theme_color hex, currency 3-letter
@@ -75,14 +80,10 @@ interface BranchSettingsFormProps {
   branch: Branch;
   /** Optimistic active state from the orchestrator. */
   isActive: boolean;
-  /**
-   * Called when the user flips the Switch. The orchestrator handles the
-   * Active→Inactive confirmation dialog and the optimistic state — this
-   * form just reports the requested value.
-   */
   onToggleActive: (checked: boolean) => void;
-  /** Disables the Switch while a previous toggle is mid-flight. */
   isTogglingActive: boolean;
+  /** Whether the current plan includes ordering (Growth/Pro). */
+  hasOrdering: boolean;
 }
 
 export function BranchSettingsForm({
@@ -90,11 +91,13 @@ export function BranchSettingsForm({
   isActive,
   onToggleActive,
   isTogglingActive,
+  hasOrdering,
 }: BranchSettingsFormProps) {
-  // Mutations — businessId comes off the branch row, so the form doesn't need
-  // a separate prop for it.
   const updateBranchMut = useUpdateBranch(branch.business_id);
   const updateSlugMut = useUpdateBranchSlug(branch.business_id);
+  const updateOrderingMut = useUpdateBranch(branch.business_id);
+  const [kitchenPin, setKitchenPin] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
 
   // ── Settings form (react-hook-form + zod) ────────────────────
   const form = useForm<SettingsForm>({
@@ -432,6 +435,95 @@ export function BranchSettingsForm({
           className='shrink-0 mt-0.5'
         />
       </div>
+
+      <Separator />
+
+      {/* ── Section: Ordering ── */}
+      <div className='space-y-1'>
+        <p className='text-xs font-semibold flex items-center gap-1.5'>
+          <ShoppingBag className='w-3 h-3' />
+          Ordering
+          {!hasOrdering && (
+            <span className='inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full'>
+              <Crown className='w-2.5 h-2.5' />Growth+
+            </span>
+          )}
+        </p>
+        <p className='text-[10px] text-muted-foreground'>
+          Allow customers to place orders from the public menu.
+        </p>
+      </div>
+
+      {!hasOrdering ? (
+        <div className='rounded-xl border border-dashed border-amber-200 bg-amber-50/50 px-3 py-3 text-[11px] text-amber-700'>
+          Upgrade to Growth or Pro to enable the ordering system.
+        </div>
+      ) : (
+        <>
+          <div className='flex items-start justify-between gap-3'>
+            <div className='min-w-0'>
+              <p className='text-xs font-medium'>Enable Ordering</p>
+              <p className='text-[10px] text-muted-foreground mt-0.5 leading-relaxed'>
+                When enabled, customers see an Add to Cart button on the public menu.
+              </p>
+            </div>
+            <Switch
+              checked={branch.ordering_enabled}
+              onCheckedChange={async (checked) => {
+                await updateOrderingMut.mutateAsync({
+                  branchId: branch.id,
+                  payload: { ordering_enabled: checked },
+                });
+              }}
+              disabled={updateOrderingMut.isPending}
+              className='shrink-0 mt-0.5'
+            />
+          </div>
+
+          <div className='space-y-1.5'>
+            <Label className='text-xs flex items-center gap-1.5'>
+              <ChefHat className='w-3 h-3' />
+              Kitchen Display PIN
+            </Label>
+            <div className='flex gap-2'>
+              <Input
+                type='password'
+                inputMode='numeric'
+                maxLength={4}
+                value={kitchenPin}
+                onChange={(e) => setKitchenPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder='4-digit PIN'
+                className='h-8 text-xs w-28 tracking-widest'
+              />
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                className='h-8 text-xs'
+                disabled={kitchenPin.length !== 4 || savingPin}
+                onClick={async () => {
+                  setSavingPin(true);
+                  try {
+                    await api.put(`/branches/${branch.id}/kitchen-pin`, { pin: kitchenPin });
+                    setKitchenPin('');
+                    toast.success('Kitchen PIN updated');
+                  } catch {
+                    toast.error('Failed to update PIN');
+                  } finally {
+                    setSavingPin(false);
+                  }
+                }}
+              >
+                {savingPin ? <Loader2 className='w-3 h-3 animate-spin' /> : 'Set PIN'}
+              </Button>
+            </div>
+            <p className='text-[10px] text-muted-foreground'>
+              Share this PIN with kitchen staff to access the kitchen display at{' '}
+              <span className='font-mono'>/kitchen/{branch.slug}</span>
+            </p>
+          </div>
+        </>
+      )}
     </>
   );
 }

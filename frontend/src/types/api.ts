@@ -44,6 +44,7 @@ export interface Branch {
   currency: string;
   timezone: string;
   is_active: boolean;
+  ordering_enabled: boolean;
   created_at: string;
 }
 

@@ -16,17 +16,20 @@ double-process the same event.
 import asyncio
 import json
 import logging
+import time
 import uuid
 from datetime import datetime
 
 from app.core.redis import get_redis
+from app.core import metrics
 from app.db.session import AsyncSessionLocal
 from app.models.analytics import AnalyticsScan, AnalyticsItemView
 from app.services.analytics_service import SCANS_KEY, ITEM_VIEWS_KEY
 
 logger = logging.getLogger(__name__)
 
-FLUSH_INTERVAL_SEC = 5
+FLUSH_INTERVAL_ACTIVE = 5    # seconds between flushes when there's data
+FLUSH_INTERVAL_IDLE = 30     # seconds between checks when lists are empty
 BATCH_SIZE = 500
 
 _running = False
@@ -63,6 +66,7 @@ async def _flush_batch(redis_key: str, parser) -> int:
     """
     redis = get_redis()
     raw = await redis.lpop(redis_key, BATCH_SIZE)
+    metrics.incr_redis()  # LPOP
 
     if not raw:
         return 0
@@ -83,9 +87,11 @@ async def _flush_batch(redis_key: str, parser) -> int:
         return 0
 
     try:
+        t0 = time.perf_counter()
         async with AsyncSessionLocal() as db:
             db.add_all(rows)
             await db.commit()
+        metrics.set_pg_write_latency((time.perf_counter() - t0) * 1000)
         return len(rows)
     except Exception:
         logger.exception("Bulk insert of %d analytics rows failed", len(rows))
@@ -93,9 +99,22 @@ async def _flush_batch(redis_key: str, parser) -> int:
 
 
 async def flush_once() -> tuple[int, int]:
-    """Single flush pass — useful for graceful shutdown."""
-    scans = await _flush_batch(SCANS_KEY, _parse_scan)
-    views = await _flush_batch(ITEM_VIEWS_KEY, _parse_item_view)
+    """Single flush pass — skips LPOP if list is empty (saves commands)."""
+    redis = get_redis()
+    t0 = time.perf_counter()
+    scans_len = await redis.llen(SCANS_KEY)
+    views_len = await redis.llen(ITEM_VIEWS_KEY)
+    metrics.incr_redis(2)  # 2 LLEN commands
+    metrics.set_queue_depth(scans_len + views_len)
+
+    scans = 0
+    views = 0
+    if scans_len > 0:
+        scans = await _flush_batch(SCANS_KEY, _parse_scan)
+    if views_len > 0:
+        views = await _flush_batch(ITEM_VIEWS_KEY, _parse_item_view)
+
+    metrics.set_flush_latency((time.perf_counter() - t0) * 1000)
     return scans, views
 
 
@@ -103,21 +122,23 @@ async def flush_loop() -> None:
     """Long-running task started at app startup."""
     global _running
     _running = True
-    logger.info("Analytics flush loop started (interval=%ds, batch=%d)",
-                FLUSH_INTERVAL_SEC, BATCH_SIZE)
+    logger.info("Analytics flush loop started (active=%ds, idle=%ds, batch=%d)",
+                FLUSH_INTERVAL_ACTIVE, FLUSH_INTERVAL_IDLE, BATCH_SIZE)
 
     while _running:
         try:
             scans, views = await flush_once()
             if scans or views:
                 logger.debug("Flushed %d scans, %d item views", scans, views)
+            interval = FLUSH_INTERVAL_ACTIVE if (scans or views) else FLUSH_INTERVAL_IDLE
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.exception("Unexpected error in flush loop")
+            interval = FLUSH_INTERVAL_IDLE
 
         try:
-            await asyncio.sleep(FLUSH_INTERVAL_SEC)
+            await asyncio.sleep(interval)
         except asyncio.CancelledError:
             raise
 

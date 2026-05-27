@@ -27,4 +27,5 @@ export interface PublicBranch {
   address: string | null;
   currency: string;
   timezone: string;
+  ordering_enabled: boolean;
 }

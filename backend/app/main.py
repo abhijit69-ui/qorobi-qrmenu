@@ -9,7 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1.router import api_router
 from app.core.redis import close_redis, ping as redis_ping
+from app.core import metrics
 from app.services.analytics_flush import flush_loop, stop_flush, flush_once
+from app.services.order_cleanup import cleanup_loop, stop_cleanup
 
 logging.basicConfig(
     level=logging.DEBUG if settings.is_dev else logging.INFO,
@@ -31,15 +33,24 @@ async def lifespan(app: FastAPI):
     flush_task = asyncio.create_task(flush_loop(), name="analytics_flush")
     logger.info("Analytics flush worker started")
 
+    cleanup_task = asyncio.create_task(cleanup_loop(), name="order_cleanup")
+    logger.info("Order cleanup worker started")
+
     try:
         yield
     finally:
         # ── Shutdown ─────────────────────────────────────────
         logger.info("Shutting down — draining analytics buffer")
         stop_flush()
+        stop_cleanup()
         flush_task.cancel()
+        cleanup_task.cancel()
         try:
             await flush_task
+        except asyncio.CancelledError:
+            pass
+        try:
+            await cleanup_task
         except asyncio.CancelledError:
             pass
 
@@ -69,6 +80,7 @@ origins = [
     "https://qorobi.io",
     "https://www.qorobi.io",
     "https://app.qorobi.io",
+    "https://qorobi.vercel.app"
 ]
 
 app.add_middleware(
@@ -104,4 +116,5 @@ async def health_check():
         "status": "ok",
         "environment": settings.ENVIRONMENT,
         "redis": "ok" if redis_ok else "down",
+        "metrics": metrics.snapshot(),
     }

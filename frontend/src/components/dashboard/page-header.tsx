@@ -9,9 +9,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <header className='flex h-14 items-center gap-3 border-b px-4 bg-background sticky top-0 z-10'>
-      <div className='lg:hidden'>
-        <SidebarTrigger />
-      </div>
+      <SidebarTrigger />
       <div className='flex-1 min-w-0'>
         <h1 className='text-sm font-semibold truncate'>{title}</h1>
         {description && (

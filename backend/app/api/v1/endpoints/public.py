@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Request, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 import hashlib
+import uuid
 
 from app.core.dependencies import get_db
 from app.services.menu_service import get_full_menu
@@ -8,7 +10,11 @@ from app.services.analytics_service import log_scan, log_item_view
 from app.schemas.menu import CategoryWithItemsResponse, PublicCategoryResponse
 from app.schemas.analytics import ItemViewPayload
 from app.schemas.branch import BranchResponse
+from app.schemas.order import PlaceOrderRequest, OrderResponse, OrderStatusResponse
 from app.services.branch_service import get_branch_by_slug
+from app.services.order_service import place_order
+from app.models.order import Order, OrderStatus
+from app.models.branch import Branch
 
 router = APIRouter()
 
@@ -126,3 +132,74 @@ async def get_public_branch(
             detail="Menu not found",
         )
     return branch
+
+
+# ─── Ordering ─────────────────────────────────────────────────────
+
+@router.post("/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
+async def customer_place_order(
+    payload: PlaceOrderRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer places an order. No auth required."""
+    customer_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or request.client.host
+    return await place_order(db, payload, customer_ip=customer_ip)
+
+
+@router.get("/orders/{order_id}/status", response_model=OrderStatusResponse)
+async def get_order_status(
+    order_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer polls/SSE-tracks their order status. No auth required."""
+    result = await db.execute(select(Order).where(Order.id == order_id))
+    order = result.scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    return order
+
+
+@router.get("/orders/code/{short_code}", response_model=OrderStatusResponse)
+async def lookup_order_by_code(
+    short_code: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer looks up their order by short code. No auth required."""
+    result = await db.execute(
+        select(Order).where(Order.short_code == short_code.upper())
+    )
+    order = result.scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    return order
+
+
+
+@router.post("/orders/{order_id}/cancel", status_code=status.HTTP_200_OK)
+async def customer_cancel_order(
+    order_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer cancels their order. Only allowed while pending_verification."""
+    result = await db.execute(select(Order).where(Order.id == order_id))
+    order = result.scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    if order.status != OrderStatus.pending_verification:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Order can only be canceled before it is accepted",
+        )
+    order.status = OrderStatus.canceled
+    await db.commit()
+
+    from app.services.order_service import publish_order_status
+    branch_result = await db.execute(
+        select(Branch).where(Branch.id == order.branch_id)
+    )
+    branch = branch_result.scalar_one_or_none()
+    if branch:
+        await publish_order_status(order.id, OrderStatus.canceled, branch.slug)
+
+    return {"status": "canceled"}

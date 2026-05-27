@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.dependencies import get_db
 from app.core.redis import get_redis
+from app.core import metrics
 from app.services.billing_service import (
     dispatch_event,
     verify_paddle_signature,
@@ -113,6 +114,7 @@ async def paddle_webhook(
     redis = get_redis()
     key = f"{IDEMPOTENCY_KEY_PREFIX}{event_id}"
     lock_acquired = await redis.set(key, "1", nx=True, ex=IDEMPOTENCY_TTL_SECONDS)
+    metrics.incr_redis()  # SET NX
 
     if not lock_acquired:
         logger.info(

@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import String, ForeignKey, Boolean
+from sqlalchemy import String, ForeignKey, Boolean, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base_class import Base
 
@@ -27,7 +27,13 @@ class Branch(Base):
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    # Ordering settings
+    ordering_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    order_expiry_minutes: Mapped[int] = mapped_column(Integer, default=15, nullable=False)  # auto-cancel pending_verification after N mins
+    kitchen_pin: Mapped[str | None] = mapped_column(String(64), nullable=True)               # SHA-256 hashed PIN
+
     # Relationships
     business: Mapped["Business"] = relationship(back_populates="branches")
     categories: Mapped[list["Category"]] = relationship(back_populates="branch", cascade="all, delete-orphan")
     analytics_scans: Mapped[list["AnalyticsScan"]] = relationship(back_populates="branch", cascade="all, delete-orphan")
+    orders: Mapped[list["Order"]] = relationship(back_populates="branch", cascade="all, delete-orphan")

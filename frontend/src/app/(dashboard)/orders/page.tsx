@@ -1,0 +1,169 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ShoppingBag, RefreshCw, Volume2, VolumeX, Info } from 'lucide-react';
+import Link from 'next/link';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { OrderCard } from '@/components/orders/order-card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrentBranch, useCurrentBusiness, useBusinesses, useBranches } from '@/hooks/use-businesses';
+import { useOrders, useOrdersSSE, useUpdateOrderStatus } from '@/hooks/use-orders';
+import type { OrderStatus } from '@/types/order';
+import type { DashboardOrder } from '@/lib/api/orders-dashboard';
+
+const STATUS_COLUMNS: { key: OrderStatus; label: string }[] = [
+  { key: 'pending_verification', label: 'Pending' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'preparing', label: 'Preparing' },
+  { key: 'ready', label: 'Ready' },
+];
+
+function playNotificationSound() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
+  } catch {
+    // AudioContext not available (SSR or blocked)
+  }
+}
+
+export default function OrdersPage() {
+  const currentBusiness = useCurrentBusiness();
+  const currentBranch = useCurrentBranch();
+  useBusinesses();
+  useBranches(currentBusiness?.id ?? null);
+
+  const branchId = currentBranch?.id ?? null;
+  const branchSlug = currentBranch?.slug ?? null;
+
+  const { data: orders = [], isLoading, refetch } = useOrders(branchId);
+  const { mutate: changeStatus, isPending } = useUpdateOrderStatus(branchId ?? '');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const prevCountRef = useRef<number>(0);
+
+  // SSE for live updates
+  useOrdersSSE(branchId, branchSlug);
+
+  // Sound on new pending_verification orders
+  useEffect(() => {
+    const pendingCount = orders.filter((o) => o.status === 'pending_verification').length;
+    if (pendingCount > prevCountRef.current && soundEnabled) {
+      playNotificationSound();
+    }
+    prevCountRef.current = pendingCount;
+  }, [orders, soundEnabled]);
+
+  function handleStatusChange(orderId: string, status: OrderStatus) {
+    if (!branchId) return;
+    changeStatus({ orderId, status });
+  }
+
+  const currency = currentBranch?.currency ?? 'USD';
+
+  const columnOrders = (status: OrderStatus): DashboardOrder[] =>
+    orders
+      .filter((o) => o.status === status)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+  return (
+    <div className='flex flex-col min-h-full'>
+      <PageHeader
+        title='Orders'
+        description='Live order queue — updates in real time'
+        actions={
+          <div className='flex items-center gap-2'>
+            <Button
+              variant='ghost'
+              size='icon'
+              onClick={() => setSoundEnabled((v) => !v)}
+              title={soundEnabled ? 'Mute notifications' : 'Enable notifications'}
+            >
+              {soundEnabled ? <Volume2 className='w-4 h-4' /> : <VolumeX className='w-4 h-4' />}
+            </Button>
+            <Button variant='outline' size='sm' onClick={() => refetch()} className='gap-1.5'>
+              <RefreshCw className='w-3.5 h-3.5' />
+              Refresh
+            </Button>
+          </div>
+        }
+      />
+
+      <div className='p-4 md:p-6 flex-1'>
+        {/* Info tip */}
+        {currentBranch && !currentBranch.ordering_enabled && (
+          <div className='flex items-center gap-2.5 mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
+            <Info className='w-4 h-4 shrink-0 text-amber-500' />
+            <span>
+              Ordering is disabled for <strong>{currentBranch.name}</strong>.{' '}
+              <Link href='/branches' className='underline underline-offset-2 font-medium hover:text-amber-900'>
+                Enable it in Branch Settings
+              </Link>
+              .
+            </span>
+          </div>
+        )}
+        {!currentBranch ? (
+          <div className='flex flex-col items-center justify-center h-64 text-center'>
+            <ShoppingBag className='w-10 h-10 text-muted-foreground mb-3' />
+            <p className='text-sm text-muted-foreground'>Select a branch to view orders</p>
+          </div>
+        ) : isLoading ? (
+          <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className='space-y-3'>
+                <Skeleton className='h-6 w-24 rounded-lg' />
+                <Skeleton className='h-48 rounded-2xl' />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start'>
+            {STATUS_COLUMNS.map(({ key, label }) => {
+              const col = columnOrders(key);
+              return (
+                <div key={key} className='space-y-3'>
+                  {/* Column header */}
+                  <div className='flex items-center justify-between'>
+                    <h2 className='text-sm font-semibold text-gray-700'>{label}</h2>
+                    {col.length > 0 && (
+                      <span className='text-xs font-bold bg-gray-100 text-gray-600 rounded-full px-2 py-0.5'>
+                        {col.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Orders */}
+                  {col.length === 0 ? (
+                    <div className='rounded-2xl border border-dashed border-gray-200 p-6 text-center'>
+                      <p className='text-xs text-gray-400'>No orders</p>
+                    </div>
+                  ) : (
+                    col.map((order) => (
+                      <OrderCard
+                        key={order.id}
+                        order={order}
+                        currency={currency}
+                        onStatusChange={handleStatusChange}
+                        loading={isPending}
+                      />
+                    ))
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     # App
     ENVIRONMENT: str = "development"
     FRONTEND_URL: str = "http://localhost:3000"
+    SECRET_KEY: str = "change-me-in-production"  # used for kitchen display JWT signing
 
     @property
     def CLERK_JWKS_URL(self) -> str:

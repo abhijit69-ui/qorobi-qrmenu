@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, distinct
 
 from app.core.redis import get_redis
+from app.core import metrics
 from app.db.session import AsyncSessionLocal
 from app.models.analytics import AnalyticsScan, AnalyticsItemView
 from app.models.menu import MenuItem
@@ -56,6 +57,7 @@ async def log_scan(
     try:
         redis = get_redis()
         await redis.rpush(SCANS_KEY, json.dumps(event))
+        metrics.incr_redis()
     except Exception as e:
         logger.warning("Redis push failed for scan, falling back to DB: %s", e)
         await _write_scan_direct(event)
@@ -83,6 +85,7 @@ async def log_item_view(
     try:
         redis = get_redis()
         await redis.rpush(ITEM_VIEWS_KEY, json.dumps(event))
+        metrics.incr_redis()
     except Exception as e:
         logger.warning("Redis push failed for item view, falling back to DB: %s", e)
         await _write_item_view_direct(event)

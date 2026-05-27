@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUpdateBranch } from '@/hooks/use-businesses';
+import { useFeature } from '@/hooks/use-feature';
 import { BranchOverviewTab } from '@/components/branches/branch-overview-tab';
 import { BranchSettingsForm } from '@/components/branches/branch-settings-form';
 import type { Branch } from '@/types/api';
@@ -41,11 +42,8 @@ interface BranchDetailPanelProps {
  *     defaulting to Overview each time the panel mounts).
  */
 export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
-  // Mutation just for the is_active toggle. Logo + general settings each own
-  // their own mutation instances inside their respective components — keeps
-  // pending states scoped (e.g. the settings Save spinner won't spin just
-  // because someone toggled Active).
   const updateBranchMut = useUpdateBranch(branch.business_id);
+  const hasOrdering = useFeature('has_ordering');
 
   // is_active is a live toggle — save on change, with optimistic local state
   // and rollback on error (refetch corrects either way).
@@ -163,6 +161,7 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
               isActive={isActive}
               onToggleActive={handleToggleActive}
               isTogglingActive={updateBranchMut.isPending}
+              hasOrdering={hasOrdering}
             />
           </TabsContent>
         </Tabs>

@@ -1,6 +1,7 @@
 import type { PublicCategory, PublicBranch } from '@/types/public-menu';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
+const HEADERS = { 'ngrok-skip-browser-warning': 'true' };
 
 export async function getPublicMenu(
   slug: string,
@@ -13,7 +14,7 @@ export async function getPublicMenu(
 
     const res = await fetch(
       `${API_URL}/public/menu/${slug}?${params.toString()}`,
-      { next: { revalidate: preview ? 0 : 30 } }, // no cache in preview
+      { headers: HEADERS, next: { revalidate: preview ? 0 : 30 } },
     );
     if (!res.ok) return null;
     return res.json();
@@ -27,6 +28,7 @@ export async function getPublicBranch(
 ): Promise<PublicBranch | null> {
   try {
     const res = await fetch(`${API_URL}/public/branch/${slug}`, {
+      headers: HEADERS,
       next: { revalidate: 60 },
     });
     if (!res.ok) return null;
@@ -46,7 +48,7 @@ export async function trackItemView(payload: {
   try {
     await fetch(`${API_URL}/public/analytics/item-view`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...HEADERS },
       body: JSON.stringify(payload),
     });
   } catch {
