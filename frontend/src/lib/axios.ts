@@ -13,7 +13,12 @@ declare global {
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json',
+    // Required when API_URL points to ngrok — bypasses the ngrok browser warning
+    // page which otherwise intercepts requests and returns HTML with no CORS headers.
+    'ngrok-skip-browser-warning': '1',
+  },
 });
 
 async function getClerkToken(): Promise<string | null> {
