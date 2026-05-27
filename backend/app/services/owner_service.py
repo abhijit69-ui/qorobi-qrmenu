@@ -20,19 +20,22 @@ async def get_or_create_owner(
     email: str,
     full_name: str | None = None,
 ) -> tuple[Owner, bool]:
-    """
-    Returns (owner, created) — created is True if this is a new owner.
-    Called on every protected request to ensure owner row exists.
-    """
     owner = await get_owner_by_clerk_id(db, clerk_user_id)
     if owner:
         return owner, False
 
-    owner = Owner(
-        clerk_user_id=clerk_user_id,
-        email=email,
-        full_name=full_name,
-    )
+    # Fallback: same email, different clerk_user_id (re-registered account)
+    result = await db.execute(select(Owner).where(Owner.email == email))
+    owner = result.scalar_one_or_none()
+    if owner:
+        owner.clerk_user_id = clerk_user_id
+        if full_name:
+            owner.full_name = full_name
+        await db.commit()
+        await db.refresh(owner)
+        return owner, False
+
+    owner = Owner(clerk_user_id=clerk_user_id, email=email, full_name=full_name)
     db.add(owner)
     await db.commit()
     await db.refresh(owner)
