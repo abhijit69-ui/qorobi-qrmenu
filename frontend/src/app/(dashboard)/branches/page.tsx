@@ -36,6 +36,7 @@ import { useBusinesses, useBranches, useCurrentBusiness } from '@/hooks/use-busi
 import { useBranchAnalytics } from '@/hooks/use-analytics';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { BranchDetailPanel } from '@/components/branches/branch-detail-panel';
+import { CreateBranchSheet } from '@/components/branches/create-branch-sheet';
 import type { Branch } from '@/types/api';
 
 export default function BranchesPage() {
@@ -46,11 +47,8 @@ export default function BranchesPage() {
   );
   const isMobile = useIsMobile();
 
-  // Track only the *id* of the selected branch — derive the actual Branch
-  // object from the cached list so it stays fresh after mutations / refetches.
-  // (Holding the full Branch object in state would snapshot it and go stale
-  // every time `setQueryData`/`invalidateQueries` updates the cache.)
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
 
   const selectedBranch = useMemo(
     () => branches?.find((b) => b.id === selectedBranchId) ?? null,
@@ -58,10 +56,28 @@ export default function BranchesPage() {
   );
 
   const isPanelOpen = selectedBranch !== null;
-  const atLimit =
-    currentBusiness &&
-    branches &&
-    branches.length >= currentBusiness.branch_limit;
+
+  const branchLimit = currentBusiness?.branch_limit ?? 0;
+  const branchCount = branches?.length ?? 0;
+  const atLimit = currentBusiness && branches && branchCount >= branchLimit;
+
+  // Locked cards: show (nextPlanLimit - currentPlanLimit) locked cards
+  // Starter(1) → 2 locked, Growth(3) → 1 locked, Pro(10) → 0 locked
+  const lockedCardCount = useMemo(() => {
+    if (!currentBusiness) return 0;
+    const plan = currentBusiness.subscription_plan;
+    if (plan === 'starter') return 2;
+    if (plan === 'growth') return 1;
+    return 0;
+  }, [currentBusiness]);
+
+  // Next plan name for locked card messaging
+  const nextPlanName = useMemo(() => {
+    const plan = currentBusiness?.subscription_plan;
+    if (plan === 'starter') return 'Growth';
+    if (plan === 'growth') return 'Pro';
+    return null;
+  }, [currentBusiness]);
 
   // Stable selection handler — toggles selection by id. Memoized so
   // BranchCard (wrapped in React.memo) doesn't re-render every time the
@@ -121,7 +137,11 @@ export default function BranchesPage() {
               <Crown className='w-3 h-3' />
               {currentBusiness?.subscription_plan ?? '—'}
             </Badge>
-            <Button size='sm' disabled={!!atLimit}>
+            <Button
+              size='sm'
+              disabled={!!atLimit}
+              onClick={() => setCreateSheetOpen(true)}
+            >
               <Plus className='w-3.5 h-3.5 mr-1.5' />
               Add Branch
             </Button>
@@ -165,8 +185,9 @@ export default function BranchesPage() {
                   variant='outline'
                   size='sm'
                   className='text-xs shrink-0'
+                  asChild
                 >
-                  View Plans
+                  <Link href='/billing'>View Plans</Link>
                 </Button>
               </div>
             )}
@@ -201,8 +222,15 @@ export default function BranchesPage() {
                   />
                 ))}
 
-                {/* Locked "Add More" card when at limit */}
-                {atLimit && <LockedBranchCard />}
+                {/* Add Branch card — shown when under the plan limit */}
+                {!atLimit && currentBusiness && (
+                  <AddBranchCard onClick={() => setCreateSheetOpen(true)} />
+                )}
+
+                {/* Locked cards — one per slot above current plan limit */}
+                {Array.from({ length: lockedCardCount }).map((_, i) => (
+                  <LockedBranchCard key={i} nextPlan={nextPlanName!} />
+                ))}
               </div>
             ) : (
               <div className='text-center py-16 rounded-xl border bg-card'>
@@ -211,7 +239,11 @@ export default function BranchesPage() {
                 <p className='text-xs text-muted-foreground mt-1'>
                   Create your first branch to get started.
                 </p>
-                <Button size='sm' className='mt-4'>
+                <Button
+                  size='sm'
+                  className='mt-4'
+                  onClick={() => setCreateSheetOpen(true)}
+                >
                   <Plus className='w-3.5 h-3.5 mr-1.5' />
                   Add Branch
                 </Button>
@@ -248,8 +280,8 @@ export default function BranchesPage() {
                       </div>
                     ))}
                   </div>
-                  <Button size='sm' className='shrink-0'>
-                    Upgrade
+                  <Button size='sm' className='shrink-0' asChild>
+                    <Link href='/billing'>Upgrade</Link>
                   </Button>
                 </div>
               </div>
@@ -286,19 +318,7 @@ export default function BranchesPage() {
       >
         <SheetContent
           side='bottom'
-          // Hide the default floating X — the BranchDetailPanel's own header
-          // includes a clearly placed close button on every breakpoint, so a
-          // second floating one would be visually crowded by the panel's
-          // colored dot + name + Active badge in the header.
           showCloseButton={false}
-          // Use the `data-[side=bottom]:h-[Xsvh]` form rather than a plain
-          // `h-[Xsvh]`. The shadcn SheetContent base class includes
-          // `data-[side=bottom]:h-auto`, which is variant-scoped and would
-          // otherwise win on CSS specificity over an unscoped override,
-          // letting the sheet expand to its content's natural height
-          // (effectively full-screen when the panel content is dense, e.g.
-          // on narrow phones where rows wrap and stack taller).
-          // Matching the variant lets twMerge dedupe the base correctly.
           className='p-0 data-[side=bottom]:h-[80svh] rounded-t-2xl flex flex-col overflow-hidden lg:hidden'
         >
           {/* a11y: required Title + Description for Radix Dialog */}
@@ -318,6 +338,15 @@ export default function BranchesPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Create Branch Sheet */}
+      {currentBusiness && (
+        <CreateBranchSheet
+          businessId={currentBusiness.id}
+          open={createSheetOpen}
+          onOpenChange={setCreateSheetOpen}
+        />
+      )}
     </div>
   );
 }
@@ -520,15 +549,34 @@ function BranchCardImpl({
 const BranchCard = memo(BranchCardImpl);
 BranchCard.displayName = 'BranchCard';
 
+// ─── Add Branch Card ──────────────────────────────────────────────
+
+function AddBranchCard({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className='rounded-xl border-2 border-dashed bg-card hover:border-primary/50 hover:bg-primary/5 transition-colors overflow-hidden cursor-pointer w-full text-left'
+    >
+      <div className='h-44 flex items-center justify-center'>
+        <div className='w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center'>
+          <Plus className='w-5 h-5 text-primary' />
+        </div>
+      </div>
+      <div className='p-4 flex flex-col items-center text-center gap-1'>
+        <p className='text-sm font-semibold'>Add Branch</p>
+        <p className='text-xs text-muted-foreground'>
+          Set up a new location for your business.
+        </p>
+      </div>
+    </button>
+  );
+}
+
 // ─── Locked "Add More Branches" Card ─────────────────────────────
 
-function LockedBranchCard() {
-  // TODO: derive next-tier plan name dynamically once stripe webhooks
-  // are wired (e.g. starter → growth → scale). Hardcoded for now.
-  const nextPlan = 'Growth';
-
+function LockedBranchCard({ nextPlan }: { nextPlan: string }) {
   return (
-    <div className='rounded-xl border bg-card overflow-hidden'>
+    <Link href='/billing' className='block rounded-xl border bg-card overflow-hidden hover:border-primary/40 transition-colors'>
       {/* Dark placeholder image with lock overlay */}
       <div className='relative h-44 bg-muted/40 flex items-center justify-center'>
         <div className='w-11 h-11 rounded-full bg-background/25 backdrop-blur-sm border border-white/10 flex items-center justify-center'>
@@ -541,15 +589,15 @@ function LockedBranchCard() {
         <div>
           <p className='text-sm font-semibold'>Add More Branches</p>
           <p className='text-xs text-muted-foreground mt-1'>
-            Upgrade to {nextPlan} to manage multiple branches.
+            Upgrade to {nextPlan} to unlock more branches.
           </p>
         </div>
-        <Button size='sm' className='w-full'>
-          <Crown className='w-3.5 h-3.5 mr-1.5' />
+        <div className='w-full flex items-center justify-center gap-1.5 text-xs font-medium text-primary'>
+          <Crown className='w-3.5 h-3.5' />
           Upgrade to {nextPlan}
-        </Button>
+        </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

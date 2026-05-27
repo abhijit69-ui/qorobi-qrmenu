@@ -78,11 +78,14 @@ export interface CategoryWithItems extends Category {
 export interface AnalyticsDashboard {
   total_scans: number;
   unique_visitors: number;
-  returning_visitors: number;
-  scans_last_7_days: { date: string; count: number }[];
+  returning_visitors: number | null;  // null = gated (Starter)
+  scans_by_period: { date: string; count: number }[];
   top_items: { item_id: string; item_name: string; view_count: number }[];
   total_item_views: number;
-  language_breakdown: { language: string; count: number; percentage: number }[];
+  language_breakdown: { language: string; count: number; percentage: number }[] | null;
+  peak_hours: { hour: number; count: number }[] | null;
+  referrer_breakdown: { referrer: string; count: number; percentage: number }[] | null;
+  days: number;
 }
 
 // Extend Clerk's session claims type

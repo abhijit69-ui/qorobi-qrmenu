@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { Plus, FolderPlus, QrCode, BarChart3 } from 'lucide-react';
+import { Plus, Store, QrCode, BarChart3 } from 'lucide-react';
 
 const actions = [
   {
@@ -10,9 +10,9 @@ const actions = [
     className: 'bg-primary/10 text-primary hover:bg-primary/20',
   },
   {
-    label: 'Add Category',
-    icon: FolderPlus,
-    href: '/menu',
+    label: 'Manage Branch',
+    icon: Store,
+    href: '/branches',
     className: 'bg-blue-500/10 text-blue-600 hover:bg-blue-500/20',
   },
   {

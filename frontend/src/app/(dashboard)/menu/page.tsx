@@ -60,6 +60,7 @@ import {
 } from '@/hooks/use-menu';
 import type { Category, MenuItem } from '@/types/api';
 import type { SaveItemData } from '@/components/menu/item-editor';
+import { toast } from 'sonner';
 
 export default function MenuPage() {
   const currentBranch = useCurrentBranch();
@@ -155,22 +156,22 @@ export default function MenuPage() {
   }, [categories, fullMenu, visitedCountsMap]);
 
   // ── Mutations ─────────────────────────────────────────────────────
-  const createCategory = useCreateCategory(branchId!);
-  const updateCategory = useUpdateCategory(branchId!);
-  const deleteCategory = useDeleteCategory(branchId!);
-  const reorderCategories = useReorderCategories(branchId!);
-  const createItem = useCreateItem(branchId!, activeCategory?.id ?? '');
-  const updateItem = useUpdateItem(branchId!, activeCategory?.id ?? '');
-  const deleteItem = useDeleteItem(branchId!, activeCategory?.id ?? '');
+  const createCategory = useCreateCategory(branchId ?? '');
+  const updateCategory = useUpdateCategory(branchId ?? '');
+  const deleteCategory = useDeleteCategory(branchId ?? '');
+  const reorderCategories = useReorderCategories(branchId ?? '');
+  const createItem = useCreateItem(branchId ?? '', activeCategory?.id ?? '');
+  const updateItem = useUpdateItem(branchId ?? '', activeCategory?.id ?? '');
+  const deleteItem = useDeleteItem(branchId ?? '', activeCategory?.id ?? '');
   const toggleAvailability = useToggleAvailability(
-    branchId!,
+    branchId ?? '',
     activeCategory?.id ?? '',
   );
   const reorderItemsMutation = useReorderItems(
-    branchId!,
+    branchId ?? '',
     activeCategory?.id ?? '',
   );
-  const uploadImage = useUploadMenuImage(branchId!);
+  const uploadImage = useUploadMenuImage(branchId ?? '');
 
   // Memoized so the items list doesn't re-filter on every render.
   // Recomputes only when items or the debounced search term change.
@@ -186,50 +187,60 @@ export default function MenuPage() {
   // ── Handlers ──────────────────────────────────────────────────────
   const handleSaveItem = useCallback(
     async (data: SaveItemData) => {
-      let imageUrl = data.image_url;
-      if (data.image_file) {
-        imageUrl = await uploadImage.mutateAsync(data.image_file);
-      }
-      const createPayload = {
-        ...data,
-        image_url: imageUrl,
-        description: data.description ?? undefined,
-      };
-      delete (createPayload as Record<string, unknown>).image_file;
+      if (!branchId) return;
+      try {
+        let imageUrl = data.image_url;
+        if (data.image_file) {
+          imageUrl = await uploadImage.mutateAsync(data.image_file);
+        }
+        const createPayload = {
+          ...data,
+          image_url: imageUrl,
+          description: data.description ?? undefined,
+        };
+        delete (createPayload as Record<string, unknown>).image_file;
 
-      if (editingItem) {
-        await updateItem.mutateAsync({
-          itemId: editingItem.id,
-          data: { ...data, image_url: imageUrl },
-        });
-      } else {
-        await createItem.mutateAsync(createPayload);
+        if (editingItem) {
+          await updateItem.mutateAsync({
+            itemId: editingItem.id,
+            data: { ...data, image_url: imageUrl },
+          });
+        } else {
+          await createItem.mutateAsync(createPayload);
+        }
+        setEditingItem(undefined);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Failed to save item');
       }
-      setEditingItem(undefined);
     },
     [editingItem, createItem, updateItem, uploadImage],
   );
 
   const handleSaveCategory = async () => {
+    if (!branchId) return;
     // Re-entry guard — prevents duplicate categories from rapid clicks
     // or repeated Enter-key presses while the request is in flight.
     if (createCategory.isPending || updateCategory.isPending) return;
     if (!newCategoryName.trim()) return;
 
-    if (editingCategory) {
-      await updateCategory.mutateAsync({
-        categoryId: editingCategory.id,
-        data: { name: { en: newCategoryName } },
-      });
-    } else {
-      const newCategory = await createCategory.mutateAsync({
-        en: newCategoryName,
-      });
-      setSelectedCategory(newCategory);
+    try {
+      if (editingCategory) {
+        await updateCategory.mutateAsync({
+          categoryId: editingCategory.id,
+          data: { name: { en: newCategoryName } },
+        });
+      } else {
+        const newCategory = await createCategory.mutateAsync({
+          en: newCategoryName,
+        });
+        setSelectedCategory(newCategory);
+      }
+      setAddCategoryOpen(false);
+      setEditingCategory(null);
+      setNewCategoryName('');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to save category');
     }
-    setAddCategoryOpen(false);
-    setEditingCategory(null);
-    setNewCategoryName('');
   };
 
   const handleItemReorder = (event: DragEndEvent) => {

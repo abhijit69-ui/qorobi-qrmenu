@@ -14,13 +14,13 @@ import {
   Check,
 } from 'lucide-react';
 import { useBilling, useCreateCheckout, useChangePlan } from '@/lib/api/billing';
-import { useCurrentBusiness } from '@/hooks/use-businesses';
 import { useCurrentPlan } from '@/hooks/use-feature';
 import { SUBSCRIPTION_PLANS } from '@/lib/constants';
 import { openCheckout } from '@/lib/paddle';
 import { toast } from 'sonner';
 
 type PlanKey = keyof typeof SUBSCRIPTION_PLANS;
+type BillingCycle = 'monthly' | 'annual';
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
   active: { label: 'Active', variant: 'default' },
@@ -48,37 +48,41 @@ const PLAN_DETAILS: Record<PlanKey, { features: string[]; icon: typeof Crown }> 
 
 export default function BillingPage() {
   const { data: billing, isLoading } = useBilling();
-  const business = useCurrentBusiness();
   const currentPlan = useCurrentPlan();
   const checkout = useCreateCheckout();
   const changePlan = useChangePlan();
   const [pendingPlan, setPendingPlan] = useState<PlanKey | null>(null);
+  const [cycle, setCycle] = useState<BillingCycle>('monthly');
 
   const handleUpgrade = useCallback(
     async (key: PlanKey) => {
       setPendingPlan(key);
       try {
-        const result = await checkout.mutateAsync(getPriceId(key));
+        const result = await checkout.mutateAsync(getPriceId(key, cycle));
         if (result?.transaction_id) {
           await openCheckout(result.transaction_id);
         }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Failed to start checkout');
       } finally {
         setPendingPlan(null);
       }
     },
-    [checkout],
+    [checkout, cycle],
   );
 
   const handleChangePlan = useCallback(
     async (key: PlanKey) => {
       setPendingPlan(key);
       try {
-        await changePlan.mutateAsync(getPriceId(key));
+        await changePlan.mutateAsync(getPriceId(key, cycle));
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Failed to change plan');
       } finally {
         setPendingPlan(null);
       }
     },
-    [changePlan],
+    [changePlan, cycle],
   );
 
   if (isLoading) {
@@ -120,7 +124,9 @@ export default function BillingPage() {
                 </div>
                 {currentPlan && (
                   <p className='text-sm text-muted-foreground'>
-                    ${SUBSCRIPTION_PLANS[currentPlan].price}.00
+                    ${billing?.billing_cycle === 'annual'
+                      ? SUBSCRIPTION_PLANS[currentPlan].annualPrice
+                      : SUBSCRIPTION_PLANS[currentPlan].price}
                     <span className='text-xs'>
                       /{billing?.billing_cycle === 'annual' ? 'year' : 'month'}
                     </span>
@@ -157,15 +163,48 @@ export default function BillingPage() {
 
         {/* Plan Cards */}
         <div>
-          <h3 className='text-sm font-semibold mb-3'>
-            {canCheckout ? 'Choose a Plan' : 'Available Plans'}
-          </h3>
+          <div className='flex items-center justify-between mb-3 flex-wrap gap-2'>
+            <h3 className='text-sm font-semibold'>
+              {canCheckout ? 'Choose a Plan' : 'Available Plans'}
+            </h3>
+
+            {/* Billing cycle toggle */}
+            <div className='flex items-center gap-1 rounded-lg border p-1 bg-muted/40'>
+              <button
+                onClick={() => setCycle('monthly')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  cycle === 'monthly'
+                    ? 'bg-background shadow-sm text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setCycle('annual')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  cycle === 'annual'
+                    ? 'bg-background shadow-sm text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Annual
+                <span className='text-[10px] font-semibold text-emerald-600 dark:text-emerald-400'>
+                  2 months free
+                </span>
+              </button>
+            </div>
+          </div>
+
           <div className='grid gap-4 md:grid-cols-3'>
             {(Object.entries(SUBSCRIPTION_PLANS) as [PlanKey, typeof SUBSCRIPTION_PLANS[PlanKey]][]).map(
               ([key, plan]) => {
                 const details = PLAN_DETAILS[key];
                 const isCurrent = currentPlan === key;
                 const isUpgrade = !currentPlan || planRank(key) > planRank(currentPlan);
+                const displayPrice = cycle === 'annual'
+                  ? (plan.annualPrice / 12).toFixed(2)
+                  : plan.price.toFixed(2);
 
                 return (
                   <Card
@@ -181,10 +220,21 @@ export default function BillingPage() {
                           </Badge>
                         )}
                       </div>
-                      <p className='text-2xl font-bold'>
-                        ${plan.price}
-                        <span className='text-sm font-normal text-muted-foreground'>/mo</span>
-                      </p>
+                      <div className='space-y-0.5'>
+                        <p className='text-2xl font-bold'>
+                          ${displayPrice}
+                          <span className='text-sm font-normal text-muted-foreground'>/mo</span>
+                        </p>
+                        {cycle === 'annual' && (
+                          <p className='text-xs text-muted-foreground'>
+                            <span className='line-through'>${plan.price}/mo</span>
+                            {' · '}
+                            <span className='text-emerald-600 dark:text-emerald-400 font-medium'>
+                              ${plan.annualPrice}/yr
+                            </span>
+                          </p>
+                        )}
+                      </div>
                     </CardHeader>
                     <CardContent className='flex flex-col flex-1'>
                       <ul className='space-y-2 flex-1'>
@@ -241,16 +291,20 @@ function planRank(plan: PlanKey): number {
   return ranks[plan] ?? 0;
 }
 
-/**
- * Map plan key to env-configured Paddle price ID (monthly).
- * In production these come from env vars; for now use placeholders
- * that the Paddle.js overlay will resolve.
- */
-function getPriceId(plan: PlanKey): string {
-  const map: Record<PlanKey, string> = {
-    starter: process.env.NEXT_PUBLIC_PADDLE_PRICE_STARTER_MONTHLY ?? 'pri_starter_monthly',
-    growth: process.env.NEXT_PUBLIC_PADDLE_PRICE_GROWTH_MONTHLY ?? 'pri_growth_monthly',
-    pro: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_MONTHLY ?? 'pri_pro_monthly',
+function getPriceId(plan: PlanKey, cycle: BillingCycle): string {
+  const map: Record<PlanKey, Record<BillingCycle, string>> = {
+    starter: {
+      monthly: process.env.NEXT_PUBLIC_PADDLE_PRICE_STARTER_MONTHLY ?? 'pri_starter_monthly',
+      annual: process.env.NEXT_PUBLIC_PADDLE_PRICE_STARTER_ANNUAL ?? 'pri_starter_annual',
+    },
+    growth: {
+      monthly: process.env.NEXT_PUBLIC_PADDLE_PRICE_GROWTH_MONTHLY ?? 'pri_growth_monthly',
+      annual: process.env.NEXT_PUBLIC_PADDLE_PRICE_GROWTH_ANNUAL ?? 'pri_growth_annual',
+    },
+    pro: {
+      monthly: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_MONTHLY ?? 'pri_pro_monthly',
+      annual: process.env.NEXT_PUBLIC_PADDLE_PRICE_PRO_ANNUAL ?? 'pri_pro_annual',
+    },
   };
-  return map[plan];
+  return map[plan][cycle];
 }

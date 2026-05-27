@@ -34,9 +34,9 @@ export const TIMEZONES = [
 ] as const;
 
 export const SUBSCRIPTION_PLANS = {
-  starter: { name: 'Starter', price: 9, branches: 1, items: 75, languages: 3 },
-  growth: { name: 'Growth', price: 19, branches: 3, items: null, languages: 6 },
-  pro: { name: 'Pro', price: 39, branches: 10, items: null, languages: 6 },
+  starter: { name: 'Starter', price: 9, annualPrice: 90, branches: 1, items: 75, languages: 3 },
+  growth: { name: 'Growth', price: 19, annualPrice: 190, branches: 3, items: null, languages: 6 },
+  pro: { name: 'Pro', price: 39, annualPrice: 390, branches: 10, items: null, languages: 6 },
 } as const;
 
 export const ORDER_STATUS_LABELS = {

@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UserButton } from '@clerk/nextjs';
+import { useClerk, useUser } from '@clerk/nextjs';
 import {
   LayoutDashboard,
   UtensilsCrossed,
@@ -14,10 +15,13 @@ import {
   QrCode,
   Crown,
   ChevronsUpDown,
+  ChevronUp,
   Store,
   X,
   Plus,
   CreditCard,
+  LogOut,
+  UserCircle,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -66,6 +70,8 @@ export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
 
   const pathname = usePathname();
+  const { user } = useUser();
+  const { signOut, openUserProfile } = useClerk();
 
   const currentBusiness = useCurrentBusiness();
   const currentBranch = useCurrentBranch();
@@ -95,8 +101,14 @@ export function AppSidebar() {
       {/* ── Logo ── */}
       <SidebarHeader className='px-4 py-4'>
         <div className='flex items-center gap-3'>
-          <div className='w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0'>
-            <span className='text-primary-foreground font-bold text-sm'>Q</span>
+          <div className='w-8 h-8 rounded-lg flex items-center justify-center shrink-0'>
+            <Image
+              src='/qorobi-logo.svg'
+              alt='Qorobi'
+              width={32}
+              height={32}
+              className='w-8 h-8'
+            />
           </div>
           <div className='flex-1 min-w-0'>
             <p className='font-semibold text-sm'>Qorobi</p>
@@ -288,12 +300,51 @@ export function AppSidebar() {
         )}
 
         {/* User */}
-        <div className='flex items-center gap-3 px-1'>
-          <UserButton />
-          <div className='flex-1 min-w-0'>
-            <p className='text-sm font-medium truncate'>My Account</p>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className='w-full flex items-center gap-3 rounded-lg border bg-sidebar-accent px-3 py-2.5 hover:bg-sidebar-accent/80 transition-colors text-left'>
+              {user?.imageUrl ? (
+                <Image
+                  src={user.imageUrl}
+                  alt={user.fullName ?? 'Avatar'}
+                  width={28}
+                  height={28}
+                  className='w-7 h-7 rounded-md object-cover shrink-0'
+                />
+              ) : (
+                <div className='w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center shrink-0 text-xs font-semibold text-primary'>
+                  {user?.firstName?.[0] ?? '?'}
+                </div>
+              )}
+              <div className='flex-1 min-w-0'>
+                <p className='text-sm font-medium truncate leading-tight'>
+                  {user?.fullName ?? user?.firstName ?? 'My Account'}
+                </p>
+                <p className='text-xs text-muted-foreground truncate leading-tight'>
+                  {user?.primaryEmailAddress?.emailAddress ?? ''}
+                </p>
+              </div>
+              <ChevronUp className='w-3.5 h-3.5 text-muted-foreground shrink-0' />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side='top' align='start' className='w-56 mb-1'>
+            <DropdownMenuItem
+              className='cursor-pointer gap-2'
+              onClick={() => openUserProfile()}
+            >
+              <UserCircle className='w-4 h-4' />
+              Manage Account
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className='cursor-pointer gap-2 text-destructive focus:text-destructive'
+              onClick={() => signOut({ redirectUrl: '/' })}
+            >
+              <LogOut className='w-4 h-4' />
+              Sign Out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarFooter>
     </Sidebar>
   );

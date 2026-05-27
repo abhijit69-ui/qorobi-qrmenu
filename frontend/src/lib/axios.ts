@@ -44,10 +44,18 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+let isRedirecting = false;
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof window !== 'undefined') {
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      !isRedirecting &&
+      !window.location.pathname.startsWith('/sign-in')
+    ) {
+      isRedirecting = true;
       window.location.href = '/sign-in';
     }
     return Promise.reject(error);

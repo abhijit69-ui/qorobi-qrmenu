@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     # Clerk
     CLERK_FRONTEND_API_URL: str
+    CLERK_SECRET_KEY: str  # used server-side to delete users via Clerk REST API
 
     # ─── Paddle Billing ──────────────────────────────────────────────────────
     # Sandbox creds live alongside production creds — we toggle environments

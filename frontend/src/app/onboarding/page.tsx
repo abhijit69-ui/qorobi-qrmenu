@@ -19,10 +19,13 @@ import {
 } from '@/components/ui/select';
 import {
   useCreateBusiness,
-  useCreateBranch,
+  useCreateOnboardingBranch,
   useFinishOnboarding,
 } from '@/hooks/use-onboarding';
+import { updateBranch } from '@/lib/api/branches';
+import { useBranchStore } from '@/stores/branch-store';
 import { CURRENCIES, TIMEZONES } from '@/lib/constants';
+import { toast } from 'sonner';
 
 // ─── Schemas ─────────────────────────────────────────────────────
 
@@ -64,13 +67,14 @@ const STEPS = [
 
 export default function OnboardingPage() {
   const { user } = useUser();
+  const currentBranchId = useBranchStore((s) => s.currentBranchId);
 
   const [step, setStep] = useState(1);
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState('');
 
   const createBusinessMutation = useCreateBusiness();
-  const createBranchMutation = useCreateBranch();
+  const createBranchMutation = useCreateOnboardingBranch();
   const finishMutation = useFinishOnboarding();
 
   const businessForm = useForm<BusinessForm>({
@@ -92,19 +96,27 @@ export default function OnboardingPage() {
   // ─── Handlers ──────────────────────────────────────────────────
 
   async function handleBusinessSubmit(data: BusinessForm) {
-    const business = await createBusinessMutation.mutateAsync(data.name);
-    setBusinessId(business.id);
-    setBusinessName(business.name);
-    setStep(2);
+    try {
+      const business = await createBusinessMutation.mutateAsync(data.name);
+      setBusinessId(business.id);
+      setBusinessName(business.name);
+      setStep(2);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to create business');
+    }
   }
 
   async function handleBranchSubmit(data: BranchForm) {
     if (!businessId) return;
-    await createBranchMutation.mutateAsync({
-      ...data,
-      business_id: businessId,
-    });
-    setStep(3);
+    try {
+      await createBranchMutation.mutateAsync({
+        ...data,
+        business_id: businessId,
+      });
+      setStep(3);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to create branch');
+    }
   }
 
   // ─── Render ────────────────────────────────────────────────────
@@ -364,7 +376,14 @@ export default function OnboardingPage() {
                 <Button
                   className='w-full'
                   disabled={finishMutation.isPending}
-                  onClick={() => finishMutation.mutate()}
+                  onClick={async () => {
+                    if (currentBranchId) {
+                      await updateBranch(currentBranchId, businessId!, {
+                        theme_color: branchForm.getValues('theme_color'),
+                      });
+                    }
+                    finishMutation.mutate();
+                  }}
                 >
                   {finishMutation.isPending ? (
                     <>

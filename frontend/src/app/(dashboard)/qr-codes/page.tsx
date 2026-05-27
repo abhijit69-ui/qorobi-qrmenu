@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { QrPreview } from '@/components/qr/qr-preview';
 import { PrintCard } from '@/components/qr/print-card';
@@ -8,6 +8,7 @@ import { QrPerformance } from '@/components/qr/qr-performance';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -44,6 +45,11 @@ export default function QrCodesPage() {
   const [qrColor, setQrColor] = useState(
     currentBranch?.theme_color ?? '#7C3AED',
   );
+  const [showLogo, setShowLogo] = useState(true);
+
+  useEffect(() => {
+    if (currentBranch?.theme_color) setQrColor(currentBranch.theme_color);
+  }, [currentBranch?.theme_color]);
 
   const menuUrl = currentBranch
     ? `${FRONTEND_URL}/m/${currentBranch.slug}`
@@ -169,7 +175,7 @@ export default function QrCodesPage() {
                   <QrPreview
                     url={menuUrl}
                     color={qrColor}
-                    logoUrl={currentBranch.logo_url}
+                    logoUrl={showLogo ? currentBranch.logo_url : null}
                   />
                 </div>
                 <div className='flex gap-2'>
@@ -289,6 +295,17 @@ export default function QrCodesPage() {
               Tip: Darker colors scan better. Avoid light colors on white
               backgrounds.
             </p>
+            {currentBranch.logo_url && (
+              <div className='flex items-center justify-between pt-2 border-t'>
+                <div>
+                  <Label className='text-xs'>Center Logo</Label>
+                  <p className='text-[11px] text-muted-foreground'>
+                    Show your branch logo in the QR code
+                  </p>
+                </div>
+                <Switch checked={showLogo} onCheckedChange={setShowLogo} />
+              </div>
+            )}
           </div>
 
           {/* Where to Use */}
@@ -337,7 +354,7 @@ export default function QrCodesPage() {
           <QrPerformance
             totalScans={analytics?.total_scans ?? 0}
             uniqueVisitors={analytics?.unique_visitors ?? 0}
-            scansLast7Days={analytics?.scans_last_7_days ?? []}
+            scansLast7Days={analytics?.scans_by_period ?? []}
             themeColor={qrColor}
           />
 

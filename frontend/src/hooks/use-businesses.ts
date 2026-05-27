@@ -1,12 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { getBusinesses } from '@/lib/api/businesses';
+import { getBusinesses, updateBusiness } from '@/lib/api/businesses';
 import {
   getBranches,
+  createBranch,
   updateBranch,
   updateBranchSlug,
   uploadBranchLogo,
+  type CreateBranchPayload,
   type UpdateBranchPayload,
 } from '@/lib/api/branches';
 import { getApiErrorMessage } from '@/lib/api-error';
@@ -152,6 +154,23 @@ export function useCurrentBranch(): Branch | null {
 // fresh values flow through automatically — there's no longer any need
 // to manually sync the Zustand store after a mutation.
 
+export function useUpdateBusiness() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ businessId, name }: { businessId: string; name: string }) =>
+      updateBusiness(businessId, { name }),
+    onSuccess: (updated: Business) => {
+      qc.setQueryData<Business[]>(businessesKey, (old) =>
+        old ? old.map((b) => (b.id === updated.id ? updated : b)) : [updated],
+      );
+      toast.success('Business name updated');
+    },
+    onError: (err) =>
+      toast.error(getApiErrorMessage(err, 'Failed to update business')),
+  });
+}
+
 export function useUpdateBranch(businessId: string) {
   const qc = useQueryClient();
 
@@ -204,5 +223,26 @@ export function useUploadBranchLogo(businessId: string) {
     },
     onError: (err) =>
       toast.error(getApiErrorMessage(err, 'Logo upload failed')),
+  });
+}
+
+export function useCreateBranch(businessId: string) {
+  const qc = useQueryClient();
+  const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
+
+  return useMutation({
+    mutationFn: (payload: Omit<CreateBranchPayload, 'business_id'>) =>
+      createBranch({ ...payload, business_id: businessId }),
+    onSuccess: (created: Branch) => {
+      qc.setQueryData<Branch[]>(branchKeys.all(businessId), (old) =>
+        old ? [...old, created] : [created],
+      );
+      setCurrentBranchId(created.id);
+      toast.success(`"${created.name}" is now active`, {
+        description: 'Switch branches anytime from the top of the sidebar.',
+      });
+    },
+    onError: (err) =>
+      toast.error(getApiErrorMessage(err, 'Failed to create branch')),
   });
 }

@@ -10,37 +10,34 @@ interface TopItem {
 
 interface TopItemsCardProps {
   items: TopItem[];
+  showViewAll?: boolean;
 }
 
-export function TopItemsCard({ items }: TopItemsCardProps) {
+export function TopItemsCard({ items, showViewAll = true }: TopItemsCardProps) {
   const max = items[0]?.view_count ?? 1;
 
   return (
-    <Card className='h-full flex flex-col'>
-      <CardHeader className='pb-2 flex flex-row items-center justify-between'>
+    <Card className='flex flex-col'>
+      <CardHeader className='pb-2 flex flex-row items-center justify-between shrink-0'>
         <div>
-          <CardTitle className='text-sm font-semibold'>
-            Top Menu Items
-          </CardTitle>
-          <p className='text-xs text-muted-foreground'>Most viewed this week</p>
+          <CardTitle className='text-sm font-semibold'>Top Menu Items</CardTitle>
+          <p className='text-xs text-muted-foreground'>Most viewed</p>
         </div>
       </CardHeader>
-      <CardContent className='px-4 pb-4 flex flex-col flex-1'>
-        <div className='flex flex-col space-y-6 flex-1'>
+      <CardContent className='px-4 pb-0 flex flex-col min-h-0'>
+        <div className='overflow-y-auto max-h-[280px] space-y-4 pr-1'>
           {items.length === 0 ? (
-            <p className='text-sm text-muted-foreground text-center py-4'>
+            <p className='text-sm text-muted-foreground text-center py-6'>
               No data yet. Share your QR code to start tracking.
             </p>
           ) : (
-            items.slice(0, 5).map((item, index) => (
+            items.map((item, index) => (
               <div key={item.item_id} className='flex items-center gap-3'>
                 <span className='text-xs text-muted-foreground w-4 shrink-0'>
                   {index + 1}
                 </span>
                 <div className='flex-1 min-w-0'>
-                  <p className='text-sm font-medium truncate'>
-                    {item.item_name}
-                  </p>
+                  <p className='text-sm font-medium truncate'>{item.item_name}</p>
                   <div className='mt-1 h-1.5 w-full bg-muted rounded-full overflow-hidden'>
                     <div
                       className='h-full bg-primary rounded-full transition-all'
@@ -56,15 +53,17 @@ export function TopItemsCard({ items }: TopItemsCardProps) {
             ))
           )}
         </div>
-        <div className='pt-4 mt-4 border-t border-border'>
-          <Link
-            href='/analytics'
-            className='flex items-center justify-center gap-1.5 w-full text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg py-2 hover:bg-muted transition-colors'
-          >
-            View All Menu Items
-            <ArrowRight className='w-3.5 h-3.5' />
-          </Link>
-        </div>
+        {showViewAll && (
+          <div className='pt-3 pb-4 mt-3 border-t border-border shrink-0'>
+            <Link
+              href='/analytics'
+              className='flex items-center justify-center gap-1.5 w-full text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg py-2 hover:bg-muted transition-colors'
+            >
+              View All Menu Items
+              <ArrowRight className='w-3.5 h-3.5' />
+            </Link>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

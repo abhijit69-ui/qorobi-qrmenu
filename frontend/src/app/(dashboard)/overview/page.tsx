@@ -17,8 +17,8 @@ import {
   useBranches,
 } from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
+import { useFeature } from '@/hooks/use-feature';
 
-// Fallback empty chart data for new accounts
 const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
   const d = new Date();
   d.setDate(d.getDate() - (6 - i));
@@ -28,8 +28,8 @@ const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
 export default function OverviewPage() {
   const currentBusiness = useCurrentBusiness();
   const currentBranch = useCurrentBranch();
+  const hasAdvanced = useFeature('has_advanced_analytics');
 
-  // Ensure store is hydrated from API if empty
   useBusinesses();
   useBranches(currentBusiness?.id ?? null);
 
@@ -37,8 +37,8 @@ export default function OverviewPage() {
     currentBranch?.id ?? null,
   );
 
-  const scansData = analytics?.scans_last_7_days?.length
-    ? analytics.scans_last_7_days
+  const scansData = analytics?.scans_by_period?.length
+    ? analytics.scans_by_period
     : EMPTY_SCANS;
 
   const topItem = analytics?.top_items?.[0]?.item_name ?? '—';
@@ -94,24 +94,26 @@ export default function OverviewPage() {
 
         {/* Charts row */}
         <div className='grid grid-cols-1 lg:grid-cols-5 gap-4'>
-          <div className='lg:col-span-3'>
+          <div className={hasAdvanced ? 'lg:col-span-3' : 'lg:col-span-5'}>
             {isLoading ? (
               <Skeleton className='h-[320px] rounded-xl' />
             ) : (
               <ScansChart data={scansData} />
             )}
           </div>
-          <div className='lg:col-span-2'>
-            {isLoading ? (
-              <Skeleton className='h-[320px] rounded-xl' />
-            ) : (
-              <VisitorsChart
-                total={analytics?.total_scans ?? 0}
-                unique={analytics?.unique_visitors ?? 0}
-                returning={analytics?.returning_visitors ?? 0}
-              />
-            )}
-          </div>
+          {hasAdvanced && (
+            <div className='lg:col-span-2'>
+              {isLoading ? (
+                <Skeleton className='h-[320px] rounded-xl' />
+              ) : (
+                <VisitorsChart
+                  total={analytics?.total_scans ?? 0}
+                  unique={analytics?.unique_visitors ?? 0}
+                  returning={analytics?.returning_visitors ?? 0}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         {/* Bottom row */}

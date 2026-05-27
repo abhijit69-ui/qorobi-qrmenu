@@ -22,7 +22,7 @@ export function useCreateBusiness() {
   });
 }
 
-export function useCreateBranch() {
+export function useCreateOnboardingBranch() {
   const setCurrentBranchId = useBranchStore((s) => s.setCurrentBranchId);
 
   return useMutation({
