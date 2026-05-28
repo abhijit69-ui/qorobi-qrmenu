@@ -1,10 +1,34 @@
 export const SUPPORTED_LANGUAGES = [
-  { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'th', label: 'Thai', flag: '🇹🇭' },
-  { code: 'id', label: 'Indonesian', flag: '🇮🇩' },
-  { code: 'ms', label: 'Malay', flag: '🇲🇾' },
-  { code: 'ar', label: 'Arabic', flag: '🇸🇦', rtl: true },
-  { code: 'vi', label: 'Vietnamese', flag: '🇻🇳' },
+  {
+    code: 'en', label: 'English', flag: '🇬🇧',
+    nativeLabel: 'English', nativeName: 'Name', nativeDescription: 'Description',
+    namePlaceholder: 'e.g. Grilled Salmon', descPlaceholder: 'Describe this item…',
+  },
+  {
+    code: 'th', label: 'Thai', flag: '🇹🇭',
+    nativeLabel: 'ภาษาไทย', nativeName: 'ชื่อ', nativeDescription: 'คำอธิบาย',
+    namePlaceholder: 'เช่น ปลาแซลมอนย่าง', descPlaceholder: 'อธิบายเมนูนี้…',
+  },
+  {
+    code: 'id', label: 'Indonesian', flag: '🇮🇩',
+    nativeLabel: 'Bahasa Indonesia', nativeName: 'Nama', nativeDescription: 'Deskripsi',
+    namePlaceholder: 'mis. Salmon Panggang', descPlaceholder: 'Jelaskan menu ini…',
+  },
+  {
+    code: 'ms', label: 'Malay', flag: '🇲🇾',
+    nativeLabel: 'Bahasa Melayu', nativeName: 'Nama', nativeDescription: 'Penerangan',
+    namePlaceholder: 'cth. Salmon Bakar', descPlaceholder: 'Huraikan item ini…',
+  },
+  {
+    code: 'ar', label: 'Arabic', flag: '🇸🇦', rtl: true,
+    nativeLabel: 'العربية', nativeName: 'الاسم', nativeDescription: 'الوصف',
+    namePlaceholder: 'مثال: سلمون مشوي', descPlaceholder: 'صف هذا الطبق…',
+  },
+  {
+    code: 'vi', label: 'Vietnamese', flag: '🇻🇳',
+    nativeLabel: 'Tiếng Việt', nativeName: 'Tên', nativeDescription: 'Mô tả',
+    namePlaceholder: 'vd. Cá hồi nướng', descPlaceholder: 'Mô tả món này…',
+  },
 ] as const;
 
 // ─── Currencies & Timezones ──────────────────────────────────────

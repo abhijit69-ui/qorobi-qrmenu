@@ -537,20 +537,20 @@ export function ItemEditor({
             {SUPPORTED_LANGUAGES.filter((l) => l.code !== 'en').map((lang) => (
               <div key={lang.code} className='space-y-2'>
                 <p className='text-xs font-medium'>
-                  {lang.flag} {lang.label}
+                  {lang.flag} {lang.nativeLabel}
                 </p>
                 <div className='space-y-1.5'>
-                  <Label className='text-xs text-muted-foreground'>Name</Label>
+                  <Label className='text-xs text-muted-foreground'>{lang.nativeName}</Label>
                   <Input
-                    placeholder={`Item name in ${lang.label}`}
+                    placeholder={lang.namePlaceholder}
                     dir={('rtl' in lang && lang.rtl) ? 'rtl' : undefined}
                     {...form.register(`name_${lang.code}` as keyof ItemForm)}
                   />
                 </div>
                 <div className='space-y-1.5'>
-                  <Label className='text-xs text-muted-foreground'>Description</Label>
+                  <Label className='text-xs text-muted-foreground'>{lang.nativeDescription}</Label>
                   <Textarea
-                    placeholder={`Description in ${lang.label}`}
+                    placeholder={lang.descPlaceholder}
                     className='resize-none text-sm'
                     rows={2}
                     dir={('rtl' in lang && lang.rtl) ? 'rtl' : undefined}
