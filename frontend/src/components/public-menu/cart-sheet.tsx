@@ -228,6 +228,7 @@ export function CartSheet({
                       value={tableNumber}
                       onChange={(e) => setTableNumber(e.target.value)}
                       placeholder='e.g. Table 5, Near window, Outside'
+                      maxLength={50}
                       className='w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-offset-0'
                       style={{ '--tw-ring-color': themeColor } as React.CSSProperties}
                     />
@@ -243,6 +244,7 @@ export function CartSheet({
                       onChange={(e) => setSpecialInstructions(e.target.value)}
                       placeholder='Any allergies or special requests?'
                       rows={3}
+                      maxLength={300}
                       className='w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 resize-none'
                       style={{ '--tw-ring-color': themeColor } as React.CSSProperties}
                     />

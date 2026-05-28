@@ -36,14 +36,14 @@ export const SUPPORTED_LANGUAGES = [
 // onboarding flow (creating a branch) and the branches Settings tab (editing).
 
 export const CURRENCIES = [
-  { value: 'USD', label: 'USD — US Dollar' },
-  { value: 'SGD', label: 'SGD — Singapore Dollar' },
-  { value: 'MYR', label: 'MYR — Malaysian Ringgit' },
-  { value: 'THB', label: 'THB — Thai Baht' },
-  { value: 'IDR', label: 'IDR — Indonesian Rupiah' },
-  { value: 'PHP', label: 'PHP — Philippine Peso' },
-  { value: 'VND', label: 'VND — Vietnamese Dong' },
-  { value: 'AED', label: 'AED — UAE Dirham' },
+  { value: 'USD', label: 'USD - US Dollar' },
+  { value: 'SGD', label: 'SGD - Singapore Dollar' },
+  { value: 'MYR', label: 'MYR - Malaysian Ringgit' },
+  { value: 'THB', label: 'THB - Thai Baht' },
+  { value: 'IDR', label: 'IDR - Indonesian Rupiah' },
+  { value: 'PHP', label: 'PHP - Philippine Peso' },
+  { value: 'VND', label: 'VND - Vietnamese Dong' },
+  { value: 'AED', label: 'AED - UAE Dirham' },
 ] as const;
 
 export const TIMEZONES = [

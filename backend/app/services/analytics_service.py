@@ -28,6 +28,17 @@ logger = logging.getLogger(__name__)
 SCANS_KEY = "analytics:scans"
 ITEM_VIEWS_KEY = "analytics:item_views"
 
+# ─── Dedup window ─────────────────────────────────────────────────
+# One scan per (branch, visitor) is counted within this window.
+# Picked at 30 minutes to absorb:
+#   • page reloads & soft navigations (language switch, query-param changes)
+#   • the same diner reopening the tab after a brief detour
+#   • client-side dedup gaps (sessionStorage cleared, multiple tabs, etc.)
+# Short enough that a customer scanning the same QR for a new visit later
+# in the day still registers as a fresh scan.
+SCAN_DEDUP_TTL_SECONDS = 1800
+SCAN_DEDUP_KEY_PREFIX = "scan-dedup:"
+
 
 # ─── Write events ─────────────────────────────────────────────────
 
@@ -43,7 +54,31 @@ async def log_scan(
     """
     Buffer a scan event. Writes to Redis (fast), falls back to direct
     DB write if Redis is unavailable.
+
+    Server-side dedup: collapses repeated scans from the same visitor on
+    the same branch within `SCAN_DEDUP_TTL_SECONDS` into a single recorded
+    scan. The client also dedups via sessionStorage, but that storage is
+    fragile (cleared on tab close, separate per-tab, lost in incognito),
+    so the authoritative dedup lives here. Falls back to ip_hash when the
+    client didn't send a visitor_id (e.g., localStorage disabled).
     """
+    # ── Dedup gate ────────────────────────────────────────────────
+    # SET NX with TTL: only the first call within the window acquires the
+    # key; subsequent calls return False and we skip the write. On any
+    # Redis error we fail open (record the scan) — over-counting briefly
+    # during a Redis outage is better than under-counting silently.
+    dedup_id = visitor_id or ip_hash
+    dedup_key = f"{SCAN_DEDUP_KEY_PREFIX}{branch_id}:{dedup_id}"
+    try:
+        redis = get_redis()
+        acquired = await redis.set(
+            dedup_key, "1", nx=True, ex=SCAN_DEDUP_TTL_SECONDS
+        )
+        metrics.incr_redis()
+        if not acquired:
+            return  # already counted within the dedup window
+    except Exception as e:
+        logger.debug("Scan dedup check failed, proceeding without dedup: %s", e)
     event = {
         "branch_id": str(branch_id),
         "ip_hash": ip_hash,

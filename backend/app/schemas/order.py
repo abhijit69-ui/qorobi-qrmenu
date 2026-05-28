@@ -20,6 +20,13 @@ class OrderItemRequest(BaseModel):
             raise ValueError("quantity must be at least 1")
         return v
 
+    @field_validator("special_instructions")
+    @classmethod
+    def item_instructions_length(cls, v: str | None) -> str | None:
+        if v and len(v) > 200:
+            raise ValueError("per-item instructions must be 200 characters or fewer")
+        return v
+
 
 class PlaceOrderRequest(BaseModel):
     branch_id: uuid.UUID
@@ -33,6 +40,20 @@ class PlaceOrderRequest(BaseModel):
     def non_empty_items(cls, v: list) -> list:
         if not v:
             raise ValueError("order must contain at least one item")
+        return v
+
+    @field_validator("table_number")
+    @classmethod
+    def table_number_length(cls, v: str | None) -> str | None:
+        if v and len(v) > 50:
+            raise ValueError("table number must be 50 characters or fewer")
+        return v
+
+    @field_validator("special_instructions")
+    @classmethod
+    def order_instructions_length(cls, v: str | None) -> str | None:
+        if v and len(v) > 300:
+            raise ValueError("special instructions must be 300 characters or fewer")
         return v
 
 
