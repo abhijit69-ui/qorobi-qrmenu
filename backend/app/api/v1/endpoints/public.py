@@ -8,7 +8,7 @@ from app.core.dependencies import get_db
 from app.services.menu_service import get_full_menu
 from app.services.analytics_service import log_scan, log_item_view
 from app.schemas.menu import CategoryWithItemsResponse, PublicCategoryResponse
-from app.schemas.analytics import ItemViewPayload
+from app.schemas.analytics import ItemViewPayload, ScanPayload
 from app.schemas.branch import BranchResponse
 from app.schemas.order import PlaceOrderRequest, OrderResponse, OrderStatusResponse
 from app.services.branch_service import get_branch_by_slug
@@ -28,16 +28,18 @@ def _hash_ip(ip: str) -> str:
 @router.get("/menu/{slug}", response_model=list[PublicCategoryResponse])
 async def get_public_menu(
     slug: str,
-    request: Request,
-    background_tasks: BackgroundTasks,
     lang: str = "en",
-    preview: bool = False,
     db: AsyncSession = Depends(get_db),
 ):
     """
     Customer-facing menu endpoint. No auth required.
     Accepts ?lang=th for translated menus.
-    All analytics logged in background — never blocks response.
+
+    Note: scan analytics are NOT logged here. They are tracked by a
+    client-side beacon (POST /public/analytics/scan) after hydration so
+    we get the customer's real IP / User-Agent / Referer instead of
+    the SSR runtime's (Vercel edge), and so Next.js's fetch cache on
+    this endpoint doesn't suppress scan events.
     """
     # Fallback to English for unsupported languages
     if lang not in SUPPORTED_LANGUAGES:
@@ -46,22 +48,6 @@ async def get_public_menu(
     branch = await get_branch_by_slug(db, slug)
     if not branch or not branch.is_active:
         raise HTTPException(status_code=404, detail="Menu not found")
-
-    # Only log analytics for real customer visits
-    if not preview:
-        fallback = request.client.host if request.client else "0.0.0.0"
-        client_ip = request.headers.get("x-forwarded-for") or fallback
-        ip_hash = _hash_ip(client_ip.split(",")[0].strip())
-        background_tasks.add_task(
-            log_scan,
-            branch.id,
-            ip_hash,
-            request.headers.get("user-agent", ""),
-            request.headers.get("x-visitor-id"),
-            request.headers.get("x-session-id"),
-            lang,
-            request.headers.get("referer", ""),
-        )
 
     categories = await get_full_menu(db, branch.id)
 
@@ -118,6 +104,54 @@ async def track_item_view(
         payload.visitor_id,
         payload.session_id,
         payload.language,
+    )
+
+
+@router.post("/analytics/scan", status_code=204)
+async def track_scan(
+    payload: ScanPayload,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
+    """Customer-side scan beacon.
+
+    The frontend fires this once per browsing session per branch (deduped
+    in sessionStorage), after hydration. Because the request originates
+    from the customer's browser — not the Vercel SSR runtime — IP and
+    User-Agent reflect the real customer. Combined with the visitor_id
+    and session_id the client persists, this is what lets unique-visitor
+    and returning-visitor analytics actually work.
+
+    Returns 204 even on validation error of optional fields — analytics
+    must never break the customer's UI.
+    """
+    # Validate the branch exists + is active so we don't pollute analytics
+    # with rows for nonexistent branches.
+    result = await db.execute(
+        select(Branch.id, Branch.is_active).where(Branch.id == payload.branch_id)
+    )
+    row = result.first()
+    if row is None or not row.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
+
+    # Real customer IP — the request is now made directly from the browser
+    # to the API host, so x-forwarded-for / request.client.host are accurate.
+    fallback = request.client.host if request.client else "0.0.0.0"
+    client_ip = request.headers.get("x-forwarded-for") or fallback
+    ip_hash = _hash_ip(client_ip.split(",")[0].strip())
+
+    background_tasks.add_task(
+        log_scan,
+        payload.branch_id,
+        ip_hash,
+        request.headers.get("user-agent", ""),
+        payload.visitor_id,
+        payload.session_id,
+        payload.language,
+        # Trust the client's `referrer` (document.referrer) over the Referer
+        # header — the cross-origin policy on Vercel may strip the latter.
+        payload.referrer or request.headers.get("referer") or None,
     )
 
 @router.get("/branch/{slug}", response_model=BranchResponse)

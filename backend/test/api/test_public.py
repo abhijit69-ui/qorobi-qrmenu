@@ -35,16 +35,20 @@ class TestPublicMenu:
         data = resp.json()
         assert data[0]["name"] == "Starters"
 
-    async def test_preview_mode_skips_analytics(self, client, branch, category, menu_item, mock_redis):
-        resp = await client.get(f"/api/v1/public/menu/{branch.slug}?preview=true")
+    async def test_preview_param_is_accepted(self, client, branch, category, menu_item):
+        """The frontend still sends ?preview=1 for backward compat; the backend
+        ignores unknown query params and just returns the menu."""
+        resp = await client.get(f"/api/v1/public/menu/{branch.slug}?preview=1")
         assert resp.status_code == 200
-        # Redis rpush should NOT be called for analytics
-        mock_redis.rpush.assert_not_called()
 
-    async def test_normal_visit_logs_analytics(self, client, branch, category, menu_item, mock_redis):
+    async def test_menu_endpoint_does_not_log_analytics(self, client, branch, category, menu_item, mock_redis):
+        """Scan analytics moved to client-side beacon (POST /analytics/scan).
+        The menu endpoint must not push to Redis on its own anymore — otherwise
+        we'd double-count, and the row would have Vercel's IP/UA instead of
+        the customer's."""
         resp = await client.get(f"/api/v1/public/menu/{branch.slug}")
         assert resp.status_code == 200
-        mock_redis.rpush.assert_called_once()
+        mock_redis.rpush.assert_not_called()
 
 
 class TestPublicBranch:
@@ -89,4 +93,77 @@ class TestPublicItemView:
 
     async def test_rejects_missing_required_fields(self, client):
         resp = await client.post("/api/v1/public/analytics/item-view", json={})
+        assert resp.status_code == 422
+
+
+
+class TestScanBeacon:
+    """POST /api/v1/public/analytics/scan — client-side scan beacon."""
+
+    async def test_accepts_full_payload_and_pushes_to_redis(
+        self, client, branch, mock_redis
+    ):
+        resp = await client.post(
+            "/api/v1/public/analytics/scan",
+            json={
+                "branch_id": str(branch.id),
+                "visitor_id": "vis-1",
+                "session_id": "sess-1",
+                "language": "en",
+                "referrer": "https://example.com/some-page",
+            },
+            headers={"User-Agent": "TestBrowser/1.0", "X-Forwarded-For": "203.0.113.7"},
+        )
+        assert resp.status_code == 204
+        mock_redis.rpush.assert_called_once()
+
+        # Inspect the JSON payload that was pushed to Redis.
+        import json
+        args, _ = mock_redis.rpush.call_args
+        key, raw = args
+        assert key == "analytics:scans"
+        event = json.loads(raw)
+        assert event["branch_id"] == str(branch.id)
+        assert event["visitor_id"] == "vis-1"
+        assert event["session_id"] == "sess-1"
+        assert event["language"] == "en"
+        assert event["referrer"] == "https://example.com/some-page"
+        # User-Agent comes from the actual request, NOT from the payload.
+        assert event["user_agent"] == "TestBrowser/1.0"
+        # ip_hash is derived from x-forwarded-for; we don't assert the exact
+        # hash but it should be set, non-empty, and not equal to the raw IP.
+        assert event["ip_hash"]
+        assert event["ip_hash"] != "203.0.113.7"
+
+    async def test_accepts_minimal_payload(self, client, branch, mock_redis):
+        resp = await client.post(
+            "/api/v1/public/analytics/scan",
+            json={"branch_id": str(branch.id)},
+        )
+        assert resp.status_code == 204
+        mock_redis.rpush.assert_called_once()
+
+    async def test_404_for_unknown_branch(self, client, mock_redis):
+        import uuid
+        resp = await client.post(
+            "/api/v1/public/analytics/scan",
+            json={"branch_id": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 404
+        # Must not log a scan for a branch that does not exist.
+        mock_redis.rpush.assert_not_called()
+
+    async def test_404_for_inactive_branch(self, client, inactive_branch, mock_redis):
+        resp = await client.post(
+            "/api/v1/public/analytics/scan",
+            json={"branch_id": str(inactive_branch.id)},
+        )
+        assert resp.status_code == 404
+        mock_redis.rpush.assert_not_called()
+
+    async def test_rejects_missing_branch_id(self, client):
+        resp = await client.post(
+            "/api/v1/public/analytics/scan",
+            json={"language": "en"},
+        )
         assert resp.status_code == 422

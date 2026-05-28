@@ -11,6 +11,24 @@ class ItemViewPayload(BaseModel):
     language: str | None = None
 
 
+class ScanPayload(BaseModel):
+    """Client-side scan beacon payload.
+
+    Posted by the public menu page once per browsing session (per branch),
+    after hydration. Lets us capture the customer's real visitor_id /
+    session_id (which only exist client-side) while the backend reads the
+    real customer IP / User-Agent / Referer from the actual HTTP request.
+
+    All fields except branch_id are optional — beacons should never fail.
+    """
+
+    branch_id: uuid.UUID
+    visitor_id: str | None = None
+    session_id: str | None = None
+    language: str | None = None
+    referrer: str | None = None
+
+
 class ScanSummary(BaseModel):
     date: str
     count: int

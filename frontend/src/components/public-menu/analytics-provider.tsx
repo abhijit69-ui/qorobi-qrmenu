@@ -2,7 +2,7 @@
 
 import { useEffect, createContext, useContext, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { trackItemView } from '@/lib/api/public-menu';
+import { trackItemView, trackScan } from '@/lib/api/public-menu';
 
 function getOrCreate(storage: Storage, key: string): string {
   let val = storage.getItem(key);
@@ -43,10 +43,38 @@ export function AnalyticsProvider({
   const viewedItems = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (isPreview) return; // skip ID generation entirely in preview
-    visitorId.current = getOrCreate(localStorage, 'qorobi_visitor_id');
-    sessionId.current = getOrCreate(sessionStorage, 'qorobi_session_id');
-  }, [isPreview]);
+    if (isPreview) return; // no analytics in preview mode
+
+    // Visitor id persists across sessions; session id resets when the tab closes.
+    const vid = getOrCreate(localStorage, 'qorobi_visitor_id');
+    const sid = getOrCreate(sessionStorage, 'qorobi_session_id');
+    visitorId.current = vid;
+    sessionId.current = sid;
+
+    // Fire the scan beacon — once per browsing session per branch.
+    // The flag is keyed on branchId so opening a different branch in the
+    // same tab still logs a scan; reloads of the same branch don't.
+    const scanFlagKey = `qorobi_scanned_${branchId}`;
+    if (sessionStorage.getItem(scanFlagKey)) return;
+    sessionStorage.setItem(scanFlagKey, '1');
+
+    // document.referrer is the URL of the page the user came from. For
+    // a QR code scan most native QR scanners set this to empty, which is
+    // the right signal — those rows aggregate as "Direct / QR" in the
+    // referrer breakdown.
+    const referrer =
+      typeof document !== 'undefined' && document.referrer
+        ? document.referrer
+        : null;
+
+    trackScan({
+      branch_id: branchId,
+      visitor_id: vid,
+      session_id: sid,
+      language,
+      referrer,
+    });
+  }, [isPreview, branchId, language]);
 
   function trackView(itemId: string) {
     if (isPreview) return; // silent no-op in preview mode
