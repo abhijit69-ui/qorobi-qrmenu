@@ -44,21 +44,33 @@ const toNumOrNull = (v: unknown): number | null => {
 // Use z.number() (plain) and let RHF's setValueAs handle string→number
 // conversion before Zod ever sees the value.
 
-const itemSchema = z.object({
-  name_en: z.string().min(1, 'English name is required'),
-  name_th: z.string().optional(),
-  name_id: z.string().optional(),
-  name_ms: z.string().optional(),
-  name_ar: z.string().optional(),
-  name_vi: z.string().optional(),
-  desc_en: z.string().optional(),
-  desc_th: z.string().optional(),
-  price: z.number().min(0, 'Price must be positive'),
-  tax_percent: z.number().min(0).max(100),
-  prep_time_min: z.number().int().min(0).nullable().optional(),
-  is_available: z.boolean(),
-  tags: z.array(z.string()),
-});
+const itemSchema = z
+  .object({
+    name_en: z.string().optional(),
+    name_th: z.string().optional(),
+    name_id: z.string().optional(),
+    name_ms: z.string().optional(),
+    name_ar: z.string().optional(),
+    name_vi: z.string().optional(),
+    desc_en: z.string().optional(),
+    desc_th: z.string().optional(),
+    desc_id: z.string().optional(),
+    desc_ms: z.string().optional(),
+    desc_ar: z.string().optional(),
+    desc_vi: z.string().optional(),
+    price: z.number().min(0, 'Price must be positive'),
+    tax_percent: z.number().min(0).max(100),
+    prep_time_min: z.number().int().min(0).nullable().optional(),
+    is_available: z.boolean(),
+    tags: z.array(z.string()),
+  })
+  .refine(
+    (d) =>
+      SUPPORTED_LANGUAGES.some(
+        (l) => (d[`name_${l.code}` as `name_${typeof l.code}`] ?? '').trim() !== '',
+      ),
+    { message: 'At least one name is required', path: ['name_en'] },
+  );
 
 type ItemForm = z.infer<typeof itemSchema>;
 
@@ -70,9 +82,9 @@ const TAB_ORDER = ['general', 'pricing', 'translations'] as const;
 type TabKey = (typeof TAB_ORDER)[number];
 
 const TAB_FIELDS: Record<TabKey, (keyof ItemForm)[]> = {
-  general: ['name_en'],
+  general: [], // name validation is a cross-field refine, checked at submit
   pricing: ['price', 'tax_percent'],
-  translations: [], // all translation fields are optional
+  translations: [],
 };
 
 // ─── SaveItemData — explicit type so onSave never needs `as any` ──
@@ -120,42 +132,34 @@ export function ItemEditor({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
+  const buildDefaults = (src?: MenuItem | null) => ({
+    name_en: src?.name?.['en'] ?? '',
+    name_th: src?.name?.['th'] ?? '',
+    name_id: src?.name?.['id'] ?? '',
+    name_ms: src?.name?.['ms'] ?? '',
+    name_ar: src?.name?.['ar'] ?? '',
+    name_vi: src?.name?.['vi'] ?? '',
+    desc_en: src?.description?.['en'] ?? '',
+    desc_th: src?.description?.['th'] ?? '',
+    desc_id: src?.description?.['id'] ?? '',
+    desc_ms: src?.description?.['ms'] ?? '',
+    desc_ar: src?.description?.['ar'] ?? '',
+    desc_vi: src?.description?.['vi'] ?? '',
+    price: src?.price ?? 0,
+    tax_percent: src?.tax_percent ?? 0,
+    prep_time_min: src?.prep_time_min ?? null,
+    is_available: src?.is_available ?? true,
+    tags: src?.tags ?? [],
+  });
+
   const form = useForm<ItemForm>({
     resolver: zodResolver(itemSchema),
-    defaultValues: {
-      name_en: item?.name?.['en'] ?? '',
-      name_th: item?.name?.['th'] ?? '',
-      name_id: item?.name?.['id'] ?? '',
-      name_ms: item?.name?.['ms'] ?? '',
-      name_ar: item?.name?.['ar'] ?? '',
-      name_vi: item?.name?.['vi'] ?? '',
-      desc_en: item?.description?.['en'] ?? '',
-      desc_th: item?.description?.['th'] ?? '',
-      price: item?.price ?? 0,
-      tax_percent: item?.tax_percent ?? 0,
-      prep_time_min: item?.prep_time_min ?? null,
-      is_available: item?.is_available ?? true,
-      tags: item?.tags ?? [],
-    },
+    defaultValues: buildDefaults(item),
   });
 
   useEffect(() => {
     if (item) {
-      form.reset({
-        name_en: item.name?.['en'] ?? '',
-        name_th: item.name?.['th'] ?? '',
-        name_id: item.name?.['id'] ?? '',
-        name_ms: item.name?.['ms'] ?? '',
-        name_ar: item.name?.['ar'] ?? '',
-        name_vi: item.name?.['vi'] ?? '',
-        desc_en: item.description?.['en'] ?? '',
-        desc_th: item.description?.['th'] ?? '',
-        price: item.price,
-        tax_percent: item.tax_percent,
-        prep_time_min: item.prep_time_min,
-        is_available: item.is_available,
-        tags: item.tags ?? [],
-      });
+      form.reset(buildDefaults(item));
       setImageUrl(item.image_url);
     }
   }, [item, form]);
@@ -205,23 +209,19 @@ export function ItemEditor({
   }
 
   function handleSubmit(data: ItemForm) {
-    const name: Record<string, string> = { en: data.name_en };
-    if (data.name_th) name.th = data.name_th;
-    if (data.name_id) name.id = data.name_id;
-    if (data.name_ms) name.ms = data.name_ms;
-    if (data.name_ar) name.ar = data.name_ar;
-    if (data.name_vi) name.vi = data.name_vi;
+    const name: Record<string, string> = {};
+    const description: Record<string, string> = {};
 
-    const description: Record<string, string> | null = data.desc_en
-      ? {
-          en: data.desc_en,
-          ...(data.desc_th ? { th: data.desc_th } : {}),
-        }
-      : null;
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const n = (data[`name_${lang.code}` as keyof ItemForm] as string | undefined)?.trim();
+      if (n) name[lang.code] = n;
+      const d = (data[`desc_${lang.code}` as keyof ItemForm] as string | undefined)?.trim();
+      if (d) description[lang.code] = d;
+    }
 
     onSave({
       name,
-      description,
+      description: Object.keys(description).length > 0 ? description : null,
       price: data.price,
       tax_percent: data.tax_percent,
       prep_time_min: data.prep_time_min ?? null,
@@ -259,13 +259,20 @@ export function ItemEditor({
   // If the user reaches the final Save and the whole-form validation
   // surfaces an error on a field that lives on an earlier tab, jump
   // them back to the first tab containing an error so they can see it.
+  // The cross-field refine (at least one name) fires on name_en — if
+  // name_en itself is empty but another language is filled, the refine
+  // won't fire. If ALL names are empty, redirect to translations tab
+  // so the user knows they need to fill at least one language.
   function handleSubmitInvalid(errors: FieldErrors<ItemForm>) {
-    for (const tab of TAB_ORDER) {
-      const tabErr = TAB_FIELDS[tab].some((f) => errors[f]);
-      if (tabErr) {
-        setCurrentTab(tab);
-        return;
-      }
+    // Pricing errors → pricing tab
+    if (TAB_FIELDS.pricing.some((f) => errors[f])) {
+      setCurrentTab('pricing');
+      return;
+    }
+    // Refine "at least one name" fires on name_en — send to translations
+    if (errors.name_en) {
+      setCurrentTab('translations');
+      return;
     }
   }
 
@@ -357,7 +364,8 @@ export function ItemEditor({
             {/* Name (English) */}
             <div className='space-y-1.5'>
               <Label className='text-xs'>
-                Item Name <span className='text-destructive'>*</span>
+                Item Name — English{' '}
+                <span className='text-muted-foreground font-normal'>(or use Translations tab for other languages)</span>
               </Label>
               <Input
                 placeholder='e.g. Grilled Salmon'
@@ -372,7 +380,7 @@ export function ItemEditor({
 
             {/* Description */}
             <div className='space-y-1.5'>
-              <Label className='text-xs'>Description</Label>
+              <Label className='text-xs'>Description — English</Label>
               <Textarea
                 placeholder='Describe this item...'
                 className='resize-none text-sm'
@@ -516,20 +524,39 @@ export function ItemEditor({
           </TabsContent>
 
           {/* Translations Tab */}
-          <TabsContent value='translations' className='p-4 space-y-4 mt-0'>
+          <TabsContent value='translations' className='p-4 space-y-5 mt-0'>
             <p className='text-xs text-muted-foreground'>
               Add translations so customers can read your menu in their
-              language. English is always required.
+              language. Fill whichever languages your customers use.
             </p>
+            {form.formState.errors.name_en && (
+              <p className='text-xs text-destructive'>
+                {form.formState.errors.name_en.message}
+              </p>
+            )}
             {SUPPORTED_LANGUAGES.filter((l) => l.code !== 'en').map((lang) => (
-              <div key={lang.code} className='space-y-1.5'>
-                <Label className='text-xs'>
+              <div key={lang.code} className='space-y-2'>
+                <p className='text-xs font-medium'>
                   {lang.flag} {lang.label}
-                </Label>
-                <Input
-                  placeholder={`Item name in ${lang.label}`}
-                  {...form.register(`name_${lang.code}` as keyof ItemForm)}
-                />
+                </p>
+                <div className='space-y-1.5'>
+                  <Label className='text-xs text-muted-foreground'>Name</Label>
+                  <Input
+                    placeholder={`Item name in ${lang.label}`}
+                    dir={('rtl' in lang && lang.rtl) ? 'rtl' : undefined}
+                    {...form.register(`name_${lang.code}` as keyof ItemForm)}
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <Label className='text-xs text-muted-foreground'>Description</Label>
+                  <Textarea
+                    placeholder={`Description in ${lang.label}`}
+                    className='resize-none text-sm'
+                    rows={2}
+                    dir={('rtl' in lang && lang.rtl) ? 'rtl' : undefined}
+                    {...form.register(`desc_${lang.code}` as keyof ItemForm)}
+                  />
+                </div>
               </div>
             ))}
           </TabsContent>
