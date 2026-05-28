@@ -1,5 +1,7 @@
 ```bash
 uv run uvicorn app.main:app --reload     # instead of uvicorn app.main:app --reload
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+ngrok http --domain=deviancy-backer-breath.ngrok-free.dev 8000
 uv run alembic upgrade head              # instead of alembic upgrade head
 uv run pytest                            # instead of pytest
 

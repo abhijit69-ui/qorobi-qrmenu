@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { SUBSCRIPTION_PLANS } from '@/lib/constants';
-import { useCreateCheckout } from '@/lib/api/billing';
+import { useCreateCheckout, getBillingStatus } from '@/lib/api/billing';
 import { openCheckout } from '@/lib/paddle';
 import { toast } from 'sonner';
 
@@ -167,17 +167,44 @@ export default function SubscribePage() {
       try {
         const { transaction_id } = await checkout.mutateAsync(priceId);
         await openCheckout(transaction_id, async () => {
-          // Poll until Clerk session reflects subscriptionActive=true from webhook
-          for (let i = 0; i < 10; i++) {
-            await session?.reload();
-            const claims = session?.lastActiveToken?.jwt?.claims as Record<string, unknown> | undefined;
-            const meta = (claims?.metadata ?? {}) as Record<string, unknown>;
-            if (meta.subscriptionActive === true) break;
+          // Poll our own DB until the Paddle webhook has flipped
+          // `subscription_active` on the business row. Doing this against the
+          // DB instead of Clerk session claims sidesteps the cookie/JWT
+          // propagation delay that previously caused the middleware to bounce
+          // users back to /subscribe even after a successful checkout.
+          let active = false;
+          for (let i = 0; i < 15; i++) {
+            try {
+              const s = await getBillingStatus();
+              if (s.subscription_active) {
+                active = true;
+                break;
+              }
+            } catch {
+              // network blip — keep polling
+            }
             await new Promise((r) => setTimeout(r, 1000));
           }
-          // Hard reload to /subscribe — middleware will redirect to /onboarding
-          // now that subscriptionActive=true is in the session
-          window.location.href = '/subscribe';
+
+          // Refresh the Clerk session so its cookie reflects the metadata
+          // the webhook merged via the Clerk REST API. Middleware reads
+          // claims from this cookie on the next navigation.
+          try {
+            await session?.reload();
+          } catch {
+            // best-effort
+          }
+
+          if (!active) {
+            toast.error(
+              "We couldn't confirm your subscription yet. If your payment went through, please refresh in a moment.",
+            );
+            setPendingPlan(null);
+            return;
+          }
+
+          // Hard nav so middleware re-runs with the freshly-loaded cookie.
+          window.location.href = '/onboarding';
         });
       } catch {
         /* handled by mutation */
@@ -185,7 +212,7 @@ export default function SubscribePage() {
         setPendingPlan(null);
       }
     },
-    [cycle, checkout],
+    [cycle, checkout, session],
   );
 
   return (

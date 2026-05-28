@@ -16,6 +16,12 @@ export interface BillingState {
   customer_portal_url: string | null;
 }
 
+export interface BillingStatus {
+  subscription_active: boolean;
+  subscription_status: string;
+  subscription_plan: string | null;
+}
+
 export interface CheckoutResponse {
   transaction_id: string;
 }
@@ -24,6 +30,19 @@ export interface CheckoutResponse {
 
 async function getBilling(): Promise<BillingState> {
   const res = await api.get<BillingState>('/me/billing');
+  return res.data;
+}
+
+/**
+ * Fetch the user's subscription state directly from our DB.
+ *
+ * Use this to poll after Paddle checkout / after `/api/onboarding-complete`
+ * instead of relying on Clerk session claims (which have unreliable
+ * propagation timing through the cookie). Cheap query — single SELECT on
+ * businesses by owner_id.
+ */
+export async function getBillingStatus(): Promise<BillingStatus> {
+  const res = await api.get<BillingStatus>('/me/billing/status');
   return res.data;
 }
 

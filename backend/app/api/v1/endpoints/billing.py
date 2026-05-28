@@ -44,6 +44,20 @@ class BillingResponse(BaseModel):
     customer_portal_url: str | None
 
 
+class BillingStatusResponse(BaseModel):
+    """Lightweight subscription status check.
+
+    Used by the frontend to poll for "did the Paddle webhook land yet?" right
+    after checkout / right before redirecting out of /onboarding. Reading
+    directly from our DB bypasses the Clerk session JWT propagation delay
+    that otherwise causes the middleware to bounce users back to /subscribe.
+    """
+
+    subscription_active: bool
+    subscription_status: str
+    subscription_plan: str | None
+
+
 class CheckoutRequest(BaseModel):
     """Frontend sends the desired price_id to start a checkout."""
 
@@ -127,6 +141,40 @@ async def _get_customer_portal_url(customer_id: str | None) -> str | None:
 
 
 # ─── Endpoints ───────────────────────────────────────────────────────────────
+
+
+@router.get("/me/billing/status", response_model=BillingStatusResponse)
+async def get_billing_status(
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return subscription active/status flags read directly from the DB.
+
+    The frontend polls this in two places:
+      * after the Paddle checkout overlay closes (subscribe page) — to know
+        when the `subscription.created/trialing/activated` webhook has run.
+      * after `/api/onboarding-complete` (useFinishOnboarding) — to confirm
+        we're safe to redirect to `/overview` without bouncing through
+        middleware back to `/subscribe`.
+
+    No webhook timing dependency, no Clerk session cookie lag.
+    """
+    result = await db.execute(
+        select(Business).where(Business.owner_id == current_owner.id).limit(1)
+    )
+    business = result.scalar_one_or_none()
+    if business is None:
+        return BillingStatusResponse(
+            subscription_active=False,
+            subscription_status=SubscriptionStatus.incomplete.value,
+            subscription_plan=None,
+        )
+
+    return BillingStatusResponse(
+        subscription_active=business.has_active_subscription,
+        subscription_status=business.subscription_status.value,
+        subscription_plan=business.subscription_plan.value if business.subscription_plan else None,
+    )
 
 
 @router.get("/me/billing", response_model=BillingResponse)

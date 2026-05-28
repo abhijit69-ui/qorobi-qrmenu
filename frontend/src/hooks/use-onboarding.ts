@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { syncOwner } from '@/lib/api/auth';
 import { createBusiness, getBusinesses, updateBusiness } from '@/lib/api/businesses';
 import { createBranch, CreateBranchPayload } from '@/lib/api/branches';
+import { getBillingStatus } from '@/lib/api/billing';
 import { useBranchStore } from '@/stores/branch-store';
 
 export function useCreateBusiness() {
@@ -51,14 +52,41 @@ export function useFinishOnboarding() {
     onSuccess: async () => {
       toast.success('Welcome to Qorobi!');
 
-      // Reload session to get fresh token with onboardingComplete: true
-      if (typeof window !== 'undefined' && window.Clerk?.session) {
-        await window.Clerk.session.reload();
+      // Confirm `subscription_active` is true in our DB before redirecting.
+      // The middleware gates /overview on `sessionClaims.metadata.subscriptionActive`,
+      // which depends on the Paddle webhook → Clerk REST → session-cookie pipeline.
+      // Polling our DB short-circuits that timing and tells us exactly when the
+      // webhook has actually flipped the business row.
+      let subscriptionActive = false;
+      for (let i = 0; i < 10; i++) {
+        try {
+          const status = await getBillingStatus();
+          if (status.subscription_active) {
+            subscriptionActive = true;
+            break;
+          }
+        } catch {
+          // network blip — keep polling
+        }
+        await new Promise((r) => setTimeout(r, 1000));
       }
 
-      // Hard redirect — forces browser to send fresh cookie to middleware
-      // router.push() reuses stale cookie and middleware bounces back to onboarding
-      window.location.href = '/overview';
+      // Refresh the Clerk session JWT so the cookie picks up the freshly-merged
+      // `onboardingComplete: true` (and `subscriptionActive: true` if the webhook
+      // landed via the merging metadata endpoint). Without this, middleware
+      // reads stale claims on the next navigation and bounces us back.
+      try {
+        if (typeof window !== 'undefined' && window.Clerk?.session) {
+          await window.Clerk.session.reload();
+        }
+      } catch {
+        // best-effort; the hard nav below will still trigger middleware
+      }
+
+      // Hard-nav: lets middleware re-evaluate against the refreshed cookie.
+      // If for some reason subscription is still inactive, send them to
+      // /subscribe rather than letting middleware do a visible bounce.
+      window.location.href = subscriptionActive ? '/overview' : '/subscribe';
     },
     onError: () => {
       toast.error('Something went wrong. Please try again.');
