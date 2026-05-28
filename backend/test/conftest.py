@@ -70,6 +70,20 @@ app.dependency_overrides[get_current_owner] = override_get_current_owner
 # ─── Mock Redis ───────────────────────────────────────────────────
 
 @pytest.fixture(autouse=True)
+def mock_clerk_http():
+    """Prevent real HTTP calls to Clerk API during tests."""
+    with patch("app.services.billing_service.httpx.AsyncClient") as mock_client_cls:
+        mock_response = AsyncMock()
+        mock_response.status_code = 200
+        mock_client_instance = AsyncMock()
+        mock_client_instance.__aenter__ = AsyncMock(return_value=mock_client_instance)
+        mock_client_instance.__aexit__ = AsyncMock(return_value=False)
+        mock_client_instance.patch = AsyncMock(return_value=mock_response)
+        mock_client_cls.return_value = mock_client_instance
+        yield mock_client_cls
+
+
+@pytest.fixture(autouse=True)
 def mock_redis():
     """Mock Redis so tests don't hit Upstash.
 

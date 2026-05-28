@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, field_validator
+from app.core.sanitize import sanitize_dict, sanitize_str
 
 
 # ─── Category Schemas ─────────────────────────────────────────────
@@ -13,6 +14,7 @@ class CategoryCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def must_have_english(cls, v: dict) -> dict:
+        v = sanitize_dict(v)
         if "en" not in v or not str(v["en"]).strip():
             raise ValueError("English name ('en') is required")
         return v
@@ -25,8 +27,10 @@ class CategoryUpdate(BaseModel):
     @field_validator("name")
     @classmethod
     def must_have_english(cls, v: dict | None) -> dict | None:
-        if v is not None and ("en" not in v or not str(v["en"]).strip()):
-            raise ValueError("English name ('en') is required")
+        if v is not None:
+            v = sanitize_dict(v)
+            if "en" not in v or not str(v["en"]).strip():
+                raise ValueError("English name ('en') is required")
         return v
 
 
@@ -61,9 +65,15 @@ class MenuItemCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def must_have_english(cls, v: dict) -> dict:
+        v = sanitize_dict(v)
         if "en" not in v or not str(v["en"]).strip():
             raise ValueError("English name ('en') is required")
         return v
+
+    @field_validator("description")
+    @classmethod
+    def sanitize_description(cls, v: dict | None) -> dict | None:
+        return sanitize_dict(v) if v is not None else v
 
     @field_validator("price")
     @classmethod
@@ -89,6 +99,16 @@ class MenuItemUpdate(BaseModel):
     prep_time_min: int | None = None
     tags: list[str] | None = None
     tax_percent: Decimal | None = None
+
+    @field_validator("name")
+    @classmethod
+    def sanitize_name(cls, v: dict | None) -> dict | None:
+        return sanitize_dict(v) if v is not None else v
+
+    @field_validator("description")
+    @classmethod
+    def sanitize_description(cls, v: dict | None) -> dict | None:
+        return sanitize_dict(v) if v is not None else v
 
 
 class MenuItemReorder(BaseModel):

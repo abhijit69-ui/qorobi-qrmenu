@@ -31,11 +31,13 @@ class UpdateOrderStatusRequest(BaseModel):
 async def cashier_list_orders(
     branch_id: uuid.UUID,
     active_only: bool = Query(default=True, description="If true, excludes served/canceled orders"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_owner: Owner = Depends(get_current_owner),
     db: AsyncSession = Depends(get_db),
 ):
     """List orders for the cashier dashboard. Applies lazy expiry on read."""
-    return await list_orders(db, branch_id, current_owner.id, active_only)
+    return await list_orders(db, branch_id, current_owner.id, active_only, limit=limit, offset=offset)
 
 
 @router.get("/branches/{branch_id}/orders/code/{short_code}", response_model=OrderResponse)

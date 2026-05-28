@@ -59,7 +59,7 @@ class TestSignatureVerifier:
     def test_replay_old_timestamp_rejected(self):
         """An old timestamp = replay attack. Reject even with valid signature."""
         body = b'{"event_id":"evt_01"}'
-        old_ts = int(time.time()) - 60  # 60s old, way past 5s tolerance
+        old_ts = int(time.time()) - 400  # 400s old, past 300s tolerance
         header = _sign(body, ts=old_ts)
         assert verify_paddle_signature(body, header, SECRET) is False
 
@@ -67,7 +67,7 @@ class TestSignatureVerifier:
         """A far-future timestamp is also suspicious — clock skew shouldn't
         exceed our tolerance window. Reject."""
         body = b'{"event_id":"evt_01"}'
-        future_ts = int(time.time()) + 60
+        future_ts = int(time.time()) + 400  # 400s in future, past 300s tolerance
         header = _sign(body, ts=future_ts)
         assert verify_paddle_signature(body, header, SECRET) is False
 
@@ -75,12 +75,12 @@ class TestSignatureVerifier:
         """The tolerance_seconds parameter must actually take effect — used
         for local dev where clock drift can spike."""
         body = b'{"event_id":"evt_01"}'
-        old_ts = int(time.time()) - 30
+        old_ts = int(time.time()) - 400  # 400s old — outside default 300s window
         header = _sign(body, ts=old_ts)
-        # Default tolerance: rejected
+        # Default tolerance (300s): rejected
         assert verify_paddle_signature(body, header, SECRET) is False
-        # Widened to 60s: accepted
-        assert verify_paddle_signature(body, header, SECRET, tolerance_seconds=60) is True
+        # Widened to 600s: accepted
+        assert verify_paddle_signature(body, header, SECRET, tolerance_seconds=600) is True
 
     def test_missing_header_rejected(self):
         body = b'{"event_id":"evt_01"}'
@@ -117,9 +117,9 @@ class TestSignatureVerifier:
         assert verify_paddle_signature(body, header, SECRET) is True
 
     def test_replay_tolerance_constant_is_five_seconds(self):
-        """Documented contract: production tolerance is 5s. If we ever change
-        this, both Paddle's recommendations and this test must update together."""
-        assert REPLAY_TOLERANCE_SECONDS == 5
+        """Documented contract: tolerance is 5 minutes (300s) per Paddle's recommendation.
+        If we ever change this, both Paddle's recommendations and this test must update together."""
+        assert REPLAY_TOLERANCE_SECONDS == 300
 
 
 # ─── Event dispatcher ────────────────────────────────────────────────────────

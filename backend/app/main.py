@@ -2,6 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
+import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +19,14 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 logger = logging.getLogger("qorobi")
+
+if settings.SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        environment=settings.ENVIRONMENT,
+        traces_sample_rate=0.1,
+        send_default_pii=False,
+    )
 
 
 @asynccontextmanager
@@ -89,7 +98,28 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Webhook endpoint is server-to-server — exclude from CORS by not matching it.
+    # FastAPI CORS middleware only adds headers when Origin header is present,
+    # so Paddle's server calls (no Origin) are unaffected regardless.
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if not settings.is_dev:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    # M6: Webhook endpoint is server-to-server — remove CORS headers Paddle doesn't need
+    if request.url.path.startswith("/api/v1/webhooks/"):
+        for header in ["Access-Control-Allow-Origin", "Access-Control-Allow-Credentials",
+                       "Access-Control-Allow-Methods", "Access-Control-Allow-Headers"]:
+            if header in response.headers:
+                del response.headers[header]
+    return response
 
 
 @app.exception_handler(Exception)

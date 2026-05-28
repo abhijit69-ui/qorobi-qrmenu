@@ -12,6 +12,7 @@ from app.api.v1.endpoints import (
     public,
     sse,
     webhooks,
+    admin,
 )
 
 api_router = APIRouter()
@@ -28,6 +29,7 @@ api_router.include_router(analytics.router, prefix="/analytics", tags=["Analytic
 api_router.include_router(billing.router, tags=["Billing"])
 api_router.include_router(orders.router, tags=["Orders"])
 api_router.include_router(kitchen.router, tags=["Kitchen"])
+api_router.include_router(admin.router, tags=["Admin"])
 
 # Public — no auth, customer-facing
 api_router.include_router(public.router, prefix="/public", tags=["Public"])

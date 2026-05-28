@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, field_validator
 
 from app.models.order import OrderStatus
+from app.core.sanitize import sanitize_str
 
 
 # ─── Request ──────────────────────────────────────────────────────
@@ -23,8 +24,10 @@ class OrderItemRequest(BaseModel):
     @field_validator("special_instructions")
     @classmethod
     def item_instructions_length(cls, v: str | None) -> str | None:
-        if v and len(v) > 200:
-            raise ValueError("per-item instructions must be 200 characters or fewer")
+        if v:
+            v = sanitize_str(v)
+            if len(v) > 200:
+                raise ValueError("per-item instructions must be 200 characters or fewer")
         return v
 
 
@@ -34,6 +37,7 @@ class PlaceOrderRequest(BaseModel):
     items: list[OrderItemRequest]
     special_instructions: str | None = None
     idempotency_key: str | None = None
+    customer_email: str | None = None  # optional — for order confirmation email
 
     @field_validator("items")
     @classmethod
@@ -45,15 +49,19 @@ class PlaceOrderRequest(BaseModel):
     @field_validator("table_number")
     @classmethod
     def table_number_length(cls, v: str | None) -> str | None:
-        if v and len(v) > 50:
-            raise ValueError("table number must be 50 characters or fewer")
+        if v:
+            v = sanitize_str(v)
+            if len(v) > 50:
+                raise ValueError("table number must be 50 characters or fewer")
         return v
 
     @field_validator("special_instructions")
     @classmethod
     def order_instructions_length(cls, v: str | None) -> str | None:
-        if v and len(v) > 300:
-            raise ValueError("special instructions must be 300 characters or fewer")
+        if v:
+            v = sanitize_str(v)
+            if len(v) > 300:
+                raise ValueError("special instructions must be 300 characters or fewer")
         return v
 
 

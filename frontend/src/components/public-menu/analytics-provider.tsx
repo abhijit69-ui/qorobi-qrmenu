@@ -51,12 +51,20 @@ export function AnalyticsProvider({
     visitorId.current = vid;
     sessionId.current = sid;
 
-    // Fire the scan beacon — once per browsing session per branch.
-    // The flag is keyed on branchId so opening a different branch in the
-    // same tab still logs a scan; reloads of the same branch don't.
+    // Fire the scan beacon — at most once per branch per 30 minutes per visitor.
+    // Using localStorage (not sessionStorage) + a timestamp window so:
+    //   • reloads, language switches, soft navigations don't re-fire
+    //   • closing & reopening the tab within the window doesn't re-fire
+    //   • the same person scanning the QR for a fresh visit later in the day
+    //     (after the window) IS counted as a new scan
+    // The backend also enforces this same window via Redis SET NX as the
+    // authoritative dedup; this client check just avoids sending wasted POSTs.
+    const SCAN_DEDUP_WINDOW_MS = 30 * 60 * 1000;
     const scanFlagKey = `qorobi_scanned_${branchId}`;
-    if (sessionStorage.getItem(scanFlagKey)) return;
-    sessionStorage.setItem(scanFlagKey, '1');
+    const lastScanAt = Number(localStorage.getItem(scanFlagKey) ?? 0);
+    const now = Date.now();
+    if (lastScanAt && now - lastScanAt < SCAN_DEDUP_WINDOW_MS) return;
+    localStorage.setItem(scanFlagKey, String(now));
 
     // document.referrer is the URL of the page the user came from. For
     // a QR code scan most native QR scanners set this to empty, which is

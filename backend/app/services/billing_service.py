@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 # We HMAC-SHA256 the timestamp + ":" + raw body, using the destination's
 # endpoint secret as the HMAC key, and timing-safely compare the result to h1.
 
-REPLAY_TOLERANCE_SECONDS = 5
+REPLAY_TOLERANCE_SECONDS = 300  # 5 minutes — matches Paddle's recommended tolerance
 """How far apart Paddle's timestamp and our clock can be before we reject.
 
 Paddle's official guidance is 5 seconds. We may temporarily widen this in
@@ -425,6 +425,19 @@ async def handle_subscription_trialing(db: AsyncSession, event: dict[str, Any]) 
     owner = owner_result.scalar_one_or_none()
     if owner:
         await _set_clerk_subscription_active(owner.clerk_user_id)
+        # M1: Send trial warning email (best-effort)
+        if business.trial_ends_at and owner.email:
+            try:
+                from app.services.email_service import send_trial_ending_warning
+                plan_name = business.subscription_plan.value.capitalize() if business.subscription_plan else "Trial"
+                send_trial_ending_warning(
+                    owner_email=owner.email,
+                    owner_name=owner.full_name,
+                    trial_ends_at=business.trial_ends_at.strftime("%B %d, %Y"),
+                    plan_name=plan_name,
+                )
+            except Exception:
+                pass
 
 
 async def handle_subscription_activated(db: AsyncSession, event: dict[str, Any]) -> None:

@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     FRONTEND_URL: str = "http://localhost:3000"
     SECRET_KEY: str = "change-me-in-production"  # used for kitchen display JWT signing
+    SENTRY_DSN: str = ""  # optional — leave empty to disable Sentry
+    ADMIN_EMAILS: str = ""  # comma-separated list of admin emails
+
+    # Email (Resend — free tier: 3000 emails/month)
+    RESEND_API_KEY: str = ""  # leave empty to disable emails
+    EMAIL_FROM: str = "noreply@qorobi.io"
 
     @property
     def CLERK_JWKS_URL(self) -> str:

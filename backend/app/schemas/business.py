@@ -1,15 +1,26 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from app.models.business import BillingCycle, SubscriptionPlan, SubscriptionStatus
+from app.core.sanitize import sanitize_str
 
 
 class BusinessCreate(BaseModel):
     name: str
 
+    @field_validator("name")
+    @classmethod
+    def sanitize_name(cls, v: str) -> str:
+        return sanitize_str(v)
+
 
 class BusinessUpdate(BaseModel):
     name: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def sanitize_name(cls, v: str | None) -> str | None:
+        return sanitize_str(v) if v is not None else v
 
 
 class BusinessResponse(BaseModel):

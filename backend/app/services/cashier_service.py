@@ -83,6 +83,8 @@ async def list_orders(
     branch_id: uuid.UUID,
     owner_id: uuid.UUID,
     active_only: bool = True,
+    limit: int = 50,
+    offset: int = 0,
 ) -> list[Order]:
     """
     List orders for a branch. Applies lazy expiry to pending_verification orders.
@@ -90,12 +92,18 @@ async def list_orders(
     """
     branch = await _get_branch_for_owner(db, branch_id, owner_id)
 
-    result = await db.execute(
+    query = (
         select(Order)
         .where(Order.branch_id == branch.id)
         .order_by(Order.created_at.desc())
         .options(selectinload(Order.items))
     )
+    if active_only:
+        terminal = {OrderStatus.served, OrderStatus.canceled}
+        query = query.where(Order.status.not_in(terminal))
+
+    query = query.limit(limit).offset(offset)
+    result = await db.execute(query)
     orders = list(result.scalars().all())
 
     # Apply lazy expiry — commit any that changed
@@ -105,10 +113,6 @@ async def list_orders(
             expired_any = True
     if expired_any:
         await db.commit()
-
-    if active_only:
-        terminal = {OrderStatus.served, OrderStatus.canceled}
-        orders = [o for o in orders if o.status not in terminal]
 
     return orders
 

@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from pydantic import BaseModel, field_validator
+from app.core.sanitize import sanitize_str
 
 
 class BranchCreate(BaseModel):
@@ -13,6 +14,11 @@ class BranchCreate(BaseModel):
     website: str | None = None
     currency: str = "USD"
     timezone: str = "Asia/Singapore"
+
+    @field_validator("name", "address", "phone", "email", "website", mode="before")
+    @classmethod
+    def sanitize_text(cls, v: str | None) -> str | None:
+        return sanitize_str(v) if isinstance(v, str) else v
 
     @field_validator("theme_color")
     @classmethod
@@ -41,6 +47,11 @@ class BranchUpdate(BaseModel):
     logo_url: str | None = None
     is_active: bool | None = None
     ordering_enabled: bool | None = None
+
+    @field_validator("name", "address", "phone", "email", "website", mode="before")
+    @classmethod
+    def sanitize_text(cls, v: str | None) -> str | None:
+        return sanitize_str(v) if isinstance(v, str) else v
 
 
 class BranchResponse(BaseModel):

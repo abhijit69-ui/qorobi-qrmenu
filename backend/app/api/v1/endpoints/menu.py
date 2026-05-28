@@ -1,5 +1,5 @@
 import uuid
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.storage_service import upload_menu_image
 
@@ -29,6 +29,24 @@ async def _require_active_sub_for_branch(db: AsyncSession, branch_id: uuid.UUID,
     business = result.scalar_one_or_none()
     if business:
         require_active_subscription(business)
+
+
+async def _get_business_for_branch(db: AsyncSession, branch_id: uuid.UUID, owner_id: uuid.UUID):
+    """Return the Business for a branch, verifying ownership. Raises 404 if not found."""
+    from app.models.business import Business
+    from app.models.branch import Branch
+    from sqlalchemy import select
+
+    result = await db.execute(
+        select(Business)
+        .join(Branch, Branch.business_id == Business.id)
+        .where(Branch.id == branch_id, Business.owner_id == owner_id)
+    )
+    business = result.scalar_one_or_none()
+    if not business:
+        raise HTTPException(status_code=404, detail="Branch not found")
+    require_active_subscription(business)
+    return business
 
 
 # ─── Full menu (admin preview) ────────────────────────────────────
@@ -135,10 +153,12 @@ async def create_item(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
-    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
+    business = await _get_business_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     payload.category_id = category_id
-    return await menu_service.create_item(db, payload)
+    from app.core.plans import features_for
+    feats = features_for(business)
+    return await menu_service.create_item(db, payload, item_limit=feats.item_limit, language_limit=feats.language_limit)
 
 
 @router.patch("/branch/{branch_id}/categories/{category_id}/items/{item_id}", response_model=MenuItemResponse)
@@ -151,10 +171,12 @@ async def update_item(
     db: AsyncSession = Depends(get_db),
 ):
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
-    await _require_active_sub_for_branch(db, branch_id, current_owner.id)
+    business = await _get_business_for_branch(db, branch_id, current_owner.id)
     await menu_service.get_category_by_id(db, category_id, branch_id)
     item = await menu_service.get_item_by_id(db, item_id, category_id)
-    return await menu_service.update_item(db, item, payload)
+    from app.core.plans import features_for
+    feats = features_for(business)
+    return await menu_service.update_item(db, item, payload, language_limit=feats.language_limit)
 
 
 @router.delete("/branch/{branch_id}/categories/{category_id}/items/{item_id}", status_code=204)

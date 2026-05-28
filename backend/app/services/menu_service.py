@@ -1,6 +1,6 @@
 import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from fastapi import HTTPException, status
 
@@ -181,10 +181,47 @@ async def get_item_by_id(
     return item
 
 
+def _check_language_limit(name: dict, description: dict | None, language_limit: int) -> None:
+    """Raise 402 if the item uses more languages than the plan allows."""
+    langs = set(name.keys())
+    if description:
+        langs |= set(description.keys())
+    if len(langs) > language_limit:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=f"Your plan allows up to {language_limit} language(s). Upgrade to add more.",
+        )
+
+
 async def create_item(
     db: AsyncSession,
     payload: MenuItemCreate,
+    item_limit: int | None = None,
+    language_limit: int | None = None,
 ) -> MenuItem:
+    # C1: Enforce item_limit
+    if item_limit is not None:
+        count_result = await db.execute(
+            select(func.count())
+            .select_from(MenuItem)
+            .join(Category, MenuItem.category_id == Category.id)
+            .where(Category.branch_id == (
+                select(Category.branch_id)
+                .where(Category.id == payload.category_id)
+                .scalar_subquery()
+            ))
+        )
+        current_count = count_result.scalar_one()
+        if current_count >= item_limit:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Item limit reached ({item_limit}). Upgrade your plan to add more items.",
+            )
+
+    # C2: Enforce language_limit
+    if language_limit is not None:
+        _check_language_limit(payload.name, payload.description, language_limit)
+
     # New item goes to the end of its category
     result = await db.execute(
         select(MenuItem)
@@ -216,7 +253,14 @@ async def update_item(
     db: AsyncSession,
     item: MenuItem,
     payload: MenuItemUpdate,
+    language_limit: int | None = None,
 ) -> MenuItem:
+    # C2: Enforce language_limit on update
+    if language_limit is not None:
+        new_name = payload.name if payload.name is not None else item.name
+        new_desc = payload.description if payload.description is not None else item.description
+        _check_language_limit(new_name, new_desc, language_limit)
+
     update_data = payload.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(item, field, value)

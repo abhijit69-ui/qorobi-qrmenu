@@ -5,6 +5,7 @@ import hashlib
 import uuid
 
 from app.core.dependencies import get_db
+from app.core.rate_limit import rate_limit
 from app.services.menu_service import get_full_menu
 from app.services.analytics_service import log_scan, log_item_view
 from app.schemas.menu import CategoryWithItemsResponse, PublicCategoryResponse
@@ -28,6 +29,7 @@ def _hash_ip(ip: str) -> str:
 @router.get("/menu/{slug}", response_model=list[PublicCategoryResponse])
 async def get_public_menu(
     slug: str,
+    request: Request,
     lang: str = "en",
     db: AsyncSession = Depends(get_db),
 ):
@@ -41,12 +43,26 @@ async def get_public_menu(
     the SSR runtime's (Vercel edge), and so Next.js's fetch cache on
     this endpoint doesn't suppress scan events.
     """
+    await rate_limit(request, limit=120, window=60)  # 120 req/min per IP
     # Fallback to English for unsupported languages
     if lang not in SUPPORTED_LANGUAGES:
         lang = "en"
 
     branch = await get_branch_by_slug(db, slug)
     if not branch or not branch.is_active:
+        raise HTTPException(status_code=404, detail="Menu not found")
+
+    # H5: Gate public menu for canceled/paused/incomplete subscriptions
+    from app.models.business import Business, SubscriptionStatus
+    biz_result = await db.execute(
+        select(Business).where(Business.id == branch.business_id)
+    )
+    business = biz_result.scalar_one_or_none()
+    if business and business.subscription_status in (
+        SubscriptionStatus.canceled,
+        SubscriptionStatus.paused,
+        SubscriptionStatus.incomplete,
+    ):
         raise HTTPException(status_code=404, detail="Menu not found")
 
     categories = await get_full_menu(db, branch.id)
@@ -94,9 +110,11 @@ async def get_public_menu(
 @router.post("/analytics/item-view", status_code=204)
 async def track_item_view(
     payload: ItemViewPayload,
+    request: Request,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
+    await rate_limit(request, limit=300, window=60)  # 300 req/min per IP
     background_tasks.add_task(
         log_item_view,
         payload.branch_id,
@@ -126,6 +144,7 @@ async def track_scan(
     Returns 204 even on validation error of optional fields — analytics
     must never break the customer's UI.
     """
+    await rate_limit(request, limit=30, window=60)  # 30 req/min per IP
     # Validate the branch exists + is active so we don't pollute analytics
     # with rows for nonexistent branches.
     result = await db.execute(
@@ -174,11 +193,33 @@ async def get_public_branch(
 async def customer_place_order(
     payload: PlaceOrderRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
     """Customer places an order. No auth required."""
+    await rate_limit(request, limit=20, window=60)  # 20 orders/min per IP
     customer_ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or request.client.host
-    return await place_order(db, payload, customer_ip=customer_ip)
+    order = await place_order(db, payload, customer_ip=customer_ip)
+
+    # M1: Send order confirmation email (best-effort, non-blocking)
+    if payload.customer_email:
+        from app.services.email_service import send_order_confirmation
+        from app.models.branch import Branch
+        branch_result = await db.execute(select(Branch).where(Branch.id == order.branch_id))
+        branch = branch_result.scalar_one_or_none()
+        if branch:
+            background_tasks.add_task(
+                send_order_confirmation,
+                customer_email=payload.customer_email,
+                order_number=order.order_number,
+                short_code=order.short_code,
+                total_amount=order.total_amount,
+                branch_name=branch.name,
+                branch_slug=branch.slug,
+                items_snapshot=order.items_snapshot,
+            )
+
+    return order
 
 
 @router.get("/orders/{order_id}/status", response_model=OrderStatusResponse)

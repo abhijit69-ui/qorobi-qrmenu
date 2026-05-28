@@ -53,12 +53,12 @@ async def _generate_short_code(db: AsyncSession, branch_id: uuid.UUID) -> str:
 async def _next_order_number(db: AsyncSession, branch_id: uuid.UUID, branch_slug: str) -> str:
     """
     Sequential order number per branch: SLUG-0001, SLUG-0002, ...
-    Uses count of all orders ever placed for this branch.
+    Uses COUNT query — never loads order rows into memory.
     """
     result = await db.execute(
-        select(Order.id).where(Order.branch_id == branch_id)
+        select(func.count()).select_from(Order).where(Order.branch_id == branch_id)
     )
-    count = len(result.scalars().all())
+    count = result.scalar_one()
     prefix = branch_slug[:4].upper()
     return f"{prefix}-{count + 1:04d}"
 
@@ -77,6 +77,18 @@ async def place_order(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
     if not branch.ordering_enabled:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ordering is not enabled for this branch")
+
+    # C3: Verify the branch's business plan includes ordering
+    from app.models.business import Business
+    from app.core.plans import features_for
+    biz_result = await db.execute(
+        select(Business).where(Business.id == (
+            select(Branch.business_id).where(Branch.id == payload.branch_id).scalar_subquery()
+        ))
+    )
+    business = biz_result.scalar_one_or_none()
+    if business and not features_for(business).has_ordering:
+        raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail="Ordering requires a Growth or Pro plan.")
 
     # 1b. Rate limit: max active orders per IP per branch
     if customer_ip:

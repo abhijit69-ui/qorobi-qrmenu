@@ -9,6 +9,7 @@ import { BusinessSection } from '@/components/settings/business-section';
 import { SubscriptionSection } from '@/components/settings/subscription-section';
 import { PublicMenuSection } from '@/components/settings/public-menu-section';
 import { DangerZoneSection } from '@/components/settings/danger-zone-section';
+import { ProFeaturesSection } from '@/components/settings/pro-features-section';
 
 export default function SettingsPage() {
   const { signOut } = useAuth();
@@ -44,6 +45,9 @@ export default function SettingsPage() {
             </div>
             <div className='lg:col-span-2 h-full'>
               <PublicMenuSection />
+            </div>
+            <div className='lg:col-span-3 h-full'>
+              <ProFeaturesSection />
             </div>
             <div className='lg:col-span-3 h-full'>
               <DangerZoneSection />

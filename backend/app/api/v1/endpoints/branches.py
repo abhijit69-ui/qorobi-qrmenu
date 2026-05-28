@@ -62,8 +62,19 @@ async def update_branch(
     current_owner: Owner = Depends(get_current_owner),
     db: AsyncSession = Depends(get_db),
 ):
-    await business_service.get_business_by_id(db, business_id, current_owner.id)
+    business = await business_service.get_business_by_id(db, business_id, current_owner.id)
     branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
+
+    # H1: Gate ordering_enabled by has_ordering plan flag
+    if payload.ordering_enabled is True:
+        from app.core.plans import features_for
+        if not features_for(business).has_ordering:
+            from fastapi import HTTPException
+            raise HTTPException(
+                status_code=402,
+                detail="Ordering requires a Growth or Pro plan.",
+            )
+
     return await branch_service.update_branch(db, branch, payload)
 
 
