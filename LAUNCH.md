@@ -7,16 +7,66 @@
 
 ## Current State
 
-All 18 pre-launch fixes have been **coded and saved to disk**. The first 12 (Critical + High) were verified with `uv run pytest test/ -x -q` — all 165 tests passed. The last 6 (Medium) were coded but the test run was interrupted before completion.
+All 18 pre-launch fixes are **coded, tested, and verified**. 165 backend tests pass.
 
-### ⚠️ IMMEDIATE NEXT STEP
-
-```bash
-cd backend
-uv run pytest test/ -x -q
+```
+uv run pytest test/ -x -q   →   165 passed in 49.37s
 ```
 
-If tests pass → all 18 fixes are done. If any fail → fix the failing test (likely a minor import or schema issue in M1-M6).
+---
+
+## Launch Readiness — Logic Check
+
+### ✅ Fully Implemented
+
+**Core product:**
+- Public QR menu (`/m/[slug]`) — multilingual, ISR, analytics, mobile-first
+- Menu builder — full CRUD, drag-and-drop reorder, image uploads, multilingual fields, English-optional
+- Branch management — CRUD, slug locking, QR generation, logo upload, branding
+- Analytics — scans, unique visitors, top items, peak hours, language/referrer breakdown, plan-gated tiers
+
+**Billing (Paddle):**
+- Webhook handler — signature verify, Redis idempotency, all 10 events handled
+- Subscription state machine — all 5 statuses, plan derivation from price IDs
+- Checkout overlay — Paddle.js integration, `customData.business_id` passed
+- Plan gating — `require_feature()` backend + `useFeature()` frontend
+- Write gates — subscription status check on all create/update/delete endpoints
+- Item limit (C1), language limit (C2), ordering gate (C3/H1)
+- Sandbox price IDs configured in `.env`
+- Post-checkout auth redirect — polls `/me/billing/status` from DB (bypasses stale Clerk session claims)
+
+**Ordering system (Growth/Pro):**
+- Customer flow — cart, order placement, tracking page, SSE live status, cancel
+- Cashier dashboard — kanban, SSE, sound notifications, order detail modal
+- Kitchen display — PIN auth, urgency coloring, SSE
+- Abuse prevention — IP rate limit (10 orders/IP/branch), idempotency key, order expiry cleanup
+
+**Security/infra (pre-launch fixes):**
+- Rate limiting on public endpoints (C4)
+- Input sanitization via Pydantic validators (C5)
+- Sentry error tracking (C6)
+- Security headers middleware (H2)
+- Pagination on cashier order list (H3)
+- Paddle subscription cancel on account deletion (H4)
+- Public menu 404 for canceled/paused subscriptions (H5)
+- Webhook replay tolerance 5 min (H6)
+- Transactional email — order confirmation + trial warning (M1)
+- Terms/Privacy pages (M2)
+- Admin stats endpoint (M3)
+- Upgrade CTAs for Pro features (M4)
+- `_next_order_number` O(1) fix (M5)
+- CORS restriction on webhook path (M6)
+
+### ⬜ Remaining Before Live Payments
+
+- Marketing/landing site (`qorobi.io`) with pricing, ToS, privacy, refund policy — required for Paddle KYB
+- Apply for Paddle live mode (KYB: PAN, bank details, live URL)
+- Recreate products + prices + webhook destination in Paddle live
+- Swap env vars to production values on Railway/Render + Vercel
+- Localize prices for SGD, MYR, THB, IDR, PHP, VND, AED, INR in Paddle dashboard
+- End-to-end QA with real card in sandbox before going live
+
+The core product logic — menu, ordering, billing, analytics, security — is fully implemented and tested.
 
 ---
 

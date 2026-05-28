@@ -1,0 +1,169 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { NAV_LINKS, SITE } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+
+export default function Navbar() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 50);
+      setIsVisible(currentY < lastScrollY || currentY < 100);
+      setLastScrollY(currentY);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [lastScrollY]);
+
+  return (
+    <>
+      <motion.header
+        className={cn(
+          'fixed top-0 left-0 right-0 z-50 transition-colors duration-300',
+          isScrolled
+            ? 'bg-black/60 backdrop-blur-xl border-b border-white/5'
+            : 'bg-transparent'
+        )}
+        animate={{ y: isVisible ? 0 : -100 }}
+        transition={{ duration: 0.3, ease: 'easeInOut' }}
+      >
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          {/* Logo */}
+          <a href="/" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-purple-600">
+              <span className="text-sm font-bold text-white">Q</span>
+            </div>
+            <span className="text-lg font-semibold tracking-tight text-white">
+              {SITE.name}
+            </span>
+          </a>
+
+          {/* Desktop Nav */}
+          <nav className="hidden items-center gap-8 md:flex">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="text-sm text-zinc-400 transition-colors hover:text-white"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Desktop CTAs */}
+          <div className="hidden items-center gap-3 md:flex">
+            <a
+              href={`${SITE.appUrl}/sign-in`}
+              className="text-sm text-zinc-400 transition-colors hover:text-white"
+            >
+              Sign in
+            </a>
+            <a
+              href={`${SITE.appUrl}/sign-up?plan=growth`}
+            >
+              <Button
+                variant="default"
+                className="h-9 rounded-lg bg-purple-600 px-4 text-sm font-medium text-white shadow-lg shadow-purple-600/25 hover:bg-purple-500"
+              >
+                Start Free Trial
+              </Button>
+            </a>
+          </div>
+
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="flex items-center justify-center md:hidden"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5 text-zinc-300" />
+          </button>
+        </div>
+      </motion.header>
+
+      {/* Mobile sheet overlay */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            className="fixed inset-0 z-[60] md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            {/* Backdrop */}
+            <div
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+            />
+            {/* Sheet */}
+            <motion.div
+              className="absolute right-0 top-0 h-full w-[280px] bg-[#111] border-l border-white/5 p-6"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            >
+              <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-purple-600">
+                    <span className="text-xs font-bold text-white">Q</span>
+                  </div>
+                  <span className="text-base font-semibold text-white">
+                    {SITE.name}
+                  </span>
+                </div>
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5 text-zinc-400" />
+                </button>
+              </div>
+              <nav className="flex flex-col gap-4">
+                {NAV_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="text-base text-zinc-300 transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </nav>
+              <div className="mt-8 flex flex-col gap-3">
+                <a
+                  href={`${SITE.appUrl}/sign-in`}
+                  className="text-center text-sm text-zinc-400 transition-colors hover:text-white"
+                >
+                  Sign in
+                </a>
+                <a
+                  href={`${SITE.appUrl}/sign-up?plan=growth`}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Button
+                    variant="default"
+                    className="w-full h-10 rounded-lg bg-purple-600 text-sm font-medium text-white shadow-lg shadow-purple-600/25 hover:bg-purple-500"
+                  >
+                    Start Free Trial
+                  </Button>
+                </a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
