@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { getOrders, updateOrderStatus, type DashboardOrder } from '@/lib/api/orders-dashboard';
 import type { OrderStatus } from '@/types/order';
+import { createSSE, type SSEClient } from '@/lib/sse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
@@ -23,12 +24,14 @@ export function useOrders(branchId: string | null) {
 /** SSE subscription — invalidates the orders query on any event from the branch channel */
 export function useOrdersSSE(branchId: string | null, branchSlug: string | null) {
   const qc = useQueryClient();
-  const esRef = useRef<EventSource | null>(null);
+  const esRef = useRef<SSEClient | null>(null);
 
   useEffect(() => {
     if (!branchSlug || !branchId) return;
 
-    const es = new EventSource(`${API_URL}/sse/branch/${branchSlug}/orders`);
+    // Fetch-based SSE so the `ngrok-skip-browser-warning` header is sent
+    // (native EventSource cannot set headers — see lib/sse.ts).
+    const es = createSSE(`${API_URL}/sse/branch/${branchSlug}/orders`);
     esRef.current = es;
 
     es.onmessage = (e) => {

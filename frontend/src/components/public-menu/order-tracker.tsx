@@ -9,6 +9,7 @@ import { ORDER_STATUS_LABELS, ORDER_STATUS_DESCRIPTIONS } from '@/types/order';
 import { removeActiveOrder } from '@/lib/active-orders';
 import { cancelOrder } from '@/lib/api/orders';
 import { formatCurrency } from '@/lib/utils';
+import { createSSE, type SSEClient } from '@/lib/sse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
 
@@ -37,12 +38,15 @@ interface OrderTrackerProps {
 export function OrderTracker({ order: initialOrder, branchSlug }: OrderTrackerProps) {
   const router = useRouter();
   const [order, setOrder] = useState<Order>(initialOrder);
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const eventSourceRef = useRef<SSEClient | null>(null);
 
   useEffect(() => {
-    // Connect SSE for live status updates
+    // Connect SSE for live status updates.
+    // Uses a fetch-based client so the `ngrok-skip-browser-warning` header
+    // can be sent (native EventSource cannot set headers and gets blocked
+    // by the ngrok interstitial when tunneling the backend).
     const url = `${API_URL}/sse/order/${order.id}/status`;
-    const es = new EventSource(url);
+    const es = createSSE(url);
     eventSourceRef.current = es;
 
     es.onmessage = (e) => {

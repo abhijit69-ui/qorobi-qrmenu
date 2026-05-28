@@ -5,6 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ChefHat, CheckCircle2, Clock, Bell, RefreshCw } from 'lucide-react';
 import { verifyKitchenPin, getKitchenOrders, updateKitchenOrderStatus } from '@/lib/api/kitchen';
 import type { DashboardOrder } from '@/lib/api/orders-dashboard';
+import { createSSE, type SSEClient } from '@/lib/sse';
 import type { OrderStatus } from '@/types/order';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
@@ -210,7 +211,7 @@ export function KitchenDisplay({ slug }: { slug: string }) {
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const prevCountRef = useRef(0);
-  const esRef = useRef<EventSource | null>(null);
+  const esRef = useRef<SSEClient | null>(null);
 
   const fetchOrders = useCallback(async (t: string) => {
     try {
@@ -235,8 +236,8 @@ export function KitchenDisplay({ slug }: { slug: string }) {
       setLoading(false);
     });
 
-    // SSE for live updates
-    const es = new EventSource(`${API_URL}/sse/branch/${slug}/kitchen`);
+    // SSE for live updates (fetch-based — see lib/sse.ts for the ngrok rationale)
+    const es = createSSE(`${API_URL}/sse/branch/${slug}/kitchen`);
     esRef.current = es;
 
     es.onmessage = (e) => {
