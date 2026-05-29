@@ -18,7 +18,7 @@ export default function TermsPage() {
 
         <h2>Introduction</h2>
         <p>Welcome to Qorobi.</p>
-        <p>These Terms of Service ("Terms") govern your access to and use of Qorobi's services, including our website, dashboard, QR menu system, and related software services.</p>
+        <p>These Terms of Service (&quot;Terms&quot;) govern your access to and use of Qorobi&apos;s services, including our website, dashboard, QR menu system, and related software services.</p>
         <p>By using Qorobi, you agree to these Terms.</p>
 
         <h2>Operator Information</h2>
@@ -93,7 +93,7 @@ export default function TermsPage() {
         <p>We reserve the right to suspend accounts that violate these Terms.</p>
 
         <h2>Availability</h2>
-        <p>Qorobi is provided on an "as available" basis. We do not guarantee uninterrupted or error-free operation at all times. Scheduled maintenance, outages, or third-party infrastructure failures may occasionally affect availability.</p>
+        <p>Qorobi is provided on an &quot;as available&quot; basis. We do not guarantee uninterrupted or error-free operation at all times. Scheduled maintenance, outages, or third-party infrastructure failures may occasionally affect availability.</p>
 
         <h2>Limitation of Liability</h2>
         <p>To the maximum extent permitted by law, Qorobi and its operator shall not be liable for:</p>

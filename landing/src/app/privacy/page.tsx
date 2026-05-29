@@ -18,7 +18,7 @@ export default function PrivacyPage() {
 
         <h2>Introduction</h2>
         <p>Welcome to Qorobi.</p>
-        <p>Qorobi is a restaurant operations and multilingual QR menu SaaS platform operated by Abhijit Nath ("we", "our", "us"). This Privacy Policy explains how we collect, use, store, and protect information when you use our website, dashboard, and services.</p>
+        <p>Qorobi is a restaurant operations and multilingual QR menu SaaS platform operated by Abhijit Nath (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;). This Privacy Policy explains how we collect, use, store, and protect information when you use our website, dashboard, and services.</p>
         <p>By using Qorobi, you agree to the practices described in this Privacy Policy.</p>
 
         <h2>Business Information</h2>
@@ -108,13 +108,13 @@ export default function PrivacyPage() {
         <p>However, no internet-based service can guarantee absolute security.</p>
 
         <h2>Children&apos;s Privacy</h2>
-        <p>Qorobi's public restaurant menus may be accessed by users of any age. However, restaurant owner accounts and subscription services are intended for business and operational use.</p>
+        <p>Qorobi&apos;s public restaurant menus may be accessed by users of any age. However, restaurant owner accounts and subscription services are intended for business and operational use.</p>
 
         <h2>International Users</h2>
         <p>Qorobi may process and store data using infrastructure located in multiple countries through our service providers. By using Qorobi, you consent to such processing and transfers.</p>
 
         <h2>Changes to This Privacy Policy</h2>
-        <p>We may update this Privacy Policy from time to time. Updated versions will be posted on this page with a revised "Last updated" date.</p>
+        <p>We may update this Privacy Policy from time to time. Updated versions will be posted on this page with a revised &quot;Last updated&quot; date.</p>
         <p>Continued use of Qorobi after changes constitutes acceptance of the updated policy.</p>
 
         <h2>Contact</h2>
