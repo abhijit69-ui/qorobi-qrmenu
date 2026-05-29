@@ -8,23 +8,20 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { NAV_LINKS, SITE } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { useSmoothScroll } from '@/components/layout/smooth-scroll-provider';
 
 export default function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
+  const { scrollTo, scrollY } = useSmoothScroll();
   const [lastScrollY, setLastScrollY] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const isScrolled = scrollY > 50;
+  const isVisible = scrollY < lastScrollY || scrollY < 100;
+
+  // Track scroll direction for hide/show
   useEffect(() => {
-    const handleScroll = () => {
-      const currentY = window.scrollY;
-      setIsScrolled(currentY > 50);
-      setIsVisible(currentY < lastScrollY || currentY < 100);
-      setLastScrollY(currentY);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+    setLastScrollY(scrollY);
+  }, [scrollY]);
 
   return (
     <>
@@ -58,13 +55,23 @@ export default function Navbar() {
           {/* Desktop Nav */}
           <nav className='hidden items-center gap-8 md:flex'>
             {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
-              >
-                {link.label}
-              </a>
+              link.href.startsWith('/#') ? (
+                <button
+                  key={link.href}
+                  onClick={() => scrollTo(link.href.replace('/#', '#'))}
+                  className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
+                >
+                  {link.label}
+                </button>
+              ) : (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
+                >
+                  {link.label}
+                </a>
+              )
             ))}
           </nav>
 
@@ -143,6 +150,18 @@ export default function Navbar() {
               </div>
               <nav className='flex flex-col gap-4'>
                 {NAV_LINKS.map((link) => (
+                link.href.startsWith('/#') ? (
+                  <button
+                    key={link.href}
+                    onClick={() => {
+                      scrollTo(link.href.replace('/#', '#'));
+                      setMobileOpen(false);
+                    }}
+                    className='text-base text-left text-[#4B5563] transition-colors hover:text-[#1F2937]'
+                  >
+                    {link.label}
+                  </button>
+                ) : (
                   <a
                     key={link.href}
                     href={link.href}
@@ -151,7 +170,8 @@ export default function Navbar() {
                   >
                     {link.label}
                   </a>
-                ))}
+                )
+              ))}
               </nav>
               <div className='mt-8 flex flex-col gap-3'>
                 <a

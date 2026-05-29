@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import ScrollProgress from '@/components/layout/scroll-progress';
+import SmoothScrollProvider from '@/components/layout/smooth-scroll-provider';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -53,8 +54,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <ScrollProgress />
-        {children}
+        <SmoothScrollProvider>
+          <ScrollProgress />
+          {children}
+        </SmoothScrollProvider>
       </body>
     </html>
   );

@@ -1,10 +1,11 @@
 'use client';
 
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { motion, useSpring } from 'framer-motion';
+import { useSmoothScroll } from '@/components/layout/smooth-scroll-provider';
 
 export default function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
+  const { progress } = useSmoothScroll();
+  const scaleX = useSpring(progress, {
     stiffness: 100,
     damping: 30,
     restDelta: 0.001,
