@@ -28,4 +28,5 @@ export interface PublicBranch {
   currency: string;
   timezone: string;
   ordering_enabled: boolean;
+  white_label: boolean;
 }

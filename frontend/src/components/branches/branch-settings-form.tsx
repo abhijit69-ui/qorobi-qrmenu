@@ -98,6 +98,7 @@ export function BranchSettingsForm({
   const updateOrderingMut = useUpdateBranch(branch.business_id);
   const [kitchenPin, setKitchenPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
+  const [pinSet, setPinSet] = useState(branch.kitchen_pin_set);
 
   // ── Settings form (react-hook-form + zod) ────────────────────
   const form = useForm<SettingsForm>({
@@ -506,6 +507,7 @@ export function BranchSettingsForm({
                   try {
                     await api.put(`/branches/${branch.id}/kitchen-pin`, { pin: kitchenPin });
                     setKitchenPin('');
+                    setPinSet(true);
                     toast.success('Kitchen PIN updated');
                   } catch {
                     toast.error('Failed to update PIN');
@@ -518,9 +520,18 @@ export function BranchSettingsForm({
               </Button>
             </div>
             <p className='text-[10px] text-muted-foreground'>
-              Share this PIN with kitchen staff to access the kitchen display at{' '}
-              <span className='font-mono'>/kitchen/{branch.slug}</span>
+              Share this PIN with kitchen staff to access the kitchen display.
             </p>
+            {pinSet && (
+              <a
+                href={`/kitchen/${branch.slug}`}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-border bg-muted text-xs font-medium text-foreground hover:bg-muted/80 transition-colors'
+              >
+                View Kitchen →
+              </a>
+            )}
           </div>
         </>
       )}

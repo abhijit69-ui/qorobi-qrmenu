@@ -143,12 +143,14 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
             <p className='text-xs text-gray-300'>
               Updated {new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
             </p>
-            <p className='text-xs text-gray-400'>
-              Powered by{' '}
-              <a href='https://qorobi-landing.vercel.app' target='_blank' rel='noopener noreferrer' className='font-semibold text-gray-500 hover:text-gray-700 transition-colors'>
-                Qorobi
-              </a>
-            </p>
+            {!branch.white_label && (
+              <p className='text-xs text-gray-400'>
+                Powered by{' '}
+                <a href='https://qorobi-landing.vercel.app' target='_blank' rel='noopener noreferrer' className='font-semibold text-gray-500 hover:text-gray-700 transition-colors'>
+                  Qorobi
+                </a>
+              </p>
+            )}
           </footer>
         </main>
       </div>

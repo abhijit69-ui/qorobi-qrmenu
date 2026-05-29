@@ -16,6 +16,8 @@ from app.services.branch_service import get_branch_by_slug
 from app.services.order_service import place_order
 from app.models.order import Order, OrderStatus
 from app.models.branch import Branch
+from app.models.business import Business
+from app.core.plans import PLAN_FEATURES
 
 router = APIRouter()
 
@@ -184,7 +186,17 @@ async def get_public_branch(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Menu not found",
         )
-    return branch
+    # Resolve white_label from the business plan
+    biz_result = await db.execute(select(Business).where(Business.id == branch.business_id))
+    business = biz_result.scalar_one_or_none()
+    white_label = False
+    if business and business.subscription_plan:
+        features = PLAN_FEATURES.get(business.subscription_plan)
+        white_label = bool(features and features.has_white_label)
+
+    response = BranchResponse.model_validate(branch)
+    response.white_label = white_label
+    return response
 
 
 # ─── Ordering ─────────────────────────────────────────────────────

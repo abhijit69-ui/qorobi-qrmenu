@@ -35,7 +35,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,12 +52,13 @@ import {
   useCurrentBranch,
 } from '@/hooks/use-businesses';
 import { useCurrentPlan } from '@/hooks/use-feature';
+import { useOrders } from '@/hooks/use-orders';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const navItems = [
   { title: 'Overview', href: '/overview', icon: LayoutDashboard },
   { title: 'Menu Builder', href: '/menu', icon: UtensilsCrossed },
-  { title: 'Orders', href: '/orders', icon: ShoppingBag, badge: 'New' },
+  { title: 'Orders', href: '/orders', icon: ShoppingBag },
   { title: 'Analytics', href: '/analytics', icon: BarChart3 },
   { title: 'Branches', href: '/branches', icon: GitBranch },
   { title: 'QR Codes', href: '/qr-codes', icon: QrCode },
@@ -81,6 +81,12 @@ export function AppSidebar() {
 
   const { data: businesses, isLoading: loadingBusinesses } = useBusinesses();
   const { data: branches } = useBranches(currentBusiness?.id ?? null);
+
+  // Live order count — pending/accepted/preparing orders that need attention
+  const { data: orders } = useOrders(currentBranch?.id ?? null);
+  const activeOrderCount = orders?.filter((o) =>
+    ['pending_verification', 'accepted', 'preparing'].includes(o.status)
+  ).length ?? 0;
 
   // ── Mobile UX: auto-close the drawer after any meaningful action
   // (page nav, branch switch, business switch, footer links). On
@@ -243,29 +249,33 @@ export function AppSidebar() {
         <SidebarGroup className='p-0'>
           <SidebarGroupContent>
             <SidebarMenu className='gap-0.5'>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isItemActive(item.href)}
-                    size='default'
-                    className='h-9 px-3'
-                  >
-                    <Link href={item.href} onClick={closeMobile}>
-                      <item.icon className='w-4 h-4' />
-                      <span>{item.title}</span>
-                      {item.badge && (
-                        <Badge
-                          variant='secondary'
-                          className='ml-auto text-xs py-0 px-1.5 h-5 bg-primary/10 text-primary border-0'
-                        >
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {navItems.map((item) => {
+                const isOrders = item.href === '/orders';
+                const showDot = isOrders && activeOrderCount > 0 && !isItemActive(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isItemActive(item.href)}
+                      size='default'
+                      className='h-9 px-3'
+                    >
+                      <Link href={item.href} onClick={closeMobile}>
+                        <item.icon className='w-4 h-4' />
+                        <span>{item.title}</span>
+                        {showDot && (
+                          <span className='ml-auto flex items-center gap-1'>
+                            <span className='h-2 w-2 rounded-full bg-red-500 animate-pulse' />
+                            <span className='text-xs font-semibold text-red-500'>
+                              {activeOrderCount}
+                            </span>
+                          </span>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

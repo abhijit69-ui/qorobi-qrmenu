@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
+from typing import Any
 from app.core.sanitize import sanitize_str
 
 
@@ -70,6 +71,16 @@ class BranchResponse(BaseModel):
     timezone: str
     is_active: bool
     ordering_enabled: bool
+    white_label: bool = False
+    kitchen_pin_set: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="before")
+    @classmethod
+    def compute_kitchen_pin_set(cls, data: Any) -> Any:
+        # When built from an ORM object, derive kitchen_pin_set from kitchen_pin
+        if hasattr(data, "kitchen_pin"):
+            data.__dict__.setdefault("kitchen_pin_set", data.kitchen_pin is not None)
+        return data
