@@ -80,12 +80,12 @@ export default function Navbar() {
 
           {/* Desktop CTAs */}
           <div className='hidden items-center gap-3 md:flex'>
-            <a
+            {/* <a
               href={`${SITE.appUrl}/sign-in`}
               className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
             >
               Sign in
-            </a>
+            </a> */}
             <a href={`${SITE.appUrl}/sign-up?plan=growth`}>
               <Button
                 variant='default'
@@ -177,12 +177,12 @@ export default function Navbar() {
                 )}
               </nav>
               <div className='mt-8 flex flex-col gap-3'>
-                <a
+                {/* <a
                   href={`${SITE.appUrl}/sign-in`}
                   className='text-center text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
                 >
                   Sign in
-                </a>
+                </a> */}
                 <a
                   href={`${SITE.appUrl}/sign-up?plan=growth`}
                   onClick={() => setMobileOpen(false)}
