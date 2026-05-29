@@ -22,7 +22,7 @@ const benefits = [
 
 export default function ProblemSection() {
   return (
-    <section id="problem" className="py-24 md:py-32">
+    <section id="problem" className="py-24 md:py-32 bg-[#FAF7F2]">
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
           className="grid gap-8 md:grid-cols-2"
@@ -34,18 +34,18 @@ export default function ProblemSection() {
           {/* Before */}
           <motion.div
             variants={fadeInLeft}
-            className="rounded-2xl border border-red-900/30 bg-red-950/20 p-8"
+            className="rounded-2xl border border-red-200 bg-red-50/50 p-8"
           >
-            <h3 className="text-lg font-semibold text-red-300 mb-6">
+            <h3 className="text-lg font-semibold text-red-700 mb-6">
               Before Qorobi
             </h3>
             <ul className="space-y-4">
               {painPoints.map((point) => (
                 <li key={point} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-900/30">
-                    <X className="h-3 w-3 text-red-400" />
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100">
+                    <X className="h-3 w-3 text-red-500" />
                   </span>
-                  <span className="text-sm text-zinc-300">{point}</span>
+                  <span className="text-sm text-[#4B5563]">{point}</span>
                 </li>
               ))}
             </ul>
@@ -54,18 +54,18 @@ export default function ProblemSection() {
           {/* After */}
           <motion.div
             variants={fadeInRight}
-            className="rounded-2xl border border-green-900/30 bg-green-950/20 p-8"
+            className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-8"
           >
-            <h3 className="text-lg font-semibold text-green-300 mb-6">
+            <h3 className="text-lg font-semibold text-emerald-700 mb-6">
               With Qorobi
             </h3>
             <ul className="space-y-4">
               {benefits.map((benefit) => (
                 <li key={benefit} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-900/30">
-                    <Check className="h-3 w-3 text-green-400" />
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+                    <Check className="h-3 w-3 text-emerald-500" />
                   </span>
-                  <span className="text-sm text-zinc-100">{benefit}</span>
+                  <span className="text-sm text-[#1F2937]">{benefit}</span>
                 </li>
               ))}
             </ul>

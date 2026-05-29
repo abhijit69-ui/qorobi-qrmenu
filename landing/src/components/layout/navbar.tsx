@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { NAV_LINKS, SITE } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,7 @@ export default function Navbar() {
         className={cn(
           'fixed top-0 left-0 right-0 z-50 transition-colors duration-300',
           isScrolled
-            ? 'bg-black/60 backdrop-blur-xl border-b border-white/5'
+            ? 'bg-white/80 backdrop-blur-xl border-b border-[#E8DFD1]'
             : 'bg-transparent'
         )}
         animate={{ y: isVisible ? 0 : -100 }}
@@ -38,14 +39,14 @@ export default function Navbar() {
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           {/* Logo */}
-          <a href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-purple-600">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-600 to-yellow-600">
               <span className="text-sm font-bold text-white">Q</span>
             </div>
-            <span className="text-lg font-semibold tracking-tight text-white">
+            <span className="text-lg font-semibold tracking-tight text-[#1F2937]">
               {SITE.name}
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Nav */}
           <nav className="hidden items-center gap-8 md:flex">
@@ -53,7 +54,7 @@ export default function Navbar() {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-sm text-zinc-400 transition-colors hover:text-white"
+                className="text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]"
               >
                 {link.label}
               </a>
@@ -64,7 +65,7 @@ export default function Navbar() {
           <div className="hidden items-center gap-3 md:flex">
             <a
               href={`${SITE.appUrl}/sign-in`}
-              className="text-sm text-zinc-400 transition-colors hover:text-white"
+              className="text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]"
             >
               Sign in
             </a>
@@ -73,7 +74,7 @@ export default function Navbar() {
             >
               <Button
                 variant="default"
-                className="h-9 rounded-lg bg-purple-600 px-4 text-sm font-medium text-white shadow-lg shadow-purple-600/25 hover:bg-purple-500"
+                className="h-9 rounded-lg bg-[#D97706] px-4 text-sm font-medium text-white shadow-lg shadow-amber-600/20 hover:bg-[#C68A2B]"
               >
                 Start Free Trial
               </Button>
@@ -86,7 +87,7 @@ export default function Navbar() {
             className="flex items-center justify-center md:hidden"
             aria-label="Open menu"
           >
-            <Menu className="h-5 w-5 text-zinc-300" />
+            <Menu className="h-5 w-5 text-[#6B7280]" />
           </button>
         </div>
       </motion.header>
@@ -102,12 +103,12 @@ export default function Navbar() {
           >
             {/* Backdrop */}
             <div
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/20 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
             />
             {/* Sheet */}
             <motion.div
-              className="absolute right-0 top-0 h-full w-[280px] bg-[#111] border-l border-white/5 p-6"
+              className="absolute right-0 top-0 h-full w-[280px] bg-white border-l border-[#E8DFD1] p-6"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
@@ -115,10 +116,10 @@ export default function Navbar() {
             >
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-purple-600">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-600 to-yellow-600">
                     <span className="text-xs font-bold text-white">Q</span>
                   </div>
-                  <span className="text-base font-semibold text-white">
+                  <span className="text-base font-semibold text-[#1F2937]">
                     {SITE.name}
                   </span>
                 </div>
@@ -126,7 +127,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close menu"
                 >
-                  <X className="h-5 w-5 text-zinc-400" />
+                  <X className="h-5 w-5 text-[#9CA3AF]" />
                 </button>
               </div>
               <nav className="flex flex-col gap-4">
@@ -135,7 +136,7 @@ export default function Navbar() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="text-base text-zinc-300 transition-colors hover:text-white"
+                    className="text-base text-[#4B5563] transition-colors hover:text-[#1F2937]"
                   >
                     {link.label}
                   </a>
@@ -144,7 +145,7 @@ export default function Navbar() {
               <div className="mt-8 flex flex-col gap-3">
                 <a
                   href={`${SITE.appUrl}/sign-in`}
-                  className="text-center text-sm text-zinc-400 transition-colors hover:text-white"
+                  className="text-center text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]"
                 >
                   Sign in
                 </a>
@@ -154,7 +155,7 @@ export default function Navbar() {
                 >
                   <Button
                     variant="default"
-                    className="w-full h-10 rounded-lg bg-purple-600 text-sm font-medium text-white shadow-lg shadow-purple-600/25 hover:bg-purple-500"
+                    className="w-full h-10 rounded-lg bg-[#D97706] text-sm font-medium text-white shadow-lg shadow-amber-600/20 hover:bg-[#C68A2B]"
                   >
                     Start Free Trial
                   </Button>

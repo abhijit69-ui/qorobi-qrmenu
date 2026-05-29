@@ -18,15 +18,15 @@ function AccordionItem({
   onToggle: () => void;
 }) {
   return (
-    <div className="border-b border-white/5">
+    <div className="border-b border-[#E8DFD1]">
       <button
         onClick={onToggle}
-        className="flex w-full items-center justify-between py-4 text-left transition-colors hover:text-white"
+        className="flex w-full items-center justify-between py-4 text-left transition-colors hover:text-[#1F2937]"
         aria-expanded={isOpen}
       >
-        <span className="text-sm font-medium text-zinc-300">{question}</span>
+        <span className="text-sm font-medium text-[#4B5563]">{question}</span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-200 ${
+          className={`h-4 w-4 shrink-0 text-[#9CA3AF] transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
@@ -40,7 +40,7 @@ function AccordionItem({
         transition={{ duration: 0.25, ease: 'easeInOut' }}
         className="overflow-hidden"
       >
-        <p className="pb-4 text-sm text-zinc-500 leading-relaxed">{answer}</p>
+        <p className="pb-4 text-sm text-[#6B7280] leading-relaxed">{answer}</p>
       </motion.div>
     </div>
   );
@@ -54,7 +54,6 @@ export default function FAQSection() {
   const rightCol = FAQ.slice(mid);
 
   const handleToggle = (index: number) => {
-    // For the right column, offset index by mid
     setOpenIndex(openIndex === index ? null : index);
   };
 
@@ -87,10 +86,10 @@ export default function FAQSection() {
           whileInView="visible"
           viewport={{ once: true }}
         >
-          <h2 className="text-3xl font-bold text-white md:text-4xl">
+          <h2 className="text-3xl font-bold text-[#1F2937] md:text-4xl">
             Frequently asked questions
           </h2>
-          <p className="mt-4 text-zinc-400">
+          <p className="mt-4 text-[#6B7280]">
             Everything you need to know about Qorobi.
           </p>
         </motion.div>
