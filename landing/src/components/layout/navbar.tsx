@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
@@ -12,15 +12,18 @@ import { useSmoothScroll } from '@/components/layout/smooth-scroll-provider';
 
 export default function Navbar() {
   const { scrollTo, scrollY } = useSmoothScroll();
-  const [lastScrollY, setLastScrollY] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const lastScrollY = useRef(0);
 
   const isScrolled = scrollY > 50;
-  const isVisible = scrollY < lastScrollY || scrollY < 100;
 
   // Track scroll direction for hide/show
   useEffect(() => {
-    setLastScrollY(scrollY);
+    const goingUp = scrollY < lastScrollY.current;
+    const atTop = scrollY < 100;
+    setIsVisible(goingUp || atTop);
+    lastScrollY.current = scrollY;
   }, [scrollY]);
 
   return (
@@ -54,7 +57,7 @@ export default function Navbar() {
 
           {/* Desktop Nav */}
           <nav className='hidden items-center gap-8 md:flex'>
-            {NAV_LINKS.map((link) => (
+            {NAV_LINKS.map((link) =>
               link.href.startsWith('/#') ? (
                 <button
                   key={link.href}
@@ -71,8 +74,8 @@ export default function Navbar() {
                 >
                   {link.label}
                 </a>
-              )
-            ))}
+              ),
+            )}
           </nav>
 
           {/* Desktop CTAs */}
@@ -127,14 +130,14 @@ export default function Navbar() {
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             >
               <div className='flex items-center justify-between mb-8'>
-                <div className='flex items-center gap-2.5'>
-                  <div className='flex h-7 w-7 items-center justify-center rounded-lg bg-linear-to-br from-amber-600 to-yellow-600'>
+                <div className='flex items-center gap-2'>
+                  <div className='flex h-7 w-7 items-center justify-center rounded-lg'>
                     <Image
-                      src='/rabbit.svg'
+                      src='/snail.svg'
                       alt='Qrmenu'
                       width={20}
                       height={20}
-                      className='h-5 w-5'
+                      className='h-7 w-7'
                     />
                   </div>
                   <span className='text-base font-semibold text-[#1F2937]'>
@@ -149,29 +152,29 @@ export default function Navbar() {
                 </button>
               </div>
               <nav className='flex flex-col gap-4'>
-                {NAV_LINKS.map((link) => (
-                link.href.startsWith('/#') ? (
-                  <button
-                    key={link.href}
-                    onClick={() => {
-                      scrollTo(link.href.replace('/#', '#'));
-                      setMobileOpen(false);
-                    }}
-                    className='text-base text-left text-[#4B5563] transition-colors hover:text-[#1F2937]'
-                  >
-                    {link.label}
-                  </button>
-                ) : (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className='text-base text-[#4B5563] transition-colors hover:text-[#1F2937]'
-                  >
-                    {link.label}
-                  </a>
-                )
-              ))}
+                {NAV_LINKS.map((link) =>
+                  link.href.startsWith('/#') ? (
+                    <button
+                      key={link.href}
+                      onClick={() => {
+                        scrollTo(link.href.replace('/#', '#'));
+                        setMobileOpen(false);
+                      }}
+                      className='text-base text-left text-[#4B5563] transition-colors hover:text-[#1F2937]'
+                    >
+                      {link.label}
+                    </button>
+                  ) : (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      className='text-base text-[#4B5563] transition-colors hover:text-[#1F2937]'
+                    >
+                      {link.label}
+                    </a>
+                  ),
+                )}
               </nav>
               <div className='mt-8 flex flex-col gap-3'>
                 <a
