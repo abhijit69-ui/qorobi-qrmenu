@@ -5,8 +5,10 @@ export const SITE = {
     'Multilingual QR menus, real-time ordering, and kitchen management — no app required. Built for restaurants in Southeast Asia.',
   url: 'https://qorobi.vercel.app', // TODO: update to https://qorobi.com after domain purchase
   appUrl: 'https://qorobi.vercel.app', // TODO: update to https://app.qorobi.com after domain purchase
-  email: 'hello@qorobi.io',
+  email: 'support.qorobi@gmail.com',
   twitter: '@qorobi',
+  instagram: '@qorobi',
+  facebook: 'qorobi',
 };
 
 export const NAV_LINKS = [
