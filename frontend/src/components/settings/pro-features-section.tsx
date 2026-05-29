@@ -3,6 +3,7 @@
 import { useFeature } from '@/hooks/use-feature';
 import { UpgradeCTA } from './upgrade-cta';
 import { Section } from './section';
+import { Star } from 'lucide-react';
 
 export function ProFeaturesSection() {
   const hasWhiteLabel = useFeature('has_white_label');
@@ -13,7 +14,7 @@ export function ProFeaturesSection() {
   if (hasWhiteLabel && hasCustomDomain && hasRbac) return null;
 
   return (
-    <Section title="Pro Features" description="Unlock advanced features by upgrading your plan.">
+    <Section id="pro-features" icon={Star} title="Pro Features" description="Unlock advanced features by upgrading your plan.">
       <div className="space-y-3">
         {!hasWhiteLabel && (
           <UpgradeCTA

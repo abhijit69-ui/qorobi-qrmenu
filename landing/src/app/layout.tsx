@@ -44,6 +44,10 @@ export const metadata: Metadata = {
     'online ordering',
     'contactless menu',
   ],
+  icons: {
+    icon: '/favicon.png',
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export default function RootLayout({

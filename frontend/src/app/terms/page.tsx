@@ -8,7 +8,7 @@ export default function TermsPage() {
 
       <h2>1. Acceptance of Terms</h2>
       <p>
-        By accessing or using Qorobi ("Service"), you agree to be bound by these Terms of Service.
+        By accessing or using Qorobi (&quot;Service&quot;), you agree to be bound by these Terms of Service.
         If you do not agree, do not use the Service.
       </p>
 
@@ -40,7 +40,7 @@ export default function TermsPage() {
 
       <h2>6. Limitation of Liability</h2>
       <p>
-        The Service is provided "as is". To the maximum extent permitted by law, Qorobi is not
+        The Service is provided &quot;as is&quot;. To the maximum extent permitted by law, Qorobi is not
         liable for indirect, incidental, or consequential damages arising from your use of the Service.
       </p>
 
@@ -52,7 +52,7 @@ export default function TermsPage() {
 
       <h2>8. Contact</h2>
       <p>
-        Questions? Email us at <a href="mailto:support@qorobi.io">support@qorobi.io</a>.
+        Questions? Email us at <a href="mailto:support.qorobi@gmail.com">support.qorobi@gmail.com</a>.
       </p>
     </main>
   );

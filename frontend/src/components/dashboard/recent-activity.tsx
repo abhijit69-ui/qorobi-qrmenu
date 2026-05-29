@@ -4,9 +4,7 @@ import {
   QrCode,
   RefreshCw,
   CreditCard,
-  ArrowRight,
 } from 'lucide-react';
-import Link from 'next/link';
 
 const activities = [
   {
