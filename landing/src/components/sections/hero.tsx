@@ -18,13 +18,13 @@ export default function HeroSection() {
       <div className='absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-[radial-gradient(ellipse_at_center,rgba(217,119,6,0.08),transparent_70%)] pointer-events-none' />
 
       {/* Bottom warm glow */}
-      <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-64 bg-gradient-to-t from-amber-600/5 to-transparent pointer-events-none' />
+      <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-64 bg-linear-to-t from-amber-600/5 to-transparent pointer-events-none' />
 
       {/* Subtle background pattern */}
       <div className='absolute inset-0 bg-grid opacity-20' />
 
       <div className='relative z-10 mx-auto max-w-6xl px-6'>
-        <div className='grid items-center gap-12 lg:grid-cols-2 lg:gap-16'>
+        <div className='grid items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16'>
           {/* Left: Text */}
           <motion.div
             className='flex flex-col items-center text-center lg:items-start lg:text-left'
