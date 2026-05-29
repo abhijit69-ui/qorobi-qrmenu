@@ -12,85 +12,113 @@ export default function PrivacyPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 py-24 prose">
+      <main className="mx-auto max-w-3xl px-6 py-24 prose prose-gray max-w-none">
         <h1>Privacy Policy</h1>
-        <p className="lead">Last updated: May 2026</p>
+        <p className="lead">Last updated: May 28, 2026</p>
 
-        <h2>1. Information We Collect</h2>
-        <p>We collect the following data:</p>
+        <h2>Introduction</h2>
+        <p>Welcome to Qorobi.</p>
+        <p>Qorobi is a restaurant operations and multilingual QR menu SaaS platform operated by Abhijit Nath ("we", "our", "us"). This Privacy Policy explains how we collect, use, store, and protect information when you use our website, dashboard, and services.</p>
+        <p>By using Qorobi, you agree to the practices described in this Privacy Policy.</p>
+
+        <h2>Business Information</h2>
+        <p>
+          Qorobi<br />
+          Operated by Abhijit Nath<br />
+          Dekapara, Borjhar, Guwahati, Assam 781015, India<br />
+          Support Email: <a href="mailto:support.qorobi@gmail.com">support.qorobi@gmail.com</a>
+        </p>
+
+        <h2>Information We Collect</h2>
+
+        <h3>Information Provided by Restaurant Owners</h3>
+        <p>When restaurant owners create an account or use Qorobi, we may collect:</p>
         <ul>
-          <li><strong>Account data:</strong> email address, name, and authentication identifiers (via Clerk)</li>
-          <li><strong>Business data:</strong> restaurant name, address, phone, menu content, and branding</li>
-          <li><strong>Analytics data:</strong> anonymized scan events (hashed IP, visitor ID, language, referrer), item views, and page visits</li>
-          <li><strong>Billing data:</strong> subscription plan, payment history (processed by Paddle — we never see or store card details)</li>
+          <li>Name</li>
+          <li>Email address</li>
+          <li>Restaurant/business information</li>
+          <li>Branch details</li>
+          <li>Uploaded logos and menu images</li>
+          <li>Subscription and billing information</li>
+          <li>Support communications</li>
         </ul>
 
-        <h2>2. How We Use Your Data</h2>
+        <h3>Public Customer Menu Usage Data</h3>
+        <p>When customers scan QR codes and browse menus, we may collect limited technical information such as:</p>
         <ul>
-          <li>To deliver and improve the Service (menus, ordering, analytics)</li>
-          <li>To process billing and manage subscriptions</li>
-          <li>To send transactional emails (order confirmations, trial expiry reminders)</li>
-          <li>To analyze usage patterns and improve product features</li>
-          <li>To detect and prevent abuse or unauthorized access</li>
+          <li>Device type</li>
+          <li>Browser type</li>
+          <li>Language preference</li>
+          <li>Approximate region</li>
+          <li>Anonymous analytics identifiers</li>
+          <li>Menu interaction data</li>
         </ul>
+        <p>We do not require customers to create accounts to browse restaurant menus.</p>
 
-        <h2>3. Third-Party Processors</h2>
-        <p>We use the following third-party services to operate the platform:</p>
+        <h2>Analytics &amp; Tracking</h2>
+        <p>Qorobi uses analytics systems to improve platform performance and restaurant insights. Analytics may include:</p>
         <ul>
-          <li><strong>Clerk</strong> — authentication and user management</li>
-          <li><strong>Paddle</strong> — billing, payment processing, tax compliance (Merchant of Record)</li>
-          <li><strong>Cloudinary</strong> — image hosting and optimization</li>
-          <li><strong>Sentry</strong> — error tracking and performance monitoring</li>
-          <li><strong>Upstash (Redis)</strong> — caching and real-time event queuing</li>
-          <li><strong>Neon (PostgreSQL)</strong> — database hosting</li>
+          <li>QR scan counts</li>
+          <li>Menu item views</li>
+          <li>Language usage statistics</li>
+          <li>Visitor activity trends</li>
+          <li>Session-level interaction analytics</li>
         </ul>
-        <p>Each processor has been vetted for compliance with applicable data protection laws.</p>
+        <p>We use privacy-conscious methods where reasonably possible, including hashed identifiers and aggregated analytics.</p>
 
-        <h2>4. Data Retention</h2>
-        <p>
-          Account data is retained for the duration of your subscription and deleted within 30 days
-          of account deletion. Analytics data is retained in aggregated form for up to 2 years for
-          product improvement purposes. You can request deletion at any time.
-        </p>
-
-        <h2>5. Your Rights</h2>
-        <p>You have the right to:</p>
+        <h2>Cookies &amp; Local Storage</h2>
+        <p>Qorobi may use cookies, local storage, and similar technologies to:</p>
         <ul>
-          <li>Access the personal data we hold about you</li>
-          <li>Correct any inaccurate data</li>
-          <li>Request deletion of your data</li>
-          <li>Withdraw consent where processing is based on consent</li>
-          <li>Data portability</li>
+          <li>Maintain user sessions</li>
+          <li>Improve performance</li>
+          <li>Remember preferences</li>
+          <li>Provide analytics</li>
+          <li>Enhance user experience</li>
         </ul>
-        <p>
-          To exercise these rights, email us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-          We will respond within 30 days.
-        </p>
+        <p>By using Qorobi, you consent to the use of these technologies.</p>
 
-        <h2>6. GDPR and PDPA Compliance</h2>
-        <p>
-          Qorobi complies with the EU General Data Protection Regulation (GDPR) for users in the
-          European Economic Area and the Personal Data Protection Act (PDPA) for users in Thailand,
-          Singapore, Indonesia, Malaysia, Vietnam, and the UAE.
-        </p>
+        <h2>Payment Processing</h2>
+        <p>Payments and subscription billing are processed securely by Paddle, our Merchant of Record.</p>
+        <p>Qorobi does not directly store or process full payment card information.</p>
+        <p>Paddle may collect billing-related information including payment method details, billing address, tax information, and transaction records in accordance with their own policies.</p>
 
-        <h2>7. Data Selling</h2>
-        <p>
-          We do not sell your personal data to third parties. Period.
-        </p>
+        <h2>Third-Party Services</h2>
+        <p>Qorobi uses trusted third-party service providers to operate the platform, including but not limited to:</p>
+        <ul>
+          <li><strong>Clerk</strong> — authentication services</li>
+          <li><strong>Neon</strong> — database hosting</li>
+          <li><strong>Upstash</strong> — Redis infrastructure and caching</li>
+          <li><strong>Cloudinary</strong> — image hosting and uploads</li>
+          <li><strong>Paddle</strong> — subscription billing and payment processing</li>
+          <li><strong>Vercel</strong> — frontend hosting</li>
+          <li><strong>Railway and/or Render</strong> — backend hosting infrastructure</li>
+        </ul>
+        <p>These providers may process limited information necessary for providing their services.</p>
 
-        <h2>8. Security</h2>
-        <p>
-          We implement industry-standard security measures including encryption in transit (TLS 1.3),
-          encryption at rest, and regular security audits. However, no online service is 100% secure,
-          and we cannot guarantee absolute security.
-        </p>
+        <h2>Uploaded Content</h2>
+        <p>Restaurant owners may upload restaurant logos, food images, menu images, and branding assets.</p>
+        <p>Restaurant owners are responsible for ensuring they have the legal right to upload and use such content.</p>
 
-        <h2>9. Contact</h2>
-        <p>
-          For privacy-related inquiries, contact us at{' '}
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-        </p>
+        <h2>Data Retention</h2>
+        <p>We retain information for as long as necessary to provide the service, maintain platform functionality, comply with legal obligations, resolve disputes, and enforce agreements.</p>
+        <p>We may delete inactive or expired accounts and associated data after reasonable retention periods.</p>
+
+        <h2>Data Security</h2>
+        <p>We implement reasonable technical and organizational measures to protect information from unauthorized access, loss, misuse, or disclosure.</p>
+        <p>However, no internet-based service can guarantee absolute security.</p>
+
+        <h2>Children&apos;s Privacy</h2>
+        <p>Qorobi's public restaurant menus may be accessed by users of any age. However, restaurant owner accounts and subscription services are intended for business and operational use.</p>
+
+        <h2>International Users</h2>
+        <p>Qorobi may process and store data using infrastructure located in multiple countries through our service providers. By using Qorobi, you consent to such processing and transfers.</p>
+
+        <h2>Changes to This Privacy Policy</h2>
+        <p>We may update this Privacy Policy from time to time. Updated versions will be posted on this page with a revised "Last updated" date.</p>
+        <p>Continued use of Qorobi after changes constitutes acceptance of the updated policy.</p>
+
+        <h2>Contact</h2>
+        <p>For privacy-related questions or requests, contact: <a href="mailto:support.qorobi@gmail.com">support.qorobi@gmail.com</a></p>
       </main>
       <Footer />
     </>

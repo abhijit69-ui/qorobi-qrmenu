@@ -82,7 +82,7 @@ export function AnalyticsProvider({
       language,
       referrer,
     });
-  }, [isPreview, branchId, language]);
+  }, [isPreview, branchId]); // language intentionally excluded — scan fires once on mount
 
   function trackView(itemId: string) {
     if (isPreview) return; // silent no-op in preview mode

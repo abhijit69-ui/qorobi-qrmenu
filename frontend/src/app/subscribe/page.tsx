@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useClerk } from '@clerk/nextjs';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import {
   Check,
@@ -22,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { SUBSCRIPTION_PLANS } from '@/lib/constants';
 import { useCreateCheckout, getBillingStatus } from '@/lib/api/billing';
+import { syncOwner } from '@/lib/api/auth';
 import { openCheckout } from '@/lib/paddle';
 import { toast } from 'sonner';
 
@@ -151,10 +153,26 @@ const TRUST_ITEMS = [
 ];
 
 export default function SubscribePage() {
-  const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const searchParams = useSearchParams();
+  const paramPlan = searchParams.get('plan') as PlanKey | null;
+  const paramCycle = searchParams.get('cycle') as BillingCycle | null;
+
+  const [cycle, setCycle] = useState<BillingCycle>(
+    paramCycle === 'annual' ? 'annual' : 'monthly',
+  );
   const [pendingPlan, setPendingPlan] = useState<PlanKey | null>(null);
   const checkout = useCreateCheckout();
   const { session } = useClerk();
+
+  // Ensure the Owner row exists in our DB (idempotent — safe to call on every mount).
+  // This covers the case where the user just completed Clerk sign-up and was
+  // redirected here before POST /auth/me was ever called.
+  useEffect(() => {
+    syncOwner().catch(() => {
+      // If it fails (e.g. network blip) the checkout call will fail too and
+      // surface a proper error then. No need to block the UI here.
+    });
+  }, []);
 
   const handleChoosePlan = useCallback(
     async (plan: PlanKey) => {
@@ -350,6 +368,7 @@ export default function SubscribePage() {
               const plan = SUBSCRIPTION_PLANS[key];
               const meta = PLAN_META[key];
               const isGrowth = key === 'growth';
+              const isPreSelected = paramPlan ? key === paramPlan : isGrowth;
               const displayPrice = getDisplayPrice(plan, cycle);
               const PlanIcon = meta.icon;
 
@@ -358,12 +377,12 @@ export default function SubscribePage() {
                   key={key}
                   className={cn(
                     'relative rounded-2xl border p-4 flex flex-col bg-card h-full',
-                    isGrowth
+                    isPreSelected
                       ? 'border-amber-400 shadow-lg ring-1 ring-amber-400/40 bg-linear-to-b from-amber-50/60 to-card'
                       : 'border-border',
                   )}
                 >
-                  {isGrowth && (
+                  {isPreSelected && (
                     <div className='absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap'>
                       <Badge className='bg-amber-400 text-amber-900 hover:bg-amber-400 gap-1 text-[10px] px-2 py-0.5 font-bold shadow-sm'>
                         <Star className='h-2.5 w-2.5 fill-amber-900' /> MOST
@@ -427,7 +446,7 @@ export default function SubscribePage() {
                         <Check
                           className={cn(
                             'h-3.5 w-3.5 shrink-0',
-                            isGrowth ? 'text-amber-500' : 'text-primary',
+                            isPreSelected ? 'text-amber-500' : 'text-primary',
                           )}
                         />
                         <span className='text-foreground'>{f.label}</span>
@@ -444,10 +463,10 @@ export default function SubscribePage() {
                   <Button
                     onClick={() => handleChoosePlan(key)}
                     disabled={pendingPlan !== null}
-                    variant={isGrowth ? 'default' : 'outline'}
+                    variant={isPreSelected ? 'default' : 'outline'}
                     className={cn(
                       'w-full h-9 text-sm font-semibold',
-                      isGrowth &&
+                      isPreSelected &&
                         'bg-amber-500 hover:bg-amber-600 text-white border-0',
                     )}
                   >
@@ -491,6 +510,16 @@ export default function SubscribePage() {
               </div>
             ))}
           </div>
+
+          {/* Legal links — required for Paddle KYB */}
+          <p className='text-center text-[11px] text-muted-foreground pb-4'>
+            By subscribing you agree to our{' '}
+            <a href='https://qorobi.vercel.app/terms' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Terms of Service</a>
+            {' · '}
+            <a href='https://qorobi.vercel.app/privacy' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Privacy Policy</a>
+            {' · '}
+            <a href='https://qorobi.vercel.app/refund' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Refund Policy</a>
+          </p>
         </div>
       </main>
     </div>

@@ -12,51 +12,43 @@ export default function RefundPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-3xl px-6 py-24 prose">
+      <main className="mx-auto max-w-3xl px-6 py-24 prose prose-gray max-w-none">
         <h1>Refund Policy</h1>
-        <p className="lead">Last updated: May 2026</p>
+        <p className="lead">Last updated: May 28, 2026</p>
 
-        <h2>Billing and Merchant of Record</h2>
-        <p>
-          All billing is handled by <strong>Paddle</strong> as Merchant of Record. Paddle processes
-          payments, handles tax compliance (VAT, GST, SST), and manages invoicing. Your payment data
-          is handled securely by Paddle — we never see or store your card details.
-        </p>
+        <h2>Overview</h2>
+        <p>Qorobi offers subscription-based SaaS services for restaurants and hospitality businesses.</p>
+        <p>Payments are processed securely by Paddle, our Merchant of Record.</p>
+
+        <h2>Refund Eligibility</h2>
+        <p>First-time subscription purchases are eligible for a refund if requested within 7 days of the initial payment date.</p>
+        <p>Refund requests submitted after the 7-day period may not be eligible for refunds.</p>
 
         <h2>Free Trial</h2>
-        <p>
-          The Growth plan includes a <strong>14-day free trial</strong> with no credit card required.
-          You won&apos;t be charged until the trial ends. You can cancel at any time during the trial
-          period with no obligation.
-        </p>
+        <p>The Growth plan includes a <strong>14-day free trial</strong>. No payment is required during the trial period.</p>
+        <p>You will only be charged when the trial ends and you choose to continue. You are responsible for canceling before the trial ends if you do not wish to continue with a paid subscription.</p>
 
-        <h2>Subscription Cancellation</h2>
-        <p>
-          You can cancel your subscription at any time from the Billing page in your dashboard.
-          Your plan stays active until the end of the current billing period — there are no partial
-          refunds for unused time within a billing period.
-        </p>
+        <h2>Renewals</h2>
+        <p>Subscription renewals, recurring charges, upgrades, and partial billing periods are generally non-refundable.</p>
 
-        <h2>Refund Requests</h2>
-        <p>
-          If you believe you were charged in error or are unsatisfied with the Service, contact us at{' '}
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a> within 7 days of the charge. We will review
-          your request and, if approved, process a refund through Paddle. Refunds typically appear in
-          5–10 business days depending on your payment method and bank.
-        </p>
+        <h2>Cancellation</h2>
+        <p>Users may cancel subscriptions at any time through the Paddle customer portal or available billing settings.</p>
+        <p>Cancellation prevents future renewals but does not automatically trigger refunds.</p>
 
-        <h2>Non-Refundable Items</h2>
+        <h2>Abuse &amp; Fraud Prevention</h2>
+        <p>Qorobi reserves the right to deny refund requests in cases involving:</p>
         <ul>
-          <li>Partial months of service are non-refundable</li>
-          <li>Setup or customization fees (if applicable) are non-refundable</li>
+          <li>abuse of the platform</li>
+          <li>repeated refund requests</li>
+          <li>fraudulent activity</li>
+          <li>policy violations</li>
         </ul>
 
+        <h2>Processing Time</h2>
+        <p>Approved refunds may take several business days to appear depending on the payment provider or financial institution.</p>
+
         <h2>Contact</h2>
-        <p>
-          For refund requests or billing questions, email{' '}
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-          We typically respond within 24 hours.
-        </p>
+        <p>To request a refund, contact: <a href="mailto:support.qorobi@gmail.com">support.qorobi@gmail.com</a></p>
       </main>
       <Footer />
     </>

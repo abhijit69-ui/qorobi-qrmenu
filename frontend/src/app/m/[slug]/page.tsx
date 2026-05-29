@@ -145,7 +145,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
             </p>
             <p className='text-xs text-gray-400'>
               Powered by{' '}
-              <a href='https://qorobi.io' target='_blank' rel='noopener noreferrer' className='font-semibold text-gray-500 hover:text-gray-700 transition-colors'>
+              <a href='https://qorobi-landing.vercel.app' target='_blank' rel='noopener noreferrer' className='font-semibold text-gray-500 hover:text-gray-700 transition-colors'>
                 Qorobi
               </a>
             </p>

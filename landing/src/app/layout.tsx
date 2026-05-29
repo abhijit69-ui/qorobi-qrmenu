@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     title: 'Qorobi — The QR Menu Built for Modern Restaurants',
     description:
       'Multilingual QR menus, real-time ordering, and kitchen management. No app required.',
-    url: 'https://qorobi.io',
+    url: 'https://qorobi.vercel.app',
     siteName: 'Qorobi',
     type: 'website',
     locale: 'en_US',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
       'Multilingual QR menus, real-time ordering, and kitchen management. No app required.',
   },
   robots: { index: true, follow: true },
-  metadataBase: new URL('https://qorobi.io'),
+  metadataBase: new URL('https://qorobi.vercel.app'),
   keywords: [
     'QR menu',
     'digital menu',

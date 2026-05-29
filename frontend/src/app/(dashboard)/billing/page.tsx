@@ -17,7 +17,6 @@ import { useBilling, useCreateCheckout, useChangePlan } from '@/lib/api/billing'
 import { useCurrentPlan } from '@/hooks/use-feature';
 import { SUBSCRIPTION_PLANS } from '@/lib/constants';
 import { openCheckout } from '@/lib/paddle';
-import { toast } from 'sonner';
 
 type PlanKey = keyof typeof SUBSCRIPTION_PLANS;
 type BillingCycle = 'monthly' | 'annual';
@@ -62,8 +61,6 @@ export default function BillingPage() {
         if (result?.transaction_id) {
           await openCheckout(result.transaction_id);
         }
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Failed to start checkout');
       } finally {
         setPendingPlan(null);
       }
@@ -76,8 +73,6 @@ export default function BillingPage() {
       setPendingPlan(key);
       try {
         await changePlan.mutateAsync(getPriceId(key, cycle));
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Failed to change plan');
       } finally {
         setPendingPlan(null);
       }
