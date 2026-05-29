@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, Suspense } from 'react';
 import { useClerk } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
@@ -153,6 +153,14 @@ const TRUST_ITEMS = [
 ];
 
 export default function SubscribePage() {
+  return (
+    <Suspense>
+      <SubscribeContent />
+    </Suspense>
+  );
+}
+
+function SubscribeContent() {
   const searchParams = useSearchParams();
   const paramPlan = searchParams.get('plan') as PlanKey | null;
   const paramCycle = searchParams.get('cycle') as BillingCycle | null;
@@ -254,7 +262,7 @@ export default function SubscribePage() {
           {/* Logo (sits in the navbar row visually) */}
           <div className='flex items-center gap-2 mb-8 lg:mb-12'>
             <Image
-              src='/qorobi-logo.svg'
+              src='/snail.svg'
               alt=''
               width={32}
               height={32}

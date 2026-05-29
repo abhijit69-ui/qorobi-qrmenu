@@ -103,7 +103,7 @@ export function AppSidebar() {
         <div className='flex items-center gap-3'>
           <div className='w-8 h-8 rounded-lg flex items-center justify-center shrink-0'>
             <Image
-              src='/qorobi-logo.svg'
+              src='/snail.svg'
               alt='Qorobi'
               width={32}
               height={32}

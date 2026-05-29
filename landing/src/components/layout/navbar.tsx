@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ import { useSmoothScroll } from '@/components/layout/smooth-scroll-provider';
 
 export default function Navbar() {
   const { scrollTo, scrollY } = useSmoothScroll();
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
@@ -59,13 +61,23 @@ export default function Navbar() {
           <nav className='hidden items-center gap-8 md:flex'>
             {NAV_LINKS.map((link) =>
               link.href.startsWith('/#') ? (
-                <button
-                  key={link.href}
-                  onClick={() => scrollTo(link.href.replace('/#', '#'))}
-                  className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
-                >
-                  {link.label}
-                </button>
+                pathname === '/' ? (
+                  <button
+                    key={link.href}
+                    onClick={() => scrollTo(link.href.replace('/#', '#'))}
+                    className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
+                  >
+                    {link.label}
+                  </button>
+                ) : (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className='text-sm text-[#6B7280] transition-colors hover:text-[#1F2937]'
+                  >
+                    {link.label}
+                  </a>
+                )
               ) : (
                 <a
                   key={link.href}
@@ -154,16 +166,27 @@ export default function Navbar() {
               <nav className='flex flex-col gap-4'>
                 {NAV_LINKS.map((link) =>
                   link.href.startsWith('/#') ? (
-                    <button
-                      key={link.href}
-                      onClick={() => {
-                        scrollTo(link.href.replace('/#', '#'));
-                        setMobileOpen(false);
-                      }}
-                      className='text-base text-left text-[#4B5563] transition-colors hover:text-[#1F2937]'
-                    >
-                      {link.label}
-                    </button>
+                    pathname === '/' ? (
+                      <button
+                        key={link.href}
+                        onClick={() => {
+                          scrollTo(link.href.replace('/#', '#'));
+                          setMobileOpen(false);
+                        }}
+                        className='text-base text-left text-[#4B5563] transition-colors hover:text-[#1F2937]'
+                      >
+                        {link.label}
+                      </button>
+                    ) : (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileOpen(false)}
+                        className='text-base text-[#4B5563] transition-colors hover:text-[#1F2937]'
+                      >
+                        {link.label}
+                      </a>
+                    )
                   ) : (
                     <a
                       key={link.href}
