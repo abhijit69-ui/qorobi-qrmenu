@@ -32,8 +32,7 @@ export default function RefundPage() {
 
       <h2 id='free-trial'>Free Trial</h2>
       <p>
-        The Growth plan includes a <strong>14-day free trial</strong>. No
-        payment is required during the trial period.
+        The Growth plan includes a <strong>14-day free trial</strong>. A valid payment method is required to start the trial, but you will not be charged until the trial period ends.
       </p>
       <p>
         You will only be charged when the trial ends and you choose to continue.

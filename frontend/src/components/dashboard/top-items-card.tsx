@@ -17,15 +17,15 @@ export function TopItemsCard({ items, showViewAll = true }: TopItemsCardProps) {
   const max = items[0]?.view_count ?? 1;
 
   return (
-    <Card className='flex flex-col'>
+    <Card className='flex flex-col h-full'>
       <CardHeader className='pb-2 flex flex-row items-center justify-between shrink-0'>
         <div>
           <CardTitle className='text-sm font-semibold'>Top Menu Items</CardTitle>
           <p className='text-xs text-muted-foreground'>Most viewed</p>
         </div>
       </CardHeader>
-      <CardContent className='px-4 pb-0 flex flex-col min-h-0'>
-        <div className='overflow-y-auto max-h-[280px] space-y-4 pr-1'>
+      <CardContent className='px-4 pb-0 flex flex-col flex-1 min-h-0'>
+        <div className='flex-1 overflow-y-auto space-y-4 pr-1'>
           {items.length === 0 ? (
             <p className='text-sm text-muted-foreground text-center py-6'>
               No data yet. Share your QR code to start tracking.

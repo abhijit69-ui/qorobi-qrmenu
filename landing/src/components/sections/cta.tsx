@@ -9,10 +9,10 @@ import { fadeInUp, staggerContainer } from '@/lib/animation';
 const paymentMethods = [
   { name: 'Visa', icon: 'VISA' },
   { name: 'Mastercard', icon: 'MC' },
-  { name: 'GrabPay', icon: 'GP' },
-  { name: 'Apple Pay', icon: 'AP' },
-  { name: 'Google Pay', icon: 'GP' },
-  { name: 'PayPal', icon: 'PP' },
+  { name: 'Amex', icon: 'AMEX' },
+  { name: 'Apple Pay', icon: 'Apple Pay' },
+  { name: 'Google Pay', icon: 'Google Pay' },
+  { name: 'PayPal', icon: 'PayPal' },
 ];
 
 export default function CTASection() {
@@ -40,7 +40,7 @@ export default function CTASection() {
           variants={fadeInUp}
           className="mt-4 text-[#9CA3AF] max-w-md"
         >
-          No credit card required. Set up in under 5 minutes.
+          No commitment. Set up in under 5 minutes.
         </motion.p>
 
         <motion.div variants={fadeInUp} className="mt-8">
@@ -59,18 +59,18 @@ export default function CTASection() {
           variants={fadeInUp}
           className="mt-4 text-xs text-[#6B7280]"
         >
-          14-day free trial &middot; No credit card required &middot; Cancel anytime
+          14-day free trial &middot; Cancel anytime
         </motion.p>
 
         {/* Payment methods */}
         <motion.div
           variants={fadeInUp}
-          className="mt-10 flex items-center gap-4"
+          className="mt-10 flex flex-wrap justify-center items-center gap-2"
         >
           {paymentMethods.map((pm) => (
             <span
               key={pm.name}
-              className="rounded-md border border-[#374151] bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold text-[#6B7280]"
+              className="whitespace-nowrap rounded-md border border-[#374151] bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold text-[#6B7280]"
               title={pm.name}
             >
               {pm.icon}
@@ -79,7 +79,7 @@ export default function CTASection() {
         </motion.div>
         <motion.p
           variants={fadeInUp}
-          className="mt-2 text-[10px] text-[#4B5563]"
+          className="mt-2 text-[11px] text-[#6B7280]"
         >
           Secure payments powered by Paddle
         </motion.p>

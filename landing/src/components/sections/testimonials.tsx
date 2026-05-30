@@ -43,7 +43,7 @@ export default function TestimonialsSection() {
             Loved by restaurant owners
           </h2>
           <p className='mt-4 text-[#6B7280]'>
-            Real stories from real operators in Southeast Asia.
+            Sample Testimonials (for demonstration purposes)
           </p>
         </motion.div>
 

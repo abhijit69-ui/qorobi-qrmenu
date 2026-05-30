@@ -38,8 +38,11 @@ export default function HeroSection() {
               className='mb-6 inline-flex items-center gap-2 rounded-full border border-amber-600/20 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-700'
             >
               <span className='h-1.5 w-1.5 rounded-full bg-amber-500' />
-              No app required &middot; No reprinting &middot; No language
-              barriers
+              QR Menus
+              <span className='h-1.5 w-1.5 rounded-full bg-amber-500' />
+              6 Languages
+              <span className='h-1.5 w-1.5 rounded-full bg-amber-500' />
+              Live Ordering
             </motion.div>
 
             {/* Headline */}
@@ -89,8 +92,7 @@ export default function HeroSection() {
               variants={fadeInUp}
               className='mt-6 text-xs text-[#9CA3AF]'
             >
-              14-day free trial &middot; No credit card required &middot; Cancel
-              anytime
+              14-day free trial &middot; Cancel anytime
             </motion.p>
           </motion.div>
 

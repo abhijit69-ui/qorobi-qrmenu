@@ -12,7 +12,8 @@ const features = [
     icon: Languages,
     title: 'Multilingual Menus',
     description:
-      '6 languages with automatic detection and RTL support for Arabic. Customers read in their own language instantly.',
+      'Add your menu in up to 6 SEA languages — English, Thai, Indonesian, Malay, Vietnamese, and Arabic (with RTL support). Customers switch languages with one tap.',
+    image: '/assets/multi.png',
   },
   {
     id: 'qr',
@@ -20,6 +21,7 @@ const features = [
     title: 'QR Generation',
     description:
       'High-resolution PNG & SVG, print-ready, with permanent slug locks. Generate unique QR codes for every branch.',
+    image: '/assets/qr.png',
   },
   {
     id: 'realtime',
@@ -27,6 +29,7 @@ const features = [
     title: 'Real-time Updates',
     description:
       'Change a price or mark item sold out — live in seconds across all menus. No reprinting, no delays.',
+    image: '/assets/realtime.png',
   },
   {
     id: 'analytics',
@@ -34,6 +37,7 @@ const features = [
     title: 'Analytics Dashboard',
     description:
       "Scans, unique visitors, top items, peak hours. Know exactly what works and what doesn't.",
+    image: '/assets/anal2.png',
   },
   {
     id: 'branches',
@@ -41,6 +45,7 @@ const features = [
     title: 'Multi-Branch Management',
     description:
       'Manage all your locations from one dashboard with per-branch menus, analytics, and QR codes.',
+    image: '/assets/bra.png',
   },
 ];
 
@@ -167,7 +172,7 @@ export default function HowItWorksSection() {
                   className='rounded-2xl overflow-hidden shadow-xl shadow-amber-600/5 ring-1 ring-[#E8DFD1]'
                 >
                   <Image
-                    src='/assets/placeholder.png'
+                    src={feature.image}
                     alt={`${feature.title} screenshot`}
                     width={500}
                     height={375}

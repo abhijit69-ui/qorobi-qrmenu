@@ -96,7 +96,7 @@ export const PLANS = [
 export const FAQ = [
   {
     q: 'Is a credit card required for the free trial?',
-    a: 'No. The 14-day Growth trial starts immediately — no card required. You only add payment details if you decide to continue after the trial.',
+    a: 'Yes — a card is required to start the 14-day trial, but you won\'t be charged until the trial ends. You can cancel anytime before that and you\'ll never pay a thing.',
   },
   {
     q: 'What languages are supported?',
@@ -107,12 +107,16 @@ export const FAQ = [
     a: 'Yes, on Growth and Pro plans. Customers browse the menu, add items to a cart, and place an order. You get a real-time cashier dashboard and kitchen display.',
   },
   {
+    q: 'Does the ordering system handle payments?',
+    a: 'No — and that\'s intentional. Qorobi handles order capture and kitchen routing; payment is collected by your staff using your existing cash, card terminal, or any method you already use. Customers see a full itemised breakdown with totals before placing their order.',
+  },
+  {
     q: 'What happens when my trial ends?',
-    a: "You'll receive an email reminder 3 days before. If you don't add a payment method, your account moves to read-only mode — your menu data is never deleted.",
+    a: "You'll receive an email reminder before your trial ends. If you choose not to continue, your account is canceled and your public menu is taken offline — your data stays safe in case you return.",
   },
   {
     q: 'Is there a limit on menu items?',
-    a: 'Starter plans support up to 75 items. Growth and Pro plans have no item limit.',
+    a: 'The Starter plan supports up to 75 items — plenty for most single-location menus. Upgrade to Growth or Pro for unlimited items across all your branches.',
   },
   {
     q: 'Do you support multiple locations?',
@@ -123,15 +127,11 @@ export const FAQ = [
     a: 'Download your QR as a high-resolution PNG or SVG from the dashboard and print it yourself, or use our print-ready card template.',
   },
   {
-    q: 'Can I use my own domain?',
-    a: 'Custom domains are coming soon on the Pro plan. Currently all menus are served at qorobi.io/m/your-branch.',
-  },
-  {
     q: 'How do I cancel my subscription?',
     a: 'Cancel anytime from the Billing page in your dashboard. Your plan stays active until the end of the billing period — no partial refunds, no surprises.',
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'Visa, Mastercard, Amex, Apple Pay, Google Pay, GrabPay, and PayPal. Billing is handled by Paddle as Merchant of Record.',
+    a: 'Visa, Mastercard, Amex, PayPal, Apple Pay, and Google Pay. Billing is handled by Paddle as Merchant of Record.',
   },
 ];

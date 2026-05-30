@@ -79,7 +79,7 @@ export default function DemoSection() {
               {/* The QR card */}
               <div className='relative rounded-2xl overflow-hidden shadow-2xl shadow-amber-600/10 ring-1 ring-[#E8DFD1]'>
                 <Image
-                  src='/assets/qr-card-yangnan.webp'
+                  src='/assets/qr-card-yangnan_1.png'
                   alt='Qorobi QR menu card on a restaurant table'
                   width={400}
                   height={300}

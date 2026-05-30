@@ -5,7 +5,6 @@ import { PageHeader } from '@/components/dashboard/page-header';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { TopItemsCard } from '@/components/dashboard/top-items-card';
 import { QuickActions } from '@/components/dashboard/quick-actions';
-import { RecentActivity } from '@/components/dashboard/recent-activity';
 import { SubscriptionCard } from '@/components/dashboard/subscription-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QrCode, Users, Eye, Trophy } from 'lucide-react';
@@ -126,14 +125,14 @@ export default function OverviewPage() {
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4'>
           {isLoading ? (
             <>
-              <Skeleton className='h-[300px] rounded-xl' />
-              <Skeleton className='h-[300px] rounded-xl' />
+              <Skeleton className='h-[300px] rounded-xl lg:col-span-2' />
               <Skeleton className='h-[300px] rounded-xl' />
             </>
           ) : (
             <>
-              <TopItemsCard items={analytics?.top_items ?? []} />
-              <RecentActivity />
+              <div className='lg:col-span-2 h-full'>
+                <TopItemsCard items={analytics?.top_items ?? []} />
+              </div>
               <div className='flex flex-col gap-3 sm:gap-4'>
                 <QuickActions />
                 <SubscriptionCard />

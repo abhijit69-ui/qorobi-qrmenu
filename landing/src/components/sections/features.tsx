@@ -8,7 +8,7 @@ const features = [
   {
     icon: Languages,
     title: 'Multilingual menus',
-    description: '6 languages with automatic detection and RTL support for Arabic. Customers read in their own language.',
+    description: 'Add your menu in up to 6 SEA languages. Customers switch with one tap — including RTL support for Arabic.',
   },
   {
     icon: ShoppingCart,
@@ -84,7 +84,7 @@ export default function FeaturesSection() {
           <FeatureCard className="col-span-4 md:col-span-3 p-8 relative overflow-hidden">
             {/* Language badges */}
             <div className="flex flex-wrap gap-1.5 mb-6">
-              {['English', 'Thai', 'Indonesian', 'Arabic', 'Vietnamese', 'Korean'].map((lang) => (
+              {['English', 'Thai', 'Indonesian', 'Arabic', 'Vietnamese', 'Malay'].map((lang) => (
                 <span
                   key={lang}
                   className="rounded-md bg-[#F5EFE6] px-2.5 py-1 text-[11px] font-medium text-[#6B7280] transition-colors group-hover:bg-amber-50 group-hover:text-amber-700"
@@ -103,8 +103,8 @@ export default function FeaturesSection() {
           {/* ── Small card: QR Generation (col-span-1) ── */}
           <FeatureCard className="col-span-4 md:col-span-1 p-6">
             <QrCode className="mb-3 h-5 w-5 text-[#D97706]" />
-            <h3 className="text-sm font-semibold text-[#1F2937] mb-1.5">{features[2].title}</h3>
-            <p className="text-xs text-[#6B7280] leading-relaxed">{features[2].description}</p>
+            <h3 className="text-base font-semibold text-[#1F2937] mb-1.5">{features[2].title}</h3>
+            <p className="text-sm text-[#6B7280] leading-relaxed">{features[2].description}</p>
           </FeatureCard>
 
           {/* ── Medium card: Real-time ordering (col-span-2) ── */}
@@ -117,15 +117,15 @@ export default function FeaturesSection() {
           {/* ── Small card: Analytics (col-span-1) ── */}
           <FeatureCard className="col-span-4 md:col-span-1 p-6">
             <BarChart3 className="mb-3 h-5 w-5 text-[#D97706]" />
-            <h3 className="text-sm font-semibold text-[#1F2937] mb-1.5">{features[3].title}</h3>
-            <p className="text-xs text-[#6B7280] leading-relaxed">{features[3].description}</p>
+            <h3 className="text-base font-semibold text-[#1F2937] mb-1.5">{features[3].title}</h3>
+            <p className="text-sm text-[#6B7280] leading-relaxed">{features[3].description}</p>
           </FeatureCard>
 
           {/* ── Small card: Multiple branches (col-span-1) ── */}
           <FeatureCard className="col-span-4 md:col-span-1 p-6">
             <Building2 className="mb-3 h-5 w-5 text-[#D97706]" />
-            <h3 className="text-sm font-semibold text-[#1F2937] mb-1.5">{features[4].title}</h3>
-            <p className="text-xs text-[#6B7280] leading-relaxed">{features[4].description}</p>
+            <h3 className="text-base font-semibold text-[#1F2937] mb-1.5">{features[4].title}</h3>
+            <p className="text-sm text-[#6B7280] leading-relaxed">{features[4].description}</p>
           </FeatureCard>
 
           {/* ── Banner card: Instant updates (col-span-4) ── */}

@@ -6,7 +6,7 @@ import { SITE } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: `Pricing — ${SITE.name}`,
-  description: 'Simple, transparent pricing for every restaurant size. Start free, no credit card required.',
+  description: 'Simple, transparent pricing for every restaurant size. Start with a 14-day free trial.',
 };
 
 export default function PricingPage() {

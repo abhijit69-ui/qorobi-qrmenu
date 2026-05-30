@@ -157,20 +157,23 @@ export default function MenuPage() {
   }, [categories, fullMenu, visitedCountsMap]);
 
   // ── Mutations ─────────────────────────────────────────────────────
-  const createCategory = useCreateCategory(branchId ?? '');
-  const updateCategory = useUpdateCategory(branchId ?? '');
-  const deleteCategory = useDeleteCategory(branchId ?? '');
-  const reorderCategories = useReorderCategories(branchId ?? '');
-  const createItem = useCreateItem(branchId ?? '', activeCategory?.id ?? '');
-  const updateItem = useUpdateItem(branchId ?? '', activeCategory?.id ?? '');
-  const deleteItem = useDeleteItem(branchId ?? '', activeCategory?.id ?? '');
+  const slug = currentBranch?.slug;
+  const createCategory = useCreateCategory(branchId ?? '', slug);
+  const updateCategory = useUpdateCategory(branchId ?? '', slug);
+  const deleteCategory = useDeleteCategory(branchId ?? '', slug);
+  const reorderCategories = useReorderCategories(branchId ?? '', slug);
+  const createItem = useCreateItem(branchId ?? '', activeCategory?.id ?? '', slug);
+  const updateItem = useUpdateItem(branchId ?? '', activeCategory?.id ?? '', slug);
+  const deleteItem = useDeleteItem(branchId ?? '', activeCategory?.id ?? '', slug);
   const toggleAvailability = useToggleAvailability(
     branchId ?? '',
     activeCategory?.id ?? '',
+    slug,
   );
   const reorderItemsMutation = useReorderItems(
     branchId ?? '',
     activeCategory?.id ?? '',
+    slug,
   );
   const uploadImage = useUploadMenuImage(branchId ?? '');
 
