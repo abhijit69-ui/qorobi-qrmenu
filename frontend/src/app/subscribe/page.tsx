@@ -103,7 +103,7 @@ const PLAN_META: Record<
       { label: 'Ordering system' },
       { label: 'Kitchen dashboard' },
       { label: 'Advanced analytics' },
-      { label: 'Remove Qorobi branding' },
+      { label: 'White-label branding' },
     ],
   },
 };

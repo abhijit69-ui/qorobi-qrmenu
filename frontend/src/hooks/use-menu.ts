@@ -15,6 +15,7 @@ import {
   getFullMenu,
   reorderItems,
 } from '@/lib/api/menu';
+import { getApiErrorMessage } from '@/lib/api-error';
 import type { Category, MenuItem } from '@/types/api';
 
 // ─── Query Keys ───────────────────────────────────────────────────
@@ -153,7 +154,7 @@ export function useCreateItem(branchId: string, categoryId: string, slug?: strin
       revalidatePublicMenu(slug);
       toast.success('Item created');
     },
-    onError: () => toast.error('Failed to create item'),
+    onError: (e) => toast.error(getApiErrorMessage(e, 'Failed to create item')),
   });
 }
 
@@ -173,7 +174,7 @@ export function useUpdateItem(branchId: string, categoryId: string, slug?: strin
       revalidatePublicMenu(slug);
       toast.success('Item updated');
     },
-    onError: () => toast.error('Failed to update item'),
+    onError: (e) => toast.error(getApiErrorMessage(e, 'Failed to update item')),
   });
 }
 
