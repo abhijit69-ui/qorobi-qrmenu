@@ -115,6 +115,12 @@ export function BranchSettingsForm({
     },
   });
 
+  // Subscribe to dirtyFields so the Proxy tracks it and the submit handler
+  // can read accurate dirty state. Without this read during render, RHF's
+  // Proxy never activates tracking for `dirtyFields` and the submit handler
+  // sees an empty object — causing "Save Changes" to silently no-op.
+  const { dirtyFields } = form.formState;
+
   // Reset the form whenever the underlying branch row changes (after refetch
   // following a successful save, or when the user selects a different branch).
   useEffect(() => {
@@ -131,7 +137,7 @@ export function BranchSettingsForm({
   }, [branch, form]);
 
   async function handleSettingsSubmit(values: SettingsForm) {
-    const dirty = form.formState.dirtyFields;
+    const dirty = dirtyFields;
 
     // Slug — separate endpoint, only when not locked
     if (
