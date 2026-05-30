@@ -277,7 +277,7 @@ export function ItemEditor({
   }
 
   return (
-    <div className='flex flex-col h-full'>
+    <div className='flex flex-col h-full flex-1 min-h-0'>
       {/* Header */}
       <div className='flex items-center justify-between px-4 py-3 border-b shrink-0'>
         <h3 className='text-sm font-semibold'>
@@ -293,7 +293,7 @@ export function ItemEditor({
       </div>
 
       {/* Content */}
-      <div className='flex-1 overflow-y-auto'>
+      <div className='flex-1 overflow-y-auto min-h-0'>
         <Tabs
           value={currentTab}
           onValueChange={(v) => setCurrentTab(v as TabKey)}
