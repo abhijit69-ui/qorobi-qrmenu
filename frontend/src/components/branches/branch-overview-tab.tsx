@@ -1,19 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import {
   Activity,
   ArrowRight,
   Calendar,
-  Check,
   Clock,
-  Copy,
   Eye,
   Globe,
   Mail,
   MapPin,
-  Monitor,
   Phone,
   QrCode,
   Trophy,
@@ -184,9 +180,6 @@ export function BranchOverviewTab({ branch, isActive }: BranchOverviewTabProps) 
             </Link>
           </Button>
         </div>
-
-        {/* Display View link */}
-        <DisplayViewRow slug={branch.slug} />
       </div>
     </>
   );
@@ -255,54 +248,3 @@ function StatBox({
   );
 }
 
-
-function DisplayViewRow({ slug }: { slug: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/m/${slug}/display`;
-
-  function copy() {
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
-  return (
-    <div className='rounded-lg border bg-muted/30 px-4 py-3 space-y-3'>
-      <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-2.5'>
-          <div className='w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0'>
-            <Monitor className='w-4 h-4 text-primary' />
-          </div>
-          <div>
-            <p className='text-xs font-medium'>Display View</p>
-            <p className='text-[10px] text-muted-foreground'>TV / kiosk mode for wall screens</p>
-          </div>
-        </div>
-        <Button variant='outline' size='sm' className='h-7 text-xs shrink-0' asChild>
-          <a href={`/m/${slug}/display`} target='_blank' rel='noopener noreferrer'>
-            Open
-            <ArrowRight className='w-3 h-3 ml-1' />
-          </a>
-        </Button>
-      </div>
-
-      {/* URL + copy */}
-      <div className='flex items-center gap-2 rounded-md bg-muted px-3 py-2'>
-        <p className='text-[10px] font-mono text-muted-foreground truncate flex-1'>/m/{slug}/display</p>
-        <button
-          onClick={copy}
-          className='shrink-0 text-muted-foreground hover:text-foreground transition-colors'
-          aria-label='Copy display URL'
-        >
-          {copied ? <Check className='w-3.5 h-3.5 text-green-500' /> : <Copy className='w-3.5 h-3.5' />}
-        </button>
-      </div>
-
-      {/* Usage hint */}
-      <p className='text-[10px] text-muted-foreground leading-relaxed'>
-        Open this URL on any TV or kiosk browser. The menu auto-cycles through categories every 8 seconds.
-      </p>
-    </div>
-  );
-}

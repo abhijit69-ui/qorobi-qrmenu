@@ -73,14 +73,18 @@ class BranchResponse(BaseModel):
     ordering_enabled: bool
     white_label: bool = False
     kitchen_pin_set: bool = False
+    cashier_pin_set: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
 
     @model_validator(mode="before")
     @classmethod
-    def compute_kitchen_pin_set(cls, data: Any) -> Any:
-        # When built from an ORM object, derive kitchen_pin_set from kitchen_pin
-        if hasattr(data, "kitchen_pin"):
-            data.__dict__.setdefault("kitchen_pin_set", data.kitchen_pin is not None)
+    def compute_pin_set_fields(cls, data: Any) -> Any:
+        # ORM object path — read attributes, return a plain dict for Pydantic
+        if hasattr(data, "__dict__"):
+            d = {k: v for k, v in data.__dict__.items() if not k.startswith("_")}
+            d.setdefault("kitchen_pin_set", data.kitchen_pin is not None)
+            d.setdefault("cashier_pin_set", data.cashier_pin is not None)
+            return d
         return data

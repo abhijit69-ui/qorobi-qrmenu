@@ -46,6 +46,7 @@ export interface Branch {
   is_active: boolean;
   ordering_enabled: boolean;
   kitchen_pin_set: boolean;
+  cashier_pin_set: boolean;
   created_at: string;
 }
 

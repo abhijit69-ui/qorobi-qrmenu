@@ -178,8 +178,10 @@ async def track_scan(
 @router.get("/branch/{slug}", response_model=BranchResponse)
 async def get_public_branch(
     slug: str,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ):
+    await rate_limit(request, limit=120, window=60)
     branch = await get_branch_by_slug(db, slug)
     if not branch or not branch.is_active:
         raise HTTPException(
@@ -266,9 +268,11 @@ async def lookup_order_by_code(
 @router.post("/orders/{order_id}/cancel", status_code=status.HTTP_200_OK)
 async def customer_cancel_order(
     order_id: uuid.UUID,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     """Customer cancels their order. Only allowed while pending_verification."""
+    await rate_limit(request, limit=20, window=60)
     result = await db.execute(select(Order).where(Order.id == order_id))
     order = result.scalar_one_or_none()
     if not order:

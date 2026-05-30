@@ -11,6 +11,9 @@ import { PublicMenuSection } from '@/components/settings/public-menu-section';
 import { DangerZoneSection } from '@/components/settings/danger-zone-section';
 import { ProFeaturesSection } from '@/components/settings/pro-features-section';
 import { AppearanceSection } from '@/components/settings/appearance-section';
+import { CashierAccessSection } from '@/components/settings/cashier-access-section';
+import { KitchenAccessSection } from '@/components/settings/kitchen-access-section';
+import { DisplayViewSection } from '@/components/settings/display-view-section';
 
 export default function SettingsPage() {
   const { signOut } = useAuth();
@@ -49,6 +52,15 @@ export default function SettingsPage() {
             </div>
             <div className='lg:col-span-1 h-full'>
               <PublicMenuSection />
+            </div>
+            <div className='lg:col-span-3 h-full'>
+              <DisplayViewSection />
+            </div>
+            <div className='lg:col-span-3 h-full'>
+              <CashierAccessSection />
+            </div>
+            <div className='lg:col-span-3 h-full'>
+              <KitchenAccessSection />
             </div>
             <div className='lg:col-span-3 h-full'>
               <ProFeaturesSection />

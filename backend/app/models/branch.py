@@ -31,6 +31,7 @@ class Branch(Base):
     ordering_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     order_expiry_minutes: Mapped[int] = mapped_column(Integer, default=15, nullable=False)  # auto-cancel pending_verification after N mins
     kitchen_pin: Mapped[str | None] = mapped_column(String(64), nullable=True)               # SHA-256 hashed PIN
+    cashier_pin: Mapped[str | None] = mapped_column(String(64), nullable=True)               # SHA-256 hashed PIN
 
     # Relationships
     business: Mapped["Business"] = relationship(back_populates="branches")

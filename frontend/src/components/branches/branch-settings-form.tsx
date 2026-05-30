@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   Controller,
   useForm,
@@ -20,7 +20,6 @@ import {
   Palette,
   Phone,
   ShoppingBag,
-  ChefHat,
   Crown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -38,8 +37,6 @@ import {
 import { useUpdateBranch, useUpdateBranchSlug } from '@/hooks/use-businesses';
 import { CURRENCIES, TIMEZONES } from '@/lib/constants';
 import type { Branch } from '@/types/api';
-import api from '@/lib/axios';
-import { toast } from 'sonner';
 
 // ─── Settings form schema ────────────────────────────────────────
 // Mirrors backend `BranchUpdate` validation (theme_color hex, currency 3-letter
@@ -96,9 +93,6 @@ export function BranchSettingsForm({
   const updateBranchMut = useUpdateBranch(branch.business_id);
   const updateSlugMut = useUpdateBranchSlug(branch.business_id);
   const updateOrderingMut = useUpdateBranch(branch.business_id);
-  const [kitchenPin, setKitchenPin] = useState('');
-  const [savingPin, setSavingPin] = useState(false);
-  const [pinSet, setPinSet] = useState(branch.kitchen_pin_set);
 
   // ── Settings form (react-hook-form + zod) ────────────────────
   const form = useForm<SettingsForm>({
@@ -485,59 +479,6 @@ export function BranchSettingsForm({
               disabled={updateOrderingMut.isPending}
               className='shrink-0 mt-0.5'
             />
-          </div>
-
-          <div className='space-y-1.5'>
-            <Label className='text-xs flex items-center gap-1.5'>
-              <ChefHat className='w-3 h-3' />
-              Kitchen Display PIN
-            </Label>
-            <div className='flex gap-2'>
-              <Input
-                type='password'
-                inputMode='numeric'
-                maxLength={4}
-                value={kitchenPin}
-                onChange={(e) => setKitchenPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                placeholder='4-digit PIN'
-                className='h-8 text-xs w-28 tracking-widest'
-              />
-              <Button
-                type='button'
-                size='sm'
-                variant='outline'
-                className='h-8 text-xs'
-                disabled={kitchenPin.length !== 4 || savingPin}
-                onClick={async () => {
-                  setSavingPin(true);
-                  try {
-                    await api.put(`/branches/${branch.id}/kitchen-pin`, { pin: kitchenPin });
-                    setKitchenPin('');
-                    setPinSet(true);
-                    toast.success('Kitchen PIN updated');
-                  } catch {
-                    toast.error('Failed to update PIN');
-                  } finally {
-                    setSavingPin(false);
-                  }
-                }}
-              >
-                {savingPin ? <Loader2 className='w-3 h-3 animate-spin' /> : 'Set PIN'}
-              </Button>
-            </div>
-            <p className='text-[10px] text-muted-foreground'>
-              Share this PIN with kitchen staff to access the kitchen display.
-            </p>
-            {pinSet && (
-              <a
-                href={`/kitchen/${branch.slug}`}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-border bg-muted text-xs font-medium text-foreground hover:bg-muted/80 transition-colors'
-              >
-                View Kitchen →
-              </a>
-            )}
           </div>
         </>
       )}
