@@ -46,7 +46,7 @@ export function usePushNotifications(branchId: string | null) {
       // 4. Subscribe to push
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(data.public_key),
+        applicationServerKey: urlBase64ToUint8Array(data.public_key) as BufferSource,
       });
 
       const { endpoint, keys } = subscription.toJSON() as {
