@@ -1,173 +1,174 @@
-# LAUNCH.md — Pre-Launch Fixes Status
+# LAUNCH.md — Launch Status & Milestone Plan
 
-> **Last updated:** 2026-05-28 22:00 IST  
-> **Status:** Code for all 18 fixes is written. Tests need to be run to confirm M1-M6 don't break anything.
-
----
-
-## Current State
-
-All 18 pre-launch fixes are **coded, tested, and verified**. 165 backend tests pass.
-
-```
-uv run pytest test/ -x -q   →   165 passed in 49.37s
-```
+> **Last updated:** 2026-05-30  
+> **Build status:** ✅ Passing — `tsc --noEmit` clean, 165 backend tests pass
 
 ---
 
-## Launch Readiness — Logic Check
+## Infrastructure (Current State)
 
-### ✅ Fully Implemented
+| Service | Provider | Status |
+|---------|----------|--------|
+| Frontend app | Vercel — `qorobi.vercel.app` | ✅ Deployed |
+| Landing page | Vercel — `qorobi-landing.vercel.app` | ✅ Deployed |
+| Backend API | Railway — free trial | ✅ Deployed |
+| Database | Neon (PostgreSQL) | ✅ Connected |
+| Redis | Upstash | ✅ Connected |
+| Image storage | Cloudinary | ✅ Connected |
+| Auth | Clerk | ✅ Connected |
+| Billing | Paddle — **sandbox only** | ⬜ KYB pending |
+| Custom domain | Not purchased yet | ⬜ Buy after KYB approval |
+| Email | **Not configured** — Resend removed (no longer free) | ⚠️ See note below |
+
+---
+
+## Email Status ⚠️
+
+The `email_service.py` uses Resend and the `resend` package is in `pyproject.toml`. The service **fails silently** when `RESEND_API_KEY` is empty — it never blocks business logic. This means:
+
+- Order confirmation emails → silently skipped
+- Trial ending warning emails → silently skipped
+
+**This is acceptable for launch.** No user-facing breakage. Revisit when you have revenue to justify a paid email provider. Options when ready:
+- **Resend** — $20/mo for 50K emails (simplest, already integrated)
+- **Brevo (Sendinblue)** — free tier: 300 emails/day (enough for early stage, requires code change)
+- **AWS SES** — ~$0.10/1000 emails (cheapest at scale, requires code change)
+
+---
+
+## What's Fully Implemented ✅
 
 **Core product:**
 - Public QR menu (`/m/[slug]`) — multilingual, ISR, analytics, mobile-first
-- Menu builder — full CRUD, drag-and-drop reorder, image uploads, multilingual fields, English-optional
-- Branch management — CRUD, slug locking, QR generation, logo upload, branding
+- Menu builder — full CRUD, drag-and-drop reorder, image uploads, multilingual fields
+- Branch management — CRUD, slug locking, QR generation, logo upload
 - Analytics — scans, unique visitors, top items, peak hours, language/referrer breakdown, plan-gated tiers
 
 **Billing (Paddle):**
 - Webhook handler — signature verify, Redis idempotency, all 10 events handled
 - Subscription state machine — all 5 statuses, plan derivation from price IDs
-- Checkout overlay — Paddle.js integration, `customData.business_id` passed
+- Checkout overlay — Paddle.js, `customData.business_id` passed
 - Plan gating — `require_feature()` backend + `useFeature()` frontend
-- Write gates — subscription status check on all create/update/delete endpoints
+- Write gates on all create/update/delete endpoints
 - Item limit (C1), language limit (C2), ordering gate (C3/H1)
-- Sandbox price IDs configured in `.env`
-- Post-checkout auth redirect — polls `/me/billing/status` from DB (bypasses stale Clerk session claims)
+- Post-checkout auth redirect — polls `/me/billing/status` from DB
 
 **Ordering system (Growth/Pro):**
 - Customer flow — cart, order placement, tracking page, SSE live status, cancel
 - Cashier dashboard — kanban, SSE, sound notifications, order detail modal
 - Kitchen display — PIN auth, urgency coloring, SSE
-- Abuse prevention — IP rate limit (10 orders/IP/branch), idempotency key, order expiry cleanup
+- Abuse prevention — IP rate limit, idempotency key, order expiry cleanup
 
-**Security/infra (pre-launch fixes):**
-- Rate limiting on public endpoints (C4)
-- Input sanitization via Pydantic validators (C5)
-- Sentry error tracking (C6)
-- Security headers middleware (H2)
-- Pagination on cashier order list (H3)
-- Paddle subscription cancel on account deletion (H4)
-- Public menu 404 for canceled/paused subscriptions (H5)
-- Webhook replay tolerance 5 min (H6)
-- Transactional email — order confirmation + trial warning (M1)
-- Terms/Privacy pages (M2)
-- Admin stats endpoint (M3)
-- Upgrade CTAs for Pro features (M4)
-- `_next_order_number` O(1) fix (M5)
-- CORS restriction on webhook path (M6)
-
-### ⬜ Remaining Before Live Payments
-
-- Marketing/landing site (`qorobi.io`) with pricing, ToS, privacy, refund policy — required for Paddle KYB
-- Apply for Paddle live mode (KYB: PAN, bank details, live URL)
-- Recreate products + prices + webhook destination in Paddle live
-- Swap env vars to production values on Railway/Render + Vercel
-- Localize prices for SGD, MYR, THB, IDR, PHP, VND, AED, INR in Paddle dashboard
-- End-to-end QA with real card in sandbox before going live
-
-The core product logic — menu, ordering, billing, analytics, security — is fully implemented and tested.
+**Security & infra:**
+- Rate limiting on public endpoints (Redis sliding-window, fail-open)
+- Input sanitization via Pydantic validators
+- Sentry error tracking (set `SENTRY_DSN` to enable)
+- Security headers middleware
+- Pagination on cashier order list
+- Paddle subscription cancel on account deletion
+- Public menu 404 for canceled/paused subscriptions
+- Webhook replay tolerance 5 min
+- CORS restriction on webhook path
+- Terms of Service & Privacy Policy pages (`/terms`, `/privacy`)
+- Upgrade CTAs for locked Pro features in Settings
+- Admin stats endpoint (`/admin/stats`, gated by `ADMIN_EMAILS`)
+- PWA — manifest, service worker, push notification infrastructure
 
 ---
 
-## Completed Fixes (Verified ✅)
+## Milestone 1 — Paddle KYB
 
-### 🔴 Critical (C1–C6) — All passing
+**Goal:** Get approved for Paddle live mode.
 
-| # | Fix | Files Modified |
-|---|-----|---------------|
-| C1 | **Enforce item_limit in create_item** (Starter=75) | `services/menu_service.py` — added `item_limit` param, COUNT query before insert. `endpoints/menu.py` — `_get_business_for_branch()` helper resolves plan, passes `feats.item_limit` |
-| C2 | **Enforce language_limit on menu item create/update** | `services/menu_service.py` — `_check_language_limit()` helper, `language_limit` param on create/update. `endpoints/menu.py` — passes `feats.language_limit` |
-| C3 | **Gate ordering by has_ordering plan flag** | `services/order_service.py` — after branch check, resolves Business and checks `features_for(business).has_ordering`, returns 402 if false |
-| C4 | **API rate limiting on public endpoints** | `core/rate_limit.py` — new Redis sliding-window rate limiter (fail-open). `endpoints/public.py` — applied to menu (120/min), scan (30/min), item-view (300/min), orders (20/min) |
-| C5 | **Input sanitization on user-generated content** | `core/sanitize.py` — HTML tag + control char stripper. Applied via `@field_validator` in `schemas/menu.py`, `schemas/branch.py`, `schemas/business.py`, `schemas/order.py` |
-| C6 | **Error tracking with Sentry** | `main.py` — `sentry_sdk.init()` when `SENTRY_DSN` is set. `core/config.py` — `SENTRY_DSN: str = ""`. `pyproject.toml` — `sentry-sdk[fastapi]>=2.0.0` added |
-
-### 🟠 High (H1–H6) — All passing
-
-| # | Fix | Files Modified |
-|---|-----|---------------|
-| H1 | **Gate ordering_enabled toggle by plan** | `endpoints/branches.py` — `update_branch` checks `features_for(business).has_ordering` before allowing `ordering_enabled=True`, returns 402 |
-| H2 | **Security headers middleware** | `main.py` — middleware adds X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS (prod only) |
-| H3 | **Pagination on cashier order list** | `services/cashier_service.py` — `list_orders()` accepts `limit`/`offset`, filters active in SQL. `endpoints/orders.py` — exposes `limit` (1-200, default 50) and `offset` query params |
-| H4 | **Cancel Paddle subscription on account deletion** | `endpoints/auth.py` — before DB delete, calls `POST /subscriptions/{id}/cancel` with `effective_from: immediately` (best-effort) |
-| H5 | **Gate public menu for canceled/paused subscriptions** | `endpoints/public.py` — `get_public_menu` resolves Business, returns 404 if status is canceled/paused/incomplete |
-| H6 | **Paddle webhook replay tolerance → 5 minutes** | `services/billing_service.py` — `REPLAY_TOLERANCE_SECONDS = 300`. `test/services/test_billing_service.py` — updated 3 tests (old_ts=400s, future_ts=400s, widened=600s) |
+**Checklist:**
+- [ ] Buy custom domain (e.g. `qorobi.io`) — do this first, Paddle needs a live URL
+- [ ] Point domain to Vercel (landing + app) and Railway (API)
+- [ ] Verify all legal links on landing page work: Pricing, Terms of Service, Privacy Policy, Refund Policy
+- [ ] Apply at `vendors.paddle.com` — submit PAN, bank details, business address, live URL
+- [ ] While waiting (~1–2 weeks): run end-to-end QA with a real card in **sandbox**
+- [ ] On approval: recreate all 6 products + prices in Paddle live dashboard
+- [ ] Swap env vars on Railway + Vercel: `PADDLE_ENVIRONMENT=production`, all 6 `PADDLE_PRICE_*`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_CLIENT_TOKEN`
+- [ ] Create new webhook destination in Paddle live pointing to `https://yourdomain.com/api/v1/webhooks/paddle`
+- [ ] Upgrade Railway from free trial to a paid plan before going live
 
 ---
 
-## Written But Unverified (M1–M6) — Need test run ⚠️
+## Milestone 2 — First 3 Free Users (Beta)
 
-| # | Fix | Files Created/Modified | Notes |
-|---|-----|----------------------|-------|
-| M1 | **Transactional email service** | `services/email_service.py` (NEW), `endpoints/public.py`, `services/billing_service.py`, `schemas/order.py`, `core/config.py` | Uses Resend (free: 3000/mo). `send_order_confirmation()` called as background task in `customer_place_order`. `send_trial_ending_warning()` called in `handle_subscription_trialing`. Added `customer_email` optional field to `PlaceOrderRequest`. Config: `RESEND_API_KEY`, `EMAIL_FROM` |
-| M2 | **Terms of Service & Privacy Policy pages** | `frontend/src/app/terms/page.tsx` (NEW), `frontend/src/app/privacy/page.tsx` (NEW), `frontend/src/middleware.ts` | Static pages. Added `/terms` and `/privacy` to `isPublicRoute` matcher |
-| M3 | **Internal admin dashboard** | `backend/app/api/v1/endpoints/admin.py` (NEW), `backend/app/api/v1/router.py`, `backend/app/core/config.py` | `GET /admin/stats` (platform metrics), `GET /admin/businesses` (paginated list). Gated by `ADMIN_EMAILS` env var (comma-separated). Config: `ADMIN_EMAILS: str = ""` |
-| M4 | **Upgrade CTAs for Pro-only features** | `frontend/src/components/settings/upgrade-cta.tsx` (NEW), `frontend/src/components/settings/pro-features-section.tsx` (NEW), `frontend/src/app/(dashboard)/settings/page.tsx` | Shows locked White-label, Custom Domain, RBAC with "Upgrade" buttons. Uses existing `useFeature` hook. Only renders when features are locked |
-| M5 | **Fix _next_order_number performance** | `backend/app/services/order_service.py` | Replaced `len(result.scalars().all())` with `select(func.count()).select_from(Order).where(...)` — O(1) instead of O(n) |
-| M6 | **Restrict CORS on webhook endpoint** | `backend/app/main.py` | Security headers middleware strips `Access-Control-Allow-*` headers for `/api/v1/webhooks/` paths |
+**How to offer free access:**
 
----
+**Recommended: Paddle 100% coupon code**
+1. In Paddle sandbox (then live) dashboard → Discounts → Create discount
+2. Set: 100% off, usage limit = 3, no expiry
+3. Share the code directly with your 3 beta users
+4. They go through normal checkout, enter code, pay $0
+5. Your webhook fires, they get a real `active` subscription — everything works exactly like a paid user
 
-## New Dependencies Added
-
-| Package | Version | Purpose | Tier |
-|---------|---------|---------|------|
-| `sentry-sdk[fastapi]` | >=2.0.0 | Error tracking | Free (50K errors/mo) |
-| `resend` | >=2.0.0 | Transactional email | Free (3000 emails/mo) |
-
----
-
-## New Environment Variables
-
-Add these to your `.env`:
-
-```env
-# Error tracking (sentry.io → New Project → FastAPI)
-SENTRY_DSN=
-
-# Email (resend.com → API Keys)
-RESEND_API_KEY=
-EMAIL_FROM=noreply@yourdomain.com
-
-# Admin access (comma-separated emails)
-ADMIN_EMAILS=your@email.com
+**Alternative: Manual DB override (no Paddle record)**
+```sql
+UPDATE businesses
+SET subscription_status = 'active',
+    subscription_plan = 'starter',
+    billing_cycle = 'monthly',
+    current_period_end = NOW() + INTERVAL '90 days'
+WHERE id = '<business_id>';
 ```
+Simpler but you'll need to manually expire or convert them later. Use this only if Paddle KYB is taking too long and you want to onboard beta users immediately.
 
 ---
 
-## New Files Created
+## Milestone 3 — 4–5 Paying Users
 
-```
-backend/app/core/rate_limit.py          — Redis sliding-window rate limiter
-backend/app/core/sanitize.py            — HTML/control-char stripper
-backend/app/services/email_service.py   — Resend email service
-backend/app/api/v1/endpoints/admin.py   — Internal admin endpoints
-frontend/src/app/terms/page.tsx         — Terms of Service page
-frontend/src/app/privacy/page.tsx       — Privacy Policy page
-frontend/src/components/settings/upgrade-cta.tsx          — Reusable upgrade CTA
-frontend/src/components/settings/pro-features-section.tsx — Pro features locked section
-```
+Nothing to build. Once Paddle live is configured:
+- Checkout works end-to-end
+- Webhooks update subscription state automatically
+- Plan gating enforces limits
 
----
+**Focus:** Distribution. Target restaurant/cafe owners directly.
+- WhatsApp groups for local restaurant owners
+- Instagram DMs to small cafes (show them their menu as a QR demo)
+- Food blogger / local food community outreach
 
-## What's NOT Implemented (Post-Launch / Future)
-
-These are features advertised on the Pro plan but intentionally deferred:
-
-- **White-label branding** — remove Qorobi branding from public menu (Pro)
-- **Custom domains** — CNAME mapping for public menu URLs (Pro)
-- **RBAC / Team access** — invite staff with role-based permissions (Pro)
-
-The upgrade CTAs (M4) communicate "Coming Soon" to Pro users. Backend plan flags (`has_white_label`, `has_custom_domain`, `has_rbac`) exist and are gated — the actual feature code is what's missing.
+**Before this milestone:** Complete sandbox end-to-end QA — place a real order, go through checkout with a test card, verify webhook fires, verify plan gates work.
 
 ---
 
-## Architecture Decisions
+## Milestone 4 — 12 Paying Users → Upgrade Services
 
-1. **Rate limiting** — Custom Redis-based (not slowapi) to avoid new dependency. Fail-open: if Redis is down, requests pass through.
-2. **Sanitization** — stdlib `re` only, no bleach/lxml. Strips HTML tags and control chars at the Pydantic schema layer.
-3. **Email** — Resend over SendGrid/SES because: free tier is generous, no credit card required, simple API, good deliverability.
-4. **Admin** — Email-gated (not role-based) for simplicity. No separate admin frontend — use the API directly or build later.
-5. **Sentry** — Free tier (50K errors/month). `traces_sample_rate=0.1` to stay within limits.
-6. **Webhook CORS** — Stripped in middleware rather than separate CORS config, since FastAPI's CORSMiddleware doesn't support per-path exclusion.
+Current free/low-cost tiers handle 12 users comfortably. Upgrade triggers:
+
+| Service | Current | Upgrade When |
+|---------|---------|-------------|
+| Railway | Free trial | Upgrade to $5–20/mo **before going live** — free trial will expire |
+| Neon DB | Free (0.5GB, 10 connections) | Upgrade ($19/mo) when you see connection pool warnings or approach 0.5GB |
+| Upstash Redis | Free (10K commands/day) | Upgrade ($10/mo) when rate limiter starts hitting daily limits |
+| Cloudinary | Free (25 credits/mo) | Upgrade when image upload errors appear |
+| Clerk | Free (10K MAU) | Not a concern until significant scale |
+| Sentry | Free (50K errors/mo) | Not a concern at this scale |
+
+---
+
+## Critical Path (Ordered)
+
+1. ✅ Fix deployment (`BufferSource` type error — done)
+2. ⬜ Buy domain
+3. ⬜ Point domain → Vercel + Railway
+4. ⬜ Verify landing legal links are live and correct
+5. ⬜ Upgrade Railway to paid plan
+6. ⬜ Apply for Paddle KYB
+7. ⬜ Sandbox end-to-end QA (while waiting for KYB)
+8. ⬜ KYB approved → swap all Paddle env vars to production
+9. ⬜ Create 100% coupon → onboard 3 beta users
+10. ⬜ Distribute → get paying users
+
+---
+
+## Post-Launch / Future (Not Blocking)
+
+These Pro plan features are advertised with "Coming Soon" upgrade CTAs — backend flags exist, feature code is deferred:
+
+- **White-label branding** — remove Qorobi branding from public menu
+- **Custom domains** — CNAME mapping for public menu URLs
+- **RBAC / Team access** — invite staff with role-based permissions
+- **Transactional email** — order confirmations + trial warnings (needs paid email provider)
+- **Real activity feed** — Recent Activity card in dashboard is currently a placeholder

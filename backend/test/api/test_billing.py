@@ -240,3 +240,69 @@ class TestCreateCheckout:
             resp = await client.post(CHECKOUT_URL, json={"price_id": "pri_test"})
         assert resp.status_code == 200
         assert resp.json()["transaction_id"] == "txn_stub"
+
+
+
+CHANGE_PLAN_URL = "/api/v1/me/billing/change-plan"
+
+
+class TestChangePlan:
+
+    async def _mock_patch_success(self):
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"data": {"id": "sub_test"}}
+        return mock_response
+
+    async def test_trialing_returns_409(self, client, owner, db_session, business):
+        """Paddle forbids item swaps (price_id changes) on trialing subscriptions.
+        The endpoint blocks this before calling Paddle — trial users must use the portal."""
+        biz = await db_session.get(Business, business.id)
+        biz.subscription_status = SubscriptionStatus.trialing
+        biz.paddle_subscription_id = "sub_trial_123"
+        await db_session.commit()
+
+        resp = await client.post(CHANGE_PLAN_URL, json={"price_id": "pri_pro_monthly"})
+        assert resp.status_code == 409
+        assert "portal" in resp.json()["detail"].lower()
+
+    async def test_active_uses_prorated_immediately(self, client, owner, db_session, business):
+        """Active subscription uses prorated_immediately."""
+        biz = await db_session.get(Business, business.id)
+        biz.subscription_status = SubscriptionStatus.active
+        biz.paddle_subscription_id = "sub_active_456"
+        await db_session.commit()
+
+        mock_response = await self._mock_patch_success()
+
+        with patch("app.api.v1.endpoints.billing.httpx.AsyncClient") as mock_cls:
+            mock_http = AsyncMock()
+            mock_http.patch = AsyncMock(return_value=mock_response)
+            mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+            mock_http.__aexit__ = AsyncMock(return_value=False)
+            mock_cls.return_value = mock_http
+
+            resp = await client.post(CHANGE_PLAN_URL, json={"price_id": "pri_starter_monthly"})
+
+        assert resp.status_code == 200
+        call_body = mock_http.patch.call_args.kwargs.get("json") or mock_http.patch.call_args[1]["json"]
+        assert call_body["proration_billing_mode"] == "prorated_immediately"
+
+    async def test_409_when_no_active_subscription(self, client, owner, db_session, business):
+        """Canceled/incomplete subscription cannot change plan."""
+        biz = await db_session.get(Business, business.id)
+        biz.subscription_status = SubscriptionStatus.canceled
+        await db_session.commit()
+
+        resp = await client.post(CHANGE_PLAN_URL, json={"price_id": "pri_pro_monthly"})
+        assert resp.status_code == 409
+
+    async def test_409_when_no_paddle_subscription_id(self, client, owner, db_session, business):
+        """Active status but paddle_subscription_id not yet set → 409."""
+        biz = await db_session.get(Business, business.id)
+        biz.subscription_status = SubscriptionStatus.active
+        biz.paddle_subscription_id = None
+        await db_session.commit()
+
+        resp = await client.post(CHANGE_PLAN_URL, json={"price_id": "pri_pro_monthly"})
+        assert resp.status_code == 409

@@ -306,6 +306,15 @@ async def change_plan(
             detail="No active subscription to change. Subscribe first.",
         )
 
+    # Paddle does not allow swapping price IDs (item replacement) on trialing
+    # subscriptions — only quantity updates of existing items are permitted.
+    # Trial users must use the customer portal to change plans.
+    if business.subscription_status == SubscriptionStatus.trialing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Plan changes during a trial must be made via the customer portal.",
+        )
+
     if not business.paddle_subscription_id:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

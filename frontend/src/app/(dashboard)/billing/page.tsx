@@ -12,6 +12,8 @@ import {
   Loader2,
   Zap,
   Check,
+  Info,
+  Mail,
 } from 'lucide-react';
 import { useBilling, useCreateCheckout, useChangePlan } from '@/lib/api/billing';
 import { useCurrentPlan } from '@/hooks/use-feature';
@@ -98,6 +100,7 @@ export default function BillingPage() {
 
   const status = billing?.subscription_status ?? 'incomplete';
   const statusInfo = STATUS_LABELS[status] ?? STATUS_LABELS.incomplete;
+  const isTrialing = status === 'trialing';
   const canCheckout = status === 'incomplete' || status === 'canceled' || status === 'paused';
 
   return (
@@ -254,7 +257,20 @@ export default function BillingPage() {
                             {isUpgrade ? 'Subscribe' : 'Select'}
                           </Button>
                         )}
-                        {!canCheckout && !isCurrent && (
+                        {isTrialing && !isCurrent && (
+                          <Button
+                            className='w-full'
+                            variant={isUpgrade ? 'default' : 'outline'}
+                            size='sm'
+                            asChild
+                          >
+                            <a href={billing?.customer_portal_url ?? '#'} target='_blank' rel='noopener noreferrer'>
+                              {isUpgrade ? 'Upgrade' : 'Downgrade'}
+                              <ExternalLink className='w-3 h-3 ml-1.5' />
+                            </a>
+                          </Button>
+                        )}
+                        {!canCheckout && !isTrialing && !isCurrent && (
                           <Button
                             className='w-full'
                             variant={isUpgrade ? 'default' : 'outline'}
@@ -272,6 +288,62 @@ export default function BillingPage() {
                 );
               },
             )}
+          </div>
+        </div>
+        {/* Billing info & support */}
+        <div className='rounded-xl border bg-muted/30 p-4 space-y-4 text-sm'>
+          <div className='flex items-start gap-2.5'>
+            <Info className='w-4 h-4 text-muted-foreground shrink-0 mt-0.5' />
+            <div className='space-y-1.5 text-muted-foreground'>
+              <p>
+                <span className='font-medium text-foreground'>Cancellation</span>
+                {' '}— Your plan stays active until the end of the current billing period. No partial refunds are issued for unused time.
+              </p>
+              <p>
+                <span className='font-medium text-foreground'>Refunds</span>
+                {' '}— First-time purchases are eligible for a refund within 7 days. Renewals and upgrades are non-refundable.{' '}
+                <a
+                  href='https://qorobi-landing.vercel.app/refund'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='underline underline-offset-2 hover:text-foreground transition-colors'
+                >
+                  Refund Policy
+                </a>
+              </p>
+              <p>
+                <span className='font-medium text-foreground'>Payments</span>
+                {' '}— All payments are processed securely by{' '}
+                <a
+                  href='https://paddle.com'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='underline underline-offset-2 hover:text-foreground transition-colors'
+                >
+                  Paddle
+                </a>
+                , our Merchant of Record.
+              </p>
+            </div>
+          </div>
+
+          <div className='border-t pt-3 flex flex-col sm:flex-row gap-2 sm:gap-4'>
+            <a
+              href='mailto:support.qorobi@gmail.com'
+              className='flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors'
+            >
+              <Mail className='w-3.5 h-3.5 shrink-0' />
+              <span>support.qorobi@gmail.com</span>
+            </a>
+            <a
+              href='https://paddle.net'
+              target='_blank'
+              rel='noopener noreferrer'
+              className='flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors'
+            >
+              <ExternalLink className='w-3.5 h-3.5 shrink-0' />
+              <span>Paddle Buyer Support (paddle.net)</span>
+            </a>
           </div>
         </div>
       </div>

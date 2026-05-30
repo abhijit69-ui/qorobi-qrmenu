@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useClerk, useUser } from '@clerk/nextjs';
+import { useTheme } from 'next-themes';
 import {
   LayoutDashboard,
   UtensilsCrossed,
@@ -67,6 +68,22 @@ const navItems = [
   { title: 'Settings', href: '/settings', icon: Settings },
 ];
 
+function ThemeLogo() {
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const src = mounted && resolvedTheme === 'dark' ? '/snail-dash-dark.svg' : '/snail.svg';
+  return (
+    <Image
+      src={src}
+      alt='Qorobi'
+      width={32}
+      height={32}
+      className='w-8 h-8'
+    />
+  );
+}
+
 export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
 
@@ -109,13 +126,7 @@ export function AppSidebar() {
       <SidebarHeader className='px-4 py-4'>
         <div className='flex items-center gap-3'>
           <div className='w-8 h-8 rounded-lg flex items-center justify-center shrink-0'>
-            <Image
-              src='/snail.svg'
-              alt='Qorobi'
-              width={32}
-              height={32}
-              className='w-8 h-8'
-            />
+            <ThemeLogo />
           </div>
           <div className='flex-1 min-w-0'>
             <p className='font-semibold text-sm'>Qorobi</p>
