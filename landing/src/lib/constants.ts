@@ -7,8 +7,10 @@ export const SITE = {
   appUrl: 'https://qorobi.vercel.app', // TODO: update to https://app.qorobi.com after domain purchase
   email: 'support.qorobi@gmail.com',
   twitter: '@qorobi',
-  instagram: '@qorobi',
-  facebook: 'qorobi',
+  instagram: '@hi.qorobi',
+  facebook: 'Qorobi',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61590725841484',
+  instagramUrl: 'https://www.instagram.com/hi.qorobi?igsh=MTNicnRraGUzdzA3OQ==',
 };
 
 export const NAV_LINKS = [

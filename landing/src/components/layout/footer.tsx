@@ -58,7 +58,7 @@ export default function Footer() {
                 {SITE.twitter}
               </a>
               <a
-                href={`https://instagram.com/${SITE.instagram.replace('@', '')}`}
+                href={SITE.instagramUrl}
                 target='_blank'
                 rel='noopener noreferrer'
                 className='inline-flex items-center gap-2 text-sm text-[#9CA3AF] transition-colors hover:text-[#6B7280]'
@@ -73,7 +73,7 @@ export default function Footer() {
                 {SITE.instagram}
               </a>
               <a
-                href={`https://facebook.com/${SITE.facebook}`}
+                href={SITE.facebookUrl}
                 target='_blank'
                 rel='noopener noreferrer'
                 className='inline-flex items-center gap-2 text-sm text-[#9CA3AF] transition-colors hover:text-[#6B7280]'
