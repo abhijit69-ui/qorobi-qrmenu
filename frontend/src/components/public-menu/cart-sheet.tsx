@@ -36,6 +36,9 @@ export function CartSheet({
   const clearCart = useCartStore((s) => s.clearCart);
   const totalPrice = useCartStore((s) => s.totalPrice());
 
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const totalTax = items.reduce((sum, i) => sum + i.price * (i.tax_percent / 100) * i.quantity, 0);
+
   const [step, setStep] = useState<'cart' | 'confirm'>('cart');
   const [tableNumber, setTableNumber] = useState(initialTableNumber);
   const [specialInstructions, setSpecialInstructions] = useState('');
@@ -169,6 +172,11 @@ export function CartSheet({
                         <p className='font-medium text-sm text-gray-900 truncate'>{item.name}</p>
                         <p className='text-sm text-gray-500'>
                           {formatCurrency(item.price * item.quantity, currency)}
+                          {item.tax_percent > 0 && (
+                            <span className='text-xs text-gray-400 ml-1'>
+                              +{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} tax
+                            </span>
+                          )}
                         </p>
                       </div>
                       <div className='flex items-center gap-2 shrink-0'>
@@ -209,12 +217,29 @@ export function CartSheet({
                     {items.map((item) => (
                       <div key={item.menu_item_id} className='flex justify-between text-sm'>
                         <span className='text-gray-600'>{item.quantity}× {item.name}</span>
-                        <span className='font-medium'>{formatCurrency(item.price * item.quantity, currency)}</span>
+                        <div className='text-right'>
+                          <span className='font-medium'>{formatCurrency(item.price * item.quantity, currency)}</span>
+                          {item.tax_percent > 0 && (
+                            <p className='text-xs text-gray-400'>+{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} tax</p>
+                          )}
+                        </div>
                       </div>
                     ))}
-                    <div className='border-t pt-2 flex justify-between font-bold'>
-                      <span>Total</span>
-                      <span>{formatCurrency(totalPrice, currency)}</span>
+                    <div className='border-t pt-2 space-y-1'>
+                      <div className='flex justify-between text-sm text-gray-500'>
+                        <span>Subtotal</span>
+                        <span>{formatCurrency(subtotal, currency)}</span>
+                      </div>
+                      {totalTax > 0 && (
+                        <div className='flex justify-between text-sm text-gray-500'>
+                          <span>Tax</span>
+                          <span>{formatCurrency(totalTax, currency)}</span>
+                        </div>
+                      )}
+                      <div className='flex justify-between font-bold pt-1 border-t'>
+                        <span>Total</span>
+                        <span>{formatCurrency(totalPrice, currency)}</span>
+                      </div>
                     </div>
                   </div>
 

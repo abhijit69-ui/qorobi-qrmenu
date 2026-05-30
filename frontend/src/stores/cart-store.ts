@@ -69,7 +69,7 @@ export const useCartStore = create<CartStore>()(
 
       totalItems: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
       totalPrice: () =>
-        get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+        get().items.reduce((sum, i) => sum + i.price * (1 + i.tax_percent / 100) * i.quantity, 0),
     }),
     {
       name: 'qorobi-cart',

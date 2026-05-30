@@ -158,7 +158,7 @@ async def place_order(
     for req_item in payload.items:
         item = db_items[req_item.menu_item_id]
         name = item.name.get("en") or next(iter(item.name.values()), "")
-        line_total = item.price * req_item.quantity
+        line_total = item.price * (1 + item.tax_percent / 100) * req_item.quantity
         total += line_total
         snapshot_items.append({
             "menu_item_id": str(req_item.menu_item_id),

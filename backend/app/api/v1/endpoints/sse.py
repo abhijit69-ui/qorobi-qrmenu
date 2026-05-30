@@ -102,17 +102,10 @@ async def sse_branch_orders(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Cashier dashboard — streams new orders and status changes for a branch.
-    No auth here: protected by the cashier being logged in on the frontend
-    (Clerk session). The slug is not secret but the data is only useful
-    to someone already on the cashier dashboard.
-    
-    TODO: Add Clerk auth dependency in Step 4 when cashier endpoints are built.
-    """
-    branch = await db.execute(select(Branch).where(Branch.slug == slug, Branch.is_active == True))
-    if not branch.scalar_one_or_none():
+    result = await db.execute(select(Branch).where(Branch.slug == slug, Branch.is_active == True))
+    if not result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
+    await db.close()  # release before the long-lived stream begins
 
     return _sse_response(request, f"branch:{slug}:orders")
 
@@ -123,13 +116,10 @@ async def sse_branch_kitchen(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Kitchen display — streams accepted orders and kitchen status changes.
-    Protected by PIN on the frontend (verified separately in Step 5).
-    """
-    branch = await db.execute(select(Branch).where(Branch.slug == slug, Branch.is_active == True))
-    if not branch.scalar_one_or_none():
+    result = await db.execute(select(Branch).where(Branch.slug == slug, Branch.is_active == True))
+    if not result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
+    await db.close()
 
     return _sse_response(request, f"branch:{slug}:kitchen")
 
@@ -140,12 +130,9 @@ async def sse_order_status(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Customer tracking page — streams status updates for a specific order.
-    No auth — order_id (UUID) is the only secret needed.
-    """
     result = await db.execute(select(Order.id).where(Order.id == order_id))
     if not result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    await db.close()
 
     return _sse_response(request, f"order:{order_id}:status")

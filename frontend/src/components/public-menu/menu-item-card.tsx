@@ -57,7 +57,7 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
   function handleAdd(e: React.MouseEvent) {
     e.stopPropagation();
     if (navigator.vibrate) navigator.vibrate(10);
-    addItem({ menu_item_id: item.id, name: item.name, price: item.price, image_url: item.image_url, special_instructions: null });
+    addItem({ menu_item_id: item.id, name: item.name, price: item.price, tax_percent: item.tax_percent, image_url: item.image_url, special_instructions: null });
   }
 
   return (
@@ -101,6 +101,9 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
           <div className='flex items-center justify-between mt-2'>
             <div>
               <span className='font-bold text-sm' style={{ color: themeColor }}>{formatPrice(item.price, currency)}</span>
+              {item.tax_percent > 0 && (
+                <span className='block text-xs text-gray-400'>+{formatPrice(item.price * item.tax_percent / 100, currency)} tax</span>
+              )}
               {item.prep_time_min && (
                 <span className='flex items-center gap-1 text-xs text-gray-400 mt-0.5'>
                   <ClockIcon className='w-3 h-3' />{item.prep_time_min} min
@@ -175,7 +178,12 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
               <div className='px-5 pt-4 space-y-3'>
                 <div className='flex items-start justify-between gap-3'>
                   <h2 className='text-xl font-bold text-gray-900'>{item.name}</h2>
-                  <span className='text-xl font-bold shrink-0' style={{ color: themeColor }}>{formatPrice(item.price, currency)}</span>
+                  <div className='text-right shrink-0'>
+                    <span className='text-xl font-bold' style={{ color: themeColor }}>{formatPrice(item.price, currency)}</span>
+                    {item.tax_percent > 0 && (
+                      <p className='text-xs text-gray-400'>+{formatPrice(item.price * item.tax_percent / 100, currency)} tax ({item.tax_percent}%)</p>
+                    )}
+                  </div>
                 </div>
 
                 {item.description && <p className='text-sm text-gray-600 leading-relaxed'>{item.description}</p>}
@@ -185,9 +193,6 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
                     <span className='flex items-center gap-1 text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full'>
                       <ClockIcon className='w-3 h-3' />{item.prep_time_min} min prep
                     </span>
-                  )}
-                  {item.tax_percent > 0 && (
-                    <span className='text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full'>+{item.tax_percent}% tax</span>
                   )}
                   {item.tags?.map((tag) => (
                     <span key={tag} className='text-xs px-3 py-1 rounded-full bg-gray-100 text-gray-600'>{tag}</span>

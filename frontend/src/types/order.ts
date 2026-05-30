@@ -33,6 +33,7 @@ export interface CartItem {
   menu_item_id: string;
   name: string;
   price: number;
+  tax_percent: number;
   quantity: number;
   special_instructions: string | null;
   image_url: string | null;

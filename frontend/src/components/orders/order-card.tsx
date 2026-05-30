@@ -52,6 +52,20 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
   const itemCount = items.reduce((s, i) => s + i.quantity, 0);
   const hasNotes = !!order.special_instructions || items.some((i) => i.special_instructions);
 
+  // Compute totals from snapshot. This ensures the cashier always sees the
+  // tax-inclusive amount the customer needs to pay, including for legacy
+  // orders whose stored total_amount predates the tax-inclusive calculation.
+  const subtotal = items.reduce(
+    (sum, i) => sum + parseFloat(i.price) * i.quantity,
+    0,
+  );
+  const totalTax = items.reduce(
+    (sum, i) =>
+      sum + parseFloat(i.price) * (parseFloat(i.tax_percent) / 100) * i.quantity,
+    0,
+  );
+  const grandTotal = subtotal + totalTax;
+
   function act(status: OrderStatus) {
     onStatusChange(order.id, status);
     setOpen(false);
@@ -76,7 +90,7 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
               {hasNotes && <FileText className='w-3 h-3 text-gray-400 shrink-0' />}
             </div>
             <span className='font-semibold text-sm shrink-0'>
-              {formatCurrency(parseFloat(order.total_amount), currency)}
+              {formatCurrency(grandTotal, currency)}
             </span>
           </div>
 
@@ -133,29 +147,48 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
 
             {/* Items */}
             <div className='space-y-2'>
-              {items.map((item, idx) => (
-                <div key={idx}>
-                  <div className='flex justify-between'>
-                    <span className='font-medium'>{item.quantity}× {item.name}</span>
-                    <span className='text-gray-600'>
-                      {formatCurrency(parseFloat(item.price) * item.quantity, currency)}
-                    </span>
+              {items.map((item, idx) => {
+                const base = parseFloat(item.price) * item.quantity;
+                const tax = base * (parseFloat(item.tax_percent) / 100);
+                return (
+                  <div key={idx}>
+                    <div className='flex justify-between'>
+                      <span className='font-medium'>{item.quantity}× {item.name}</span>
+                      <div className='text-right'>
+                        <span className='text-gray-600'>{formatCurrency(base + tax, currency)}</span>
+                        {tax > 0 && (
+                          <p className='text-xs text-gray-400'>incl. {formatCurrency(tax, currency)} tax</p>
+                        )}
+                      </div>
+                    </div>
+                    {item.special_instructions && (
+                      <p className='text-xs text-gray-400 italic mt-0.5 ml-3'>
+                        ↳ {item.special_instructions}
+                      </p>
+                    )}
                   </div>
-                  {item.special_instructions && (
-                    <p className='text-xs text-gray-400 italic mt-0.5 ml-3'>
-                      ↳ {item.special_instructions}
-                    </p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <Separator />
 
-            {/* Total */}
-            <div className='flex justify-between font-semibold'>
-              <span>Total</span>
-              <span>{formatCurrency(parseFloat(order.total_amount), currency)}</span>
+            {/* Totals breakdown */}
+            <div className='space-y-1'>
+              <div className='flex justify-between text-xs text-gray-500'>
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal, currency)}</span>
+              </div>
+              {totalTax > 0 && (
+                <div className='flex justify-between text-xs text-gray-500'>
+                  <span>Tax</span>
+                  <span>{formatCurrency(totalTax, currency)}</span>
+                </div>
+              )}
+              <div className='flex justify-between font-semibold pt-1 border-t'>
+                <span>Total</span>
+                <span>{formatCurrency(grandTotal, currency)}</span>
+              </div>
             </div>
 
             {/* Order-level notes */}

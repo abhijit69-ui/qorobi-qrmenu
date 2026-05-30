@@ -31,6 +31,7 @@ function playBeep() {
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
     osc.start();
     osc.stop(ctx.currentTime + 0.3);
+    setTimeout(() => ctx.close().catch(() => {}), 500);
   } catch { /* ignore */ }
 }
 

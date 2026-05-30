@@ -33,9 +33,10 @@ const STATUS_ICONS: Record<OrderStatus, React.ReactNode> = {
 interface OrderTrackerProps {
   order: Order;
   branchSlug: string;
+  currency: string;
 }
 
-export function OrderTracker({ order: initialOrder, branchSlug }: OrderTrackerProps) {
+export function OrderTracker({ order: initialOrder, branchSlug, currency }: OrderTrackerProps) {
   const router = useRouter();
   const [order, setOrder] = useState<Order>(initialOrder);
   const eventSourceRef = useRef<SSEClient | null>(null);
@@ -75,7 +76,20 @@ export function OrderTracker({ order: initialOrder, branchSlug }: OrderTrackerPr
   const isCanceled = order.status === 'canceled';
   const currentIndex = STATUS_ORDER.indexOf(order.status);
   const items = order.items_snapshot?.items ?? [];
-  const total = parseFloat(order.total_amount);
+
+  // Compute totals from snapshot so we always show the correct tax-inclusive
+  // total to the customer, even for legacy orders saved before the backend
+  // started storing tax-inclusive totals.
+  const subtotal = items.reduce(
+    (sum, i) => sum + parseFloat(i.price) * i.quantity,
+    0,
+  );
+  const totalTax = items.reduce(
+    (sum, i) =>
+      sum + parseFloat(i.price) * (parseFloat(i.tax_percent) / 100) * i.quantity,
+    0,
+  );
+  const total = subtotal + totalTax;
 
   return (
     <div className='min-h-screen bg-gray-50'>
@@ -136,17 +150,36 @@ export function OrderTracker({ order: initialOrder, branchSlug }: OrderTrackerPr
         <div className='bg-white rounded-2xl p-5 shadow-sm'>
           <h2 className='font-semibold text-sm text-gray-700 mb-3'>Order summary</h2>
           <div className='space-y-2'>
-            {items.map((item, idx) => (
-              <div key={idx} className='flex justify-between text-sm'>
-                <span className='text-gray-600'>{item.quantity}× {item.name}</span>
-                <span className='font-medium text-gray-900'>
-                  {formatCurrency(parseFloat(item.price) * item.quantity, 'USD')}
-                </span>
+            {items.map((item, idx) => {
+              const base = parseFloat(item.price) * item.quantity;
+              const tax = base * (parseFloat(item.tax_percent) / 100);
+              return (
+                <div key={idx} className='flex justify-between text-sm'>
+                  <span className='text-gray-600'>{item.quantity}× {item.name}</span>
+                  <div className='text-right'>
+                    <span className='font-medium text-gray-900'>{formatCurrency(base + tax, currency)}</span>
+                    {tax > 0 && (
+                      <p className='text-xs text-gray-400'>incl. {formatCurrency(tax, currency)} tax</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div className='border-t pt-2 space-y-1'>
+              <div className='flex justify-between text-xs text-gray-500'>
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal, currency)}</span>
               </div>
-            ))}
-            <div className='border-t pt-2 flex justify-between font-bold text-sm'>
-              <span>Total</span>
-              <span>{formatCurrency(total, 'USD')}</span>
+              {totalTax > 0 && (
+                <div className='flex justify-between text-xs text-gray-500'>
+                  <span>Tax</span>
+                  <span>{formatCurrency(totalTax, currency)}</span>
+                </div>
+              )}
+              <div className='flex justify-between font-bold text-sm pt-1 border-t'>
+                <span>Total</span>
+                <span>{formatCurrency(total, currency)}</span>
+              </div>
             </div>
           </div>
           {order.special_instructions && (

@@ -5,9 +5,11 @@ Sends push notifications to all subscriptions for a given branch.
 Uses pywebpush with VAPID authentication.
 Non-fatal: errors are logged but never raise to callers.
 """
+import asyncio
 import json
 import logging
 import uuid
+from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -52,17 +54,17 @@ async def send_push_to_branch(
 
     for sub in subscriptions:
         try:
-            webpush(
+            send = partial(
+                webpush,
                 subscription_info={
                     "endpoint": sub.endpoint,
                     "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
                 },
                 data=payload,
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
-                vapid_claims={
-                    "sub": f"mailto:{settings.VAPID_CLAIMS_EMAIL}",
-                },
+                vapid_claims={"sub": f"mailto:{settings.VAPID_CLAIMS_EMAIL}"},
             )
+            await asyncio.get_event_loop().run_in_executor(None, send)
         except WebPushException as e:
             status_code = e.response.status_code if e.response else None
             if status_code in (404, 410):

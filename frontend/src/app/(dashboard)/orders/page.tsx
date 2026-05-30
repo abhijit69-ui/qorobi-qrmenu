@@ -33,6 +33,7 @@ function playNotificationSound() {
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
     osc.start(ctx.currentTime);
     osc.stop(ctx.currentTime + 0.4);
+    setTimeout(() => ctx.close().catch(() => {}), 600);
   } catch {
     // AudioContext not available (SSR or blocked)
   }
@@ -105,6 +106,7 @@ export default function OrdersPage() {
                     ? 'Push notifications blocked — allow in browser settings'
                     : 'Enable push notifications (works when app is in background)'
                 }
+                className='hidden'
               >
                 {permission === 'granted' ? <Bell className='w-4 h-4 text-amber-500' /> : <BellOff className='w-4 h-4' />}
               </Button>

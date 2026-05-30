@@ -10,7 +10,7 @@ export interface DashboardOrder {
   status: OrderStatus;
   special_instructions: string | null;
   total_amount: string;
-  items_snapshot: { items: Array<{ name: string; quantity: number; price: string; special_instructions: string | null }> };
+  items_snapshot: { items: Array<{ name: string; quantity: number; price: string; tax_percent: string; special_instructions: string | null }> };
   expires_at: string | null;
   created_at: string;
 }
