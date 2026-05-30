@@ -104,9 +104,6 @@ const PLAN_META: Record<
       { label: 'Kitchen dashboard' },
       { label: 'Advanced analytics' },
       { label: 'Remove Qorobi branding' },
-      { label: 'Custom domains' },
-      { label: 'Staff roles & permissions' },
-      { label: 'Priority support' },
     ],
   },
 };

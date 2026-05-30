@@ -71,8 +71,8 @@ export const PLANS = [
   {
     key: 'pro',
     name: 'Pro',
-    monthlyPrice: 39,
-    annualPrice: 390,
+    monthlyPrice: 29,
+    annualPrice: 290,
     description: 'For multi-location restaurant groups.',
     branches: 10,
     items: -1,

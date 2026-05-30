@@ -309,7 +309,7 @@ export function AppSidebar() {
             <p className='text-xs text-muted-foreground leading-relaxed'>
               {!currentPlan || currentPlan === 'starter'
                 ? 'Unlock ordering, advanced analytics, and more.'
-                : 'Get white-label, custom domains, and RBAC.'}
+                : 'Get white-label branding and more branches.'}
             </p>
             <Link
               href='/billing'

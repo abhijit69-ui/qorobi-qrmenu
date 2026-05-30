@@ -133,8 +133,8 @@ export default function BranchesPage() {
         description='Manage all your branches.'
         actions={
           <>
-            <Badge variant='outline' className='gap-1 text-xs'>
-              <Crown className='w-3 h-3' />
+            <Badge variant='outline' className='gap-1.5 text-sm h-9 px-3 capitalize'>
+              <Crown className='w-3.5 h-3.5' />
               {currentBusiness?.subscription_plan ?? '—'}
             </Badge>
             <Button
@@ -215,7 +215,6 @@ export default function BranchesPage() {
                   <BranchCard
                     key={branch.id}
                     branch={branch}
-                    isPrimary={idx === 0}
                     isSelected={selectedBranchId === branch.id}
                     isFirstCard={idx === 0}
                     onSelect={handleSelectBranch}
@@ -355,7 +354,6 @@ export default function BranchesPage() {
 
 interface BranchCardProps {
   branch: Branch;
-  isPrimary: boolean;
   isSelected: boolean;
   /** First card in the grid — flagged for `priority` LCP loading. */
   isFirstCard: boolean;
@@ -364,7 +362,6 @@ interface BranchCardProps {
 
 function BranchCardImpl({
   branch,
-  isPrimary,
   isSelected,
   isFirstCard,
   onSelect,
@@ -449,15 +446,6 @@ function BranchCardImpl({
             </span>
           </div>
         )}
-
-        {/* Overlay badges */}
-        <div className='absolute top-2.5 left-2.5 flex items-center gap-1.5'>
-          {isPrimary && (
-            <span className='text-[10px] font-medium px-2 py-0.5 rounded-full bg-background/85 backdrop-blur-sm border text-foreground'>
-              Primary Branch
-            </span>
-          )}
-        </div>
 
         {/* Selected checkmark */}
         {isSelected && (

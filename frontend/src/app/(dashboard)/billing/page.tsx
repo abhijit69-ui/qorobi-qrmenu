@@ -43,7 +43,7 @@ const PLAN_DETAILS: Record<PlanKey, { features: string[]; icon: typeof Crown }> 
   },
   pro: {
     icon: Crown,
-    features: ['10 branches', 'Unlimited items', '6 languages', 'QR generation', 'White-label', 'Custom domains', 'RBAC', 'Advanced analytics', 'Priority support'],
+    features: ['10 branches', 'Unlimited items', '6 languages', 'QR generation', 'White-label', 'Advanced analytics'],
   },
 };
 
