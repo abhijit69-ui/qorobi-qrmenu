@@ -20,12 +20,12 @@ import type { DashboardOrder } from '@/lib/api/orders-dashboard';
 import type { OrderStatus } from '@/types/order';
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
-  pending_verification: 'bg-amber-50 border-amber-200',
-  accepted: 'bg-blue-50 border-blue-200',
-  preparing: 'bg-purple-50 border-purple-200',
-  ready: 'bg-green-50 border-green-200',
-  served: 'bg-gray-50 border-gray-200',
-  canceled: 'bg-red-50 border-red-200',
+  pending_verification: 'bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800',
+  accepted: 'bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800',
+  preparing: 'bg-purple-50 border-purple-200 dark:bg-purple-950/40 dark:border-purple-800',
+  ready: 'bg-green-50 border-green-200 dark:bg-green-950/40 dark:border-green-800',
+  served: 'bg-gray-50 border-gray-200 dark:bg-gray-800/40 dark:border-gray-700',
+  canceled: 'bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800',
 };
 
 const STATUS_BADGE: Record<OrderStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
@@ -85,17 +85,17 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
           {/* Row 1: code + badge + total */}
           <div className='flex items-center justify-between gap-2'>
             <div className='flex items-center gap-1.5 min-w-0'>
-              <span className='font-bold text-sm tracking-wider'>#{order.short_code}</span>
+              <span className='font-bold text-sm tracking-wider text-gray-900 dark:text-gray-100'>#{order.short_code}</span>
               <Badge variant={badge.variant} className='text-[10px] px-1.5 py-0'>{badge.label}</Badge>
-              {hasNotes && <FileText className='w-3 h-3 text-gray-400 shrink-0' />}
+              {hasNotes && <FileText className='w-3 h-3 text-gray-400 dark:text-gray-500 shrink-0' />}
             </div>
-            <span className='font-semibold text-sm shrink-0'>
+            <span className='font-semibold text-sm shrink-0 text-gray-900 dark:text-gray-100'>
               {formatCurrency(grandTotal, currency)}
             </span>
           </div>
 
           {/* Row 2: table + item count + time */}
-          <div className='flex items-center justify-between text-xs text-gray-500'>
+          <div className='flex items-center justify-between text-xs text-gray-500 dark:text-gray-400'>
             <div className='flex items-center gap-2'>
               {order.table_number && (
                 <span className='flex items-center gap-1'>

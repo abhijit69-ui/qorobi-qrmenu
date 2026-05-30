@@ -1,6 +1,16 @@
 import api from '@/lib/axios';
 import { Category, MenuItem, CategoryWithItems } from '@/types/api';
 
+export async function downloadMenuCsv(branchId: string): Promise<void> {
+  const res = await api.get(`/menu/branch/${branchId}/export.csv`, { responseType: 'blob' });
+  const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `menu-${branchId}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 // ─── Categories ───────────────────────────────────────────────────
 
 export async function getCategories(branchId: string): Promise<Category[]> {

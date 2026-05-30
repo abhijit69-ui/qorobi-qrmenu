@@ -1,5 +1,8 @@
+import csv
+import io
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.storage_service import upload_menu_image
 
@@ -60,6 +63,47 @@ async def get_full_menu(
     """Full menu with nested items — used by admin dashboard preview."""
     await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
     return await menu_service.get_full_menu(db, branch_id)
+
+
+@router.get("/branch/{branch_id}/export.csv")
+async def export_menu_csv(
+    branch_id: uuid.UUID,
+    current_owner: Owner = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Export all menu items as a CSV file."""
+    await menu_service.verify_branch_ownership(db, branch_id, current_owner.id)
+    categories = await menu_service.get_full_menu(db, branch_id)
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "category", "name_en", "name_th", "name_id", "name_ms", "name_ar", "name_vi",
+        "description_en", "price", "tax_percent", "is_available", "prep_time_min",
+        "tags", "image_url",
+    ])
+    for cat in categories:
+        cat_name = cat.name.get("en", "") if isinstance(cat.name, dict) else str(cat.name)
+        for item in cat.items:
+            name = item.name if isinstance(item.name, dict) else {}
+            desc = item.description if isinstance(item.description, dict) else {}
+            writer.writerow([
+                cat_name,
+                name.get("en", ""), name.get("th", ""), name.get("id", ""),
+                name.get("ms", ""), name.get("ar", ""), name.get("vi", ""),
+                desc.get("en", ""),
+                item.price, item.tax_percent,
+                item.is_available, item.prep_time_min or "",
+                "|".join(item.tags or ""),
+                item.image_url or "",
+            ])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=menu-{branch_id}.csv"},
+    )
 
 
 # ─── Categories ───────────────────────────────────────────────────

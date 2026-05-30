@@ -43,6 +43,7 @@ import {
 import { Plus, Search, Eye, Pencil, Loader2 } from 'lucide-react';
 import { useCurrentBranch } from '@/hooks/use-businesses';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { MenuExportButton } from '@/components/menu/menu-export-button';
 import {
   useCategories,
   useCreateCategory,
@@ -293,6 +294,14 @@ export default function MenuPage() {
               <span className='hidden xs:inline'>Preview Menu</span>
               <span className='xs:hidden'>Preview</span>
             </Button>
+            {branchId && (
+              <MenuExportButton
+                branchId={branchId}
+                branchName={currentBranch?.name ?? 'Menu'}
+                currency={currency}
+                menuData={fullMenu}
+              />
+            )}
           </div>
         }
       />
