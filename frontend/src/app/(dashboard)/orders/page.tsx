@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, RefreshCw, Volume2, VolumeX, Info } from 'lucide-react';
+import { ShoppingBag, RefreshCw, Volume2, VolumeX, Bell, BellOff, Info } from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { OrderCard } from '@/components/orders/order-card';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentBranch, useCurrentBusiness, useBusinesses, useBranches } from '@/hooks/use-businesses';
 import { useOrders, useOrdersSSE, useUpdateOrderStatus } from '@/hooks/use-orders';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import type { OrderStatus } from '@/types/order';
 import type { DashboardOrder } from '@/lib/api/orders-dashboard';
 
@@ -50,6 +51,7 @@ export default function OrdersPage() {
   const { mutate: changeStatus, isPending } = useUpdateOrderStatus(branchId ?? '');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const prevCountRef = useRef<number>(0);
+  const { permission, isSubscribing, subscribe, unsubscribe } = usePushNotifications(branchId);
 
   // SSE for live updates
   useOrdersSSE(branchId, branchSlug);
@@ -90,6 +92,23 @@ export default function OrdersPage() {
             >
               {soundEnabled ? <Volume2 className='w-4 h-4' /> : <VolumeX className='w-4 h-4' />}
             </Button>
+            {permission !== 'unsupported' && (
+              <Button
+                variant='ghost'
+                size='icon'
+                onClick={permission === 'granted' ? unsubscribe : subscribe}
+                disabled={isSubscribing || permission === 'denied'}
+                title={
+                  permission === 'granted'
+                    ? 'Disable push notifications'
+                    : permission === 'denied'
+                    ? 'Push notifications blocked — allow in browser settings'
+                    : 'Enable push notifications (works when app is in background)'
+                }
+              >
+                {permission === 'granted' ? <Bell className='w-4 h-4 text-amber-500' /> : <BellOff className='w-4 h-4' />}
+              </Button>
+            )}
             <Button variant='outline' size='sm' onClick={() => refetch()} className='gap-1.5'>
               <RefreshCw className='w-3.5 h-3.5' />
               Refresh

@@ -9,3 +9,4 @@ from app.models.branch import Branch  # noqa: F401
 from app.models.menu import Category, MenuItem  # noqa: F401
 from app.models.analytics import AnalyticsScan, AnalyticsItemView  # noqa: F401
 from app.models.order import Order, OrderItem  # noqa: F401
+from app.models.push_subscription import PushSubscription  # noqa: F401

@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     RESEND_API_KEY: str = ""  # leave empty to disable emails
     EMAIL_FROM: str = "noreply@qorobi.io"
 
+    # Web Push (VAPID) — generate once with: python -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); print(v.private_key, v.public_key)"
+    # Or use: npx web-push generate-vapid-keys
+    VAPID_PRIVATE_KEY: str = ""   # leave empty to disable push notifications
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_CLAIMS_EMAIL: str = ""  # e.g. admin@qorobi.io
+
     @property
     def CLERK_JWKS_URL(self) -> str:
         return f"{self.CLERK_FRONTEND_API_URL}/.well-known/jwks.json"

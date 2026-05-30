@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     sse,
     webhooks,
     admin,
+    push,
 )
 
 api_router = APIRouter()
@@ -39,3 +40,6 @@ api_router.include_router(sse.router, tags=["SSE"])
 
 # Paddle webhooks — signature-verified, not JWT auth
 api_router.include_router(webhooks.router, prefix="/webhooks", tags=["Webhooks"])
+
+# Web Push notifications
+api_router.include_router(push.router, tags=["Push"])

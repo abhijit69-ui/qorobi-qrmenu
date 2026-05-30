@@ -32,4 +32,4 @@ const nextConfig: NextConfig = {
 // even when `disable: true`, which conflicts with Turbopack.
 export default process.env.NODE_ENV === 'development'
   ? nextConfig
-  : withPWA({ dest: 'public', register: true, skipWaiting: true })(nextConfig);
+  : withPWA({ dest: 'public', register: true, skipWaiting: true, customWorkerDir: 'worker' })(nextConfig);

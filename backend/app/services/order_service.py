@@ -205,8 +205,9 @@ async def place_order(
     await db.commit()
     await db.refresh(order)
 
-    # 6. Publish to Redis for real-time cashier dashboard
+    # 6. Publish to Redis for real-time cashier dashboard + push notification
     await _publish_new_order(order, branch.slug)
+    await _send_new_order_push(db, order, branch.name)
 
     return order
 
@@ -279,5 +280,17 @@ async def publish_order_status(
         else:
             metrics.incr_redis(2)
 
+    except Exception:
+        pass
+
+
+
+async def _send_new_order_push(db: AsyncSession, order: Order, branch_name: str) -> None:
+    """Send push notification to branch owners for a new order. Best-effort."""
+    try:
+        from app.services.push_service import send_push_to_branch
+        item_count = len(order.items_snapshot.get("items", []))
+        body = f"Order #{order.short_code} · {item_count} item{'s' if item_count != 1 else ''} · {order.total_amount}"
+        await send_push_to_branch(db, order.branch_id, f"New order — {branch_name}", body)
     except Exception:
         pass
