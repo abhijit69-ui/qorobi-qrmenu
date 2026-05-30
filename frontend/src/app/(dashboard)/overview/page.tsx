@@ -1,13 +1,12 @@
 'use client';
 
+import { lazy, Suspense } from 'react';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { StatCard } from '@/components/dashboard/stat-card';
-import { ScansChart } from '@/components/dashboard/scans-chart';
 import { TopItemsCard } from '@/components/dashboard/top-items-card';
 import { QuickActions } from '@/components/dashboard/quick-actions';
 import { RecentActivity } from '@/components/dashboard/recent-activity';
 import { SubscriptionCard } from '@/components/dashboard/subscription-card';
-import { VisitorsChart } from '@/components/dashboard/visitors-chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QrCode, Users, Eye, Trophy } from 'lucide-react';
 import {
@@ -18,6 +17,9 @@ import {
 } from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
 import { useFeature } from '@/hooks/use-feature';
+
+const ScansChart = lazy(() => import('@/components/dashboard/scans-chart').then(m => ({ default: m.ScansChart })));
+const VisitorsChart = lazy(() => import('@/components/dashboard/visitors-chart').then(m => ({ default: m.VisitorsChart })));
 
 const EMPTY_SCANS = Array.from({ length: 7 }, (_, i) => {
   const d = new Date();
@@ -98,7 +100,9 @@ export default function OverviewPage() {
             {isLoading ? (
               <Skeleton className='h-[320px] rounded-xl' />
             ) : (
-              <ScansChart data={scansData} />
+              <Suspense fallback={<Skeleton className='h-[320px] rounded-xl' />}>
+                <ScansChart data={scansData} />
+              </Suspense>
             )}
           </div>
           {hasAdvanced && (
@@ -106,11 +110,13 @@ export default function OverviewPage() {
               {isLoading ? (
                 <Skeleton className='h-[320px] rounded-xl' />
               ) : (
-                <VisitorsChart
-                  total={analytics?.total_scans ?? 0}
-                  unique={analytics?.unique_visitors ?? 0}
-                  returning={analytics?.returning_visitors ?? 0}
-                />
+                <Suspense fallback={<Skeleton className='h-[320px] rounded-xl' />}>
+                  <VisitorsChart
+                    total={analytics?.total_scans ?? 0}
+                    unique={analytics?.unique_visitors ?? 0}
+                    returning={analytics?.returning_visitors ?? 0}
+                  />
+                </Suspense>
               )}
             </div>
           )}

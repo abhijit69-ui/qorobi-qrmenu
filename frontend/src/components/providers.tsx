@@ -12,7 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 60 * 1000, // 1 minute
+            staleTime: 60 * 1000,
             retry: (failureCount, error) => {
               if ((error as AxiosError)?.response?.status === 401) return false;
               return failureCount < 1;

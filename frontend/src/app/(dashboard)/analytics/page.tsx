@@ -1,12 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { StatCard } from '@/components/dashboard/stat-card';
-import { ScansChart } from '@/components/dashboard/scans-chart';
-import { VisitorsChart } from '@/components/dashboard/visitors-chart';
 import { TopItemsCard } from '@/components/dashboard/top-items-card';
-import { PeakHoursChart } from '@/components/dashboard/peak-hours-chart';
 import { LanguageBreakdownCard } from '@/components/dashboard/language-breakdown-card';
 import { ReferrerBreakdownCard } from '@/components/dashboard/referrer-breakdown-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +14,10 @@ import Link from 'next/link';
 import { useCurrentBusiness, useBusinesses, useBranches, useCurrentBranch } from '@/hooks/use-businesses';
 import { useBranchAnalytics } from '@/hooks/use-analytics';
 import { useFeature } from '@/hooks/use-feature';
+
+const ScansChart = lazy(() => import('@/components/dashboard/scans-chart').then(m => ({ default: m.ScansChart })));
+const VisitorsChart = lazy(() => import('@/components/dashboard/visitors-chart').then(m => ({ default: m.VisitorsChart })));
+const PeakHoursChart = lazy(() => import('@/components/dashboard/peak-hours-chart').then(m => ({ default: m.PeakHoursChart })));
 
 const PERIODS = [
   { label: '7d', value: 7 },
@@ -139,24 +140,32 @@ export default function AnalyticsPage() {
         {/* Scans + Visitors */}
         <div className='grid grid-cols-1 lg:grid-cols-5 gap-4'>
           <div className={hasAdvanced ? 'lg:col-span-3' : 'lg:col-span-5'}>
-            {isLoading ? <Skeleton className='h-[280px] rounded-xl' /> : <ScansChart data={scansData} />}
+            {isLoading ? (
+              <Skeleton className='h-[280px] rounded-xl' />
+            ) : (
+              <Suspense fallback={<Skeleton className='h-[280px] rounded-xl' />}>
+                <ScansChart data={scansData} />
+              </Suspense>
+            )}
           </div>
           {hasAdvanced && (
             <div className='lg:col-span-2'>
               {isLoading ? (
                 <Skeleton className='h-[280px] rounded-xl' />
               ) : (
-                <VisitorsChart
-                  total={analytics?.total_scans ?? 0}
-                  unique={analytics?.unique_visitors ?? 0}
-                  returning={analytics?.returning_visitors ?? 0}
-                />
+                <Suspense fallback={<Skeleton className='h-[280px] rounded-xl' />}>
+                  <VisitorsChart
+                    total={analytics?.total_scans ?? 0}
+                    unique={analytics?.unique_visitors ?? 0}
+                    returning={analytics?.returning_visitors ?? 0}
+                  />
+                </Suspense>
               )}
             </div>
           )}
         </div>
 
-        {/* Top Items — full list */}
+        {/* Top Items */}
         {isLoading ? (
           <Skeleton className='h-[280px] rounded-xl' />
         ) : (
@@ -175,7 +184,9 @@ export default function AnalyticsPage() {
           </div>
         ) : (
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-            <PeakHoursChart data={analytics?.peak_hours ?? []} />
+            <Suspense fallback={<Skeleton className='h-[260px] rounded-xl' />}>
+              <PeakHoursChart data={analytics?.peak_hours ?? []} />
+            </Suspense>
             <LanguageBreakdownCard data={analytics?.language_breakdown ?? []} />
             <ReferrerBreakdownCard data={analytics?.referrer_breakdown ?? []} />
           </div>

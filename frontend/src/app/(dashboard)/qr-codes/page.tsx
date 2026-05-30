@@ -70,25 +70,59 @@ export default function QrCodesPage() {
     try {
       const svg = document.querySelector('#qr-preview-svg svg') as SVGElement;
       if (!svg) return;
-      const svgData = new XMLSerializer().serializeToString(svg);
+
+      // Clone so we can mutate without affecting the live DOM
+      const clone = svg.cloneNode(true) as SVGElement;
+
+      // If there's a logo, replace the external href with a base64 data URL
+      // so the canvas doesn't get tainted by cross-origin image restrictions.
+      const logoHref = showLogo ? currentBranch.logo_url : null;
+      if (logoHref) {
+        const imgEl = clone.querySelector('image');
+        if (imgEl) {
+          try {
+            const res = await fetch(logoHref);
+            const blob = await res.blob();
+            const dataUrl = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result as string);
+              reader.readAsDataURL(blob);
+            });
+            imgEl.setAttribute('href', dataUrl);
+            imgEl.setAttribute('xlink:href', dataUrl);
+          } catch {
+            // If logo fetch fails, remove it rather than taint the canvas
+            imgEl.remove();
+          }
+        }
+      }
+
+      const svgData = new XMLSerializer().serializeToString(clone);
       const canvas = document.createElement('canvas');
       const size = 1024;
       const padding = 80;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d')!;
-      const img = new window.Image();
-      img.onload = () => {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-        ctx.drawImage(img, padding, padding, size - padding * 2, size - padding * 2);
-        const link = document.createElement('a');
-        link.download = `qr-${currentBranch.slug}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        toast.success('QR PNG downloaded');
-      };
-      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+
+      await new Promise<void>((resolve, reject) => {
+        const img = new window.Image();
+        img.onload = () => {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, padding, padding, size - padding * 2, size - padding * 2);
+          URL.revokeObjectURL(img.src);
+          const link = document.createElement('a');
+          link.download = `qr-${currentBranch.slug}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          toast.success('QR PNG downloaded');
+          resolve();
+        };
+        img.onerror = reject;
+        const blob = new Blob([svgData], { type: 'image/svg+xml' });
+        img.src = URL.createObjectURL(blob);
+      });
     } catch {
       toast.error('Download failed');
     }
@@ -210,6 +244,8 @@ export default function QrCodesPage() {
                   branchName={currentBranch.name}
                   logoUrl={currentBranch.logo_url}
                   themeColor={qrColor}
+                  showLogo={showLogo}
+                  onShowLogoChange={setShowLogo}
                 />
               </TabsContent>
             </Tabs>

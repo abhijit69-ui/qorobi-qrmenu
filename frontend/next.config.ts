@@ -28,9 +28,8 @@ const nextConfig: NextConfig = {
   ],
 };
 
-export default withPWA({
-  dest: 'public',
-  register: true,
-  skipWaiting: true,
-  disable: process.env.NODE_ENV === 'development',
-})(nextConfig);
+// Skip withPWA entirely in development — next-pwa v5 injects webpack config
+// even when `disable: true`, which conflicts with Turbopack.
+export default process.env.NODE_ENV === 'development'
+  ? nextConfig
+  : withPWA({ dest: 'public', register: true, skipWaiting: true })(nextConfig);
