@@ -1,11 +1,15 @@
 """
 Background worker that auto-cancels expired orders in Postgres.
 
-Runs every 60 seconds. Marks orders as 'canceled' if:
+Runs every 15 minutes. Marks orders as 'canceled' if:
 - status is 'pending_verification' AND expires_at < now()
 
-This is the authoritative cleanup. The cashier service also does lazy
-expiry on read, but this ensures orders don't linger if nobody fetches them.
+This is a backstop only. The cashier service does lazy expiry on read
+(list, short-code lookup, status transitions), so any order a human
+actually looks at is corrected immediately. This sweep only catches
+orders nobody ever fetches again. The long interval lets Neon's compute
+auto-suspend (it suspends after 5 min of zero activity), keeping us
+within the free CU-hour allowance.
 """
 import asyncio
 import logging
@@ -19,7 +23,7 @@ from app.models.order import Order, OrderStatus
 
 logger = logging.getLogger(__name__)
 
-CLEANUP_INTERVAL_SEC = 60
+CLEANUP_INTERVAL_SEC = 900  # 15 min — backstop only; lazy expiry on read handles the live path
 
 _running = False
 
