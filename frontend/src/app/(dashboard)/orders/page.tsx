@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, RefreshCw, Volume2, VolumeX, Bell, BellOff, Info } from 'lucide-react';
+import { ShoppingBag, RefreshCw, Volume2, VolumeX, Bell, BellOff, Info, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { OrderCard } from '@/components/orders/order-card';
@@ -51,8 +51,16 @@ export default function OrdersPage() {
   const { data: orders = [], isLoading, refetch } = useOrders(branchId);
   const { mutate: changeStatus, isPending } = useUpdateOrderStatus(branchId ?? '');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const prevCountRef = useRef<number>(0);
   const { permission, isSubscribing, subscribe, unsubscribe } = usePushNotifications(branchId);
+
+  // Debounce search input by 300ms
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery(searchInput.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   // SSE for live updates
   useOrdersSSE(branchId, branchSlug);
@@ -75,7 +83,15 @@ export default function OrdersPage() {
 
   const columnOrders = (status: OrderStatus): DashboardOrder[] =>
     orders
-      .filter((o) => o.status === status)
+      .filter((o) => {
+        if (o.status !== status) return false;
+        if (!searchQuery) return true;
+        return (
+          o.short_code.toLowerCase().includes(searchQuery) ||
+          o.order_number.toLowerCase().includes(searchQuery) ||
+          (o.table_number?.toLowerCase().includes(searchQuery) ?? false)
+        );
+      })
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
   return (
@@ -85,6 +101,25 @@ export default function OrdersPage() {
         description='Live order queue — updates in real time'
         actions={
           <div className='flex items-center gap-2'>
+            {/* Search */}
+            <div className='relative'>
+              <Search className='absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none' />
+              <input
+                type='text'
+                placeholder='Search order…'
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className='h-9 pl-8 pr-7 text-sm rounded-md border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring w-44'
+              />
+              {searchInput && (
+                <button
+                  onClick={() => setSearchInput('')}
+                  className='absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                >
+                  <X className='w-3.5 h-3.5' />
+                </button>
+              )}
+            </div>
             <Button
               variant='ghost'
               size='icon'
