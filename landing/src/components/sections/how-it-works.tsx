@@ -91,7 +91,7 @@ export default function HowItWorksSection() {
           </p>
         </motion.div>
 
-        <div className='flex flex-col-reverse gap-10 lg:grid lg:grid-cols-2 lg:gap-16 items-center'>
+        <div className='flex flex-col-reverse gap-10 lg:grid lg:grid-cols-2 lg:gap-10 items-center'>
           {/* Left: Feature List */}
           <motion.div
             className='space-y-3'
@@ -161,7 +161,7 @@ export default function HowItWorksSection() {
             whileInView='visible'
             viewport={{ once: true }}
           >
-            <div className='relative w-full max-w-[500px]'>
+            <div className='relative w-full'>
               <AnimatePresence mode='wait'>
                 <motion.div
                   key={feature.id}
@@ -169,7 +169,7 @@ export default function HowItWorksSection() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -10, scale: 0.98 }}
                   transition={{ duration: 0.35, ease: 'easeInOut' }}
-                  className='rounded-2xl overflow-hidden shadow-xl shadow-amber-600/5 ring-1 ring-[#E8DFD1]'
+                  className='relative rounded-2xl overflow-hidden shadow-xl shadow-amber-600/5 ring-1 ring-[#E8DFD1]'
                 >
                   <Image
                     src={feature.image}

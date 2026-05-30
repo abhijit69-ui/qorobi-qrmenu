@@ -134,8 +134,8 @@ const HERO_FEATURES = [
 const TRUST_ITEMS = [
   {
     icon: Shield,
-    title: 'Cancel before you\'re charged',
-    desc: 'Free for 14 days',
+    title: 'Card required, not charged yet',
+    desc: '14-day free trial on Growth',
   },
   {
     icon: RefreshCcw,
@@ -516,15 +516,25 @@ function SubscribeContent() {
             ))}
           </div>
 
-          {/* Legal links — required for Paddle KYB */}
-          <p className='text-center text-[11px] text-muted-foreground pb-4'>
-            By subscribing you agree to our{' '}
-            <a href='https://qorobi.vercel.app/terms' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Terms of Service</a>
-            {' · '}
-            <a href='https://qorobi.vercel.app/privacy' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Privacy Policy</a>
-            {' · '}
-            <a href='https://qorobi.vercel.app/refund' target='_blank' rel='noopener noreferrer' className='underline hover:text-foreground transition-colors'>Refund Policy</a>
-          </p>
+          {/* Legal links */}
+          <div className='flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pb-4'>
+            <p className='text-[11px] text-muted-foreground w-full text-center'>By subscribing you agree to our</p>
+            {[
+              { label: 'Terms of Service', href: 'https://qorobi-landing.vercel.app/terms' },
+              { label: 'Privacy Policy', href: 'https://qorobi-landing.vercel.app/privacy' },
+              { label: 'Refund Policy', href: 'https://qorobi-landing.vercel.app/refund' },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-[11px] text-muted-foreground transition-colors hover:text-foreground'
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
         </div>
       </main>
     </div>
