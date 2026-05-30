@@ -23,43 +23,51 @@ export function SubscriptionSection() {
 
   return (
     <Section id='subscription' icon={CreditCard} title='Subscription' description='Your current plan and billing status.'>
-      <div className='flex items-center justify-between flex-wrap gap-3'>
-        <div className='flex items-center gap-3'>
-          <div className='w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0'>
-            <Crown className='w-4 h-4 text-primary' />
+      <div className='flex flex-col gap-6 h-full'>
+        {/* Plan identity */}
+        <div className='flex items-center gap-4'>
+          <div className='w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0'>
+            <Crown className='w-5 h-5 text-primary' />
           </div>
-          <div>
-            <p className='text-sm font-semibold capitalize'>{plan ?? 'No plan'}</p>
-            <div className='flex items-center gap-1.5 mt-0.5'>
+          <div className='min-w-0'>
+            <p className='text-base font-semibold capitalize truncate'>{plan ?? 'No plan'}</p>
+            <div className='flex items-center gap-2 mt-1 flex-wrap'>
               {status && (
-                <Badge variant={statusVariant[status] ?? 'outline'} className='text-[10px] capitalize'>
+                <Badge variant={statusVariant[status] ?? 'outline'} className='text-xs capitalize'>
                   {status.replace('_', ' ')}
                 </Badge>
               )}
               {business?.billing_cycle && (
                 <span className='text-xs text-muted-foreground capitalize'>
-                  · {business.billing_cycle}
+                  {business.billing_cycle} billing
                 </span>
               )}
             </div>
           </div>
         </div>
-        <Button variant='outline' size='sm' asChild>
+
+        {/* Renewal info */}
+        {business?.current_period_end ? (
+          <p className='text-sm text-muted-foreground'>
+            {business.cancel_at_period_end ? 'Cancels' : 'Renews'} on{' '}
+            <span className='font-medium text-foreground'>
+              {new Date(business.current_period_end).toLocaleDateString(undefined, {
+                year: 'numeric', month: 'long', day: 'numeric',
+              })}
+            </span>
+          </p>
+        ) : (
+          <p className='text-sm text-muted-foreground'>No active billing period.</p>
+        )}
+
+        {/* CTA */}
+        <Button variant='outline' size='sm' asChild className='w-full sm:w-auto'>
           <Link href='/billing'>
             Manage Billing
             <ExternalLink className='w-3.5 h-3.5 ml-1.5' />
           </Link>
         </Button>
       </div>
-
-      {business?.current_period_end && (
-        <p className='text-xs text-muted-foreground'>
-          {business.cancel_at_period_end ? 'Cancels' : 'Renews'} on{' '}
-          {new Date(business.current_period_end).toLocaleDateString(undefined, {
-            year: 'numeric', month: 'long', day: 'numeric',
-          })}
-        </p>
-      )}
     </Section>
   );
 }

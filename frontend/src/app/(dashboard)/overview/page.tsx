@@ -52,9 +52,9 @@ export default function OverviewPage() {
         description="Here's what's happening with your cafe today."
       />
 
-      <div className='p-6 space-y-6'>
+      <div className='p-4 sm:p-6 space-y-4 sm:space-y-6'>
         {/* Stat Cards */}
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
+        <div className='grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4'>
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className='h-[110px] rounded-xl' />
@@ -95,7 +95,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Charts row */}
-        <div className='grid grid-cols-1 lg:grid-cols-5 gap-4'>
+        <div className='grid grid-cols-1 lg:grid-cols-5 gap-3 sm:gap-4'>
           <div className={hasAdvanced ? 'lg:col-span-3' : 'lg:col-span-5'}>
             {isLoading ? (
               <Skeleton className='h-[320px] rounded-xl' />
@@ -123,7 +123,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Bottom row */}
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
+        <div className='grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4'>
           {isLoading ? (
             <>
               <Skeleton className='h-[300px] rounded-xl' />
@@ -134,7 +134,7 @@ export default function OverviewPage() {
             <>
               <TopItemsCard items={analytics?.top_items ?? []} />
               <RecentActivity />
-              <div className='flex flex-col gap-4'>
+              <div className='flex flex-col gap-3 sm:gap-4'>
                 <QuickActions />
                 <SubscriptionCard />
               </div>

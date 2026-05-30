@@ -48,17 +48,17 @@ export function ScansChart({ data }: ScansChartProps) {
   return (
     <Card className='h-full'>
       <CardHeader className='pb-2'>
-        <div className='flex items-center justify-between'>
-          <div>
+        <div className='flex items-start justify-between gap-3'>
+          <div className='min-w-0'>
             <CardTitle className='text-sm font-semibold'>
               Scans Over Time
             </CardTitle>
-            <p className='text-xs text-muted-foreground mt-0.5'>
+            <p className='text-xs text-muted-foreground mt-0.5 truncate'>
               Daily QR scans for the last 7 days
             </p>
           </div>
-          <div className='text-right'>
-            <p className='text-2xl font-bold'>{total.toLocaleString()}</p>
+          <div className='text-right shrink-0'>
+            <p className='text-xl sm:text-2xl font-bold'>{total.toLocaleString()}</p>
             <p className='text-xs text-muted-foreground'>total scans</p>
           </div>
         </div>
