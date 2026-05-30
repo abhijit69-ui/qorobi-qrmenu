@@ -54,6 +54,7 @@ import {
 import { useCurrentPlan } from '@/hooks/use-feature';
 import { useOrders } from '@/hooks/use-orders';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InstallAppButton } from '@/components/dashboard/install-app-button';
 
 const navItems = [
   { title: 'Overview', href: '/overview', icon: LayoutDashboard },
@@ -308,6 +309,9 @@ export function AppSidebar() {
             </Link>
           </div>
         )}
+
+        {/* Install App — only renders when browser deems the app installable */}
+        <InstallAppButton />
 
         {/* User */}
         <DropdownMenu>
