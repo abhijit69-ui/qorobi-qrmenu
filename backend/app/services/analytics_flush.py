@@ -29,7 +29,7 @@ from app.services.analytics_service import SCANS_KEY, ITEM_VIEWS_KEY
 logger = logging.getLogger(__name__)
 
 FLUSH_INTERVAL_ACTIVE = 5    # seconds between flushes when there's data
-FLUSH_INTERVAL_IDLE = 60     # seconds between checks when lists are empty (halves idle Redis polling)
+FLUSH_INTERVAL_IDLE = 300    # seconds between checks when lists are empty — keeps idle Upstash command burn low
 BATCH_SIZE = 500
 
 _running = False

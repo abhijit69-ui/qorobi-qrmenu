@@ -23,7 +23,9 @@ from app.models.order import Order, OrderStatus
 
 logger = logging.getLogger(__name__)
 
-CLEANUP_INTERVAL_SEC = 900  # 15 min — backstop only; lazy expiry on read handles the live path
+CLEANUP_INTERVAL_SEC = 3600  # 1 hour — backstop only; lazy expiry on read handles the live path.
+# Hourly (not 15-min) so Neon's compute stays idle long enough to auto-suspend
+# after its 5-min window, keeping us inside the free CU-hour allowance.
 
 _running = False
 

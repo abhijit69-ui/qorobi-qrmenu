@@ -16,7 +16,11 @@ ssl_context = ssl.create_default_context()
 
 engine = create_async_engine(
     DATABASE_URL,
-    connect_args={"ssl": ssl_context},
+    # statement_cache_size=0 disables asyncpg's prepared-statement cache.
+    # Required because DATABASE_URL points at Neon's -pooler endpoint
+    # (PgBouncer transaction mode), where cached prepared statements break
+    # intermittently with "prepared statement does not exist".
+    connect_args={"ssl": ssl_context, "statement_cache_size": 0},
     echo=settings.is_dev,
     # pool_pre_ping issues a lightweight SELECT 1 before each checkout to
     # detect stale connections. This catches most post-suspend drops, but
