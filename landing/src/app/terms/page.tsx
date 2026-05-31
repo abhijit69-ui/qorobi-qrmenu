@@ -28,11 +28,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalLayout
-      title='Terms of Service'
-      lastUpdated='May 28, 2026'
-      toc={toc}
-    >
+    <LegalLayout title='Terms of Service' lastUpdated='May 31, 2026' toc={toc}>
       <h2 id='introduction'>Introduction</h2>
       <p>Welcome to Qorobi.</p>
       <p>
@@ -44,14 +40,17 @@ export default function TermsPage() {
 
       <h2 id='operator-information'>Operator Information</h2>
       <div className='legal-business-info'>
-        <p>Qorobi is operated by:</p>
+        <p>Qorobi is owned and operated by Abhijit Nath.</p>
+
         <p>
-          Abhijit Nath<br />
-          Dekapara, Borjhar, Guwahati, Assam 781015, India<br />
+          Business Name: Qorobi
+          <br />
+          Owner/Operator: Abhijit Nath
+          <br />
+          Dekapara, Borjhar, Guwahati, Assam 781015, India
+          <br />
           Contact:{' '}
-          <a href='mailto:support.qorobi@gmail.com'>
-            support.qorobi@gmail.com
-          </a>
+          <a href='mailto:support.qorobi@gmail.com'>support.qorobi@gmail.com</a>
         </p>
       </div>
 
@@ -103,18 +102,14 @@ export default function TermsPage() {
         portal or available account management settings.
       </p>
       <p>
-        Cancellation prevents future renewals but does not automatically
-        generate refunds except as described in the Refund Policy.
+        Cancellation prevents future subscription renewals. Refund requests are
+        handled according to our Refund Policy.
       </p>
 
       <h2 id='subscription-expiry'>Subscription Expiry</h2>
-      <p>
-        If a subscription expires, is canceled, or becomes unpaid:
-      </p>
+      <p>If a subscription expires, is canceled, or becomes unpaid:</p>
       <ul>
-        <li>
-          dashboard functionality may become limited or read-only
-        </li>
+        <li>dashboard functionality may become limited or read-only</li>
         <li>certain operational features may be disabled</li>
         <li>
           public restaurant menus may remain accessible in limited or archive
@@ -151,9 +146,7 @@ export default function TermsPage() {
         <li>abuse or exploit the service</li>
         <li>infringe intellectual property rights</li>
       </ul>
-      <p>
-        We reserve the right to suspend accounts that violate these Terms.
-      </p>
+      <p>We reserve the right to suspend accounts that violate these Terms.</p>
 
       <h2 id='availability'>Availability</h2>
       <p>
@@ -200,9 +193,7 @@ export default function TermsPage() {
       <h2 id='contact'>Contact</h2>
       <p>
         Questions regarding these Terms may be sent to:{' '}
-        <a href='mailto:support.qorobi@gmail.com'>
-          support.qorobi@gmail.com
-        </a>
+        <a href='mailto:support.qorobi@gmail.com'>support.qorobi@gmail.com</a>
       </p>
     </LegalLayout>
   );

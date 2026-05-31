@@ -30,18 +30,15 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout
-      title='Privacy Policy'
-      lastUpdated='May 28, 2026'
-      toc={toc}
-    >
+    <LegalLayout title='Privacy Policy' lastUpdated='May 31, 2026' toc={toc}>
       <h2 id='introduction'>Introduction</h2>
       <p>Welcome to Qorobi.</p>
       <p>
         Qorobi is a restaurant operations and multilingual QR menu SaaS platform
-        operated by Abhijit Nath (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;).
-        This Privacy Policy explains how we collect, use, store, and protect
-        information when you use our website, dashboard, and services.
+        owned and operated by Abhijit Nath (&quot;we&quot;, &quot;our&quot;,
+        &quot;us&quot;). This Privacy Policy explains how we collect, use,
+        store, and protect information when you use our website, dashboard, and
+        services.
       </p>
       <p>
         By using Qorobi, you agree to the practices described in this Privacy
@@ -51,13 +48,14 @@ export default function PrivacyPage() {
       <h2 id='business-information'>Business Information</h2>
       <div className='legal-business-info'>
         <p>
-          Qorobi<br />
-          Operated by Abhijit Nath<br />
-          Dekapara, Borjhar, Guwahati, Assam 781015, India<br />
+          Business Name: Qorobi
+          <br />
+          Owner/Operator: by Abhijit Nath
+          <br />
+          Guwahati, Assam, India
+          <br />
           Support Email:{' '}
-          <a href='mailto:support.qorobi@gmail.com'>
-            support.qorobi@gmail.com
-          </a>
+          <a href='mailto:support.qorobi@gmail.com'>support.qorobi@gmail.com</a>
         </p>
       </div>
 
@@ -113,9 +111,7 @@ export default function PrivacyPage() {
       </p>
 
       <h2 id='cookies-local-storage'>Cookies &amp; Local Storage</h2>
-      <p>
-        Qorobi may use cookies, local storage, and similar technologies to:
-      </p>
+      <p>Qorobi may use cookies, local storage, and similar technologies to:</p>
       <ul>
         <li>Maintain user sessions</li>
         <li>Improve performance</li>
@@ -123,9 +119,7 @@ export default function PrivacyPage() {
         <li>Provide analytics</li>
         <li>Enhance user experience</li>
       </ul>
-      <p>
-        By using Qorobi, you consent to the use of these technologies.
-      </p>
+      <p>By using Qorobi, you consent to the use of these technologies.</p>
 
       <h2 id='payment-processing'>Payment Processing</h2>
       <p>
@@ -166,8 +160,7 @@ export default function PrivacyPage() {
           <strong>Vercel</strong> — frontend hosting
         </li>
         <li>
-          <strong>Railway and/or Render</strong> — backend hosting
-          infrastructure
+          <strong>Railway</strong> — backend hosting infrastructure
         </li>
       </ul>
       <p>
@@ -217,9 +210,7 @@ export default function PrivacyPage() {
         consent to such processing and transfers.
       </p>
 
-      <h2 id='changes-to-privacy-policy'>
-        Changes to This Privacy Policy
-      </h2>
+      <h2 id='changes-to-privacy-policy'>Changes to This Privacy Policy</h2>
       <p>
         We may update this Privacy Policy from time to time. Updated versions
         will be posted on this page with a revised &quot;Last updated&quot;
@@ -233,9 +224,7 @@ export default function PrivacyPage() {
       <h2 id='contact'>Contact</h2>
       <p>
         For privacy-related questions or requests, contact:{' '}
-        <a href='mailto:support.qorobi@gmail.com'>
-          support.qorobi@gmail.com
-        </a>
+        <a href='mailto:support.qorobi@gmail.com'>support.qorobi@gmail.com</a>
       </p>
     </LegalLayout>
   );

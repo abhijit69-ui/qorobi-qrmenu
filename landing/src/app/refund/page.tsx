@@ -10,40 +10,33 @@ export const metadata: Metadata = {
 
 export default function RefundPage() {
   return (
-    <LegalLayout title='Refund Policy' lastUpdated='May 28, 2026'>
+    <LegalLayout title='Refund Policy' lastUpdated='May 31, 2026'>
       <h2 id='overview'>Overview</h2>
       <p>
         Qorobi offers subscription-based SaaS services for restaurants and
         hospitality businesses.
       </p>
-      <p>
-        Payments are processed securely by Paddle, our Merchant of Record.
-      </p>
+      <p>Payments are processed securely by Paddle, our Merchant of Record.</p>
 
-      <h2 id='refund-eligibility'>Refund Eligibility</h2>
+      <h2 id='refunds'>Refunds</h2>
       <p>
-        First-time subscription purchases are eligible for a refund if requested
-        within <strong>7 days</strong> of the initial payment date.
+        Customers may request a refund within <strong>14 days</strong> of the
+        initial payment date.
       </p>
       <p>
-        Refund requests submitted after the 7-day period may not be eligible for
-        refunds.
+        Refund requests can be submitted using the contact information provided
+        below.
       </p>
 
       <h2 id='free-trial'>Free Trial</h2>
       <p>
-        The Growth plan includes a <strong>14-day free trial</strong>. A valid payment method is required to start the trial, but you will not be charged until the trial period ends.
+        The Growth plan includes a <strong>14-day free trial</strong>. A valid
+        payment method may be required to start the trial. You will not be
+        charged until the trial period ends.
       </p>
       <p>
-        You will only be charged when the trial ends and you choose to continue.
-        You are responsible for canceling before the trial ends if you do not
-        wish to continue with a paid subscription.
-      </p>
-
-      <h2 id='renewals'>Renewals</h2>
-      <p>
-        Subscription renewals, recurring charges, upgrades, and partial billing
-        periods are generally non-refundable.
+        You may cancel your subscription before the trial ends to avoid being
+        charged.
       </p>
 
       <h2 id='cancellation'>Cancellation</h2>
@@ -51,19 +44,7 @@ export default function RefundPage() {
         Users may cancel subscriptions at any time through the Paddle customer
         portal or available billing settings.
       </p>
-      <p>
-        Cancellation prevents future renewals but does not automatically trigger
-        refunds.
-      </p>
-
-      <h2 id='abuse-fraud-prevention'>Abuse &amp; Fraud Prevention</h2>
-      <p>Qorobi reserves the right to deny refund requests in cases involving:</p>
-      <ul>
-        <li>abuse of the platform</li>
-        <li>repeated refund requests</li>
-        <li>fraudulent activity</li>
-        <li>policy violations</li>
-      </ul>
+      <p>Cancellation will stop future subscription renewals.</p>
 
       <h2 id='processing-time'>Processing Time</h2>
       <p>
@@ -74,9 +55,7 @@ export default function RefundPage() {
       <h2 id='contact'>Contact</h2>
       <p>
         To request a refund, contact:{' '}
-        <a href='mailto:support.qorobi@gmail.com'>
-          support.qorobi@gmail.com
-        </a>
+        <a href='mailto:support.qorobi@gmail.com'>support.qorobi@gmail.com</a>
       </p>
     </LegalLayout>
   );
