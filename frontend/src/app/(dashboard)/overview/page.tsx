@@ -131,7 +131,7 @@ export default function OverviewPage() {
           ) : (
             <>
               <div className='lg:col-span-2 h-full'>
-                <TopItemsCard items={analytics?.top_items ?? []} />
+                <TopItemsCard items={analytics?.top_items ?? []} fixedHeight />
               </div>
               <div className='flex flex-col gap-3 sm:gap-4'>
                 <QuickActions />

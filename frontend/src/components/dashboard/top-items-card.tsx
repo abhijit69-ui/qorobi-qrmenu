@@ -11,21 +11,22 @@ interface TopItem {
 interface TopItemsCardProps {
   items: TopItem[];
   showViewAll?: boolean;
+  fixedHeight?: boolean;
 }
 
-export function TopItemsCard({ items, showViewAll = true }: TopItemsCardProps) {
+export function TopItemsCard({ items, showViewAll = true, fixedHeight = false }: TopItemsCardProps) {
   const max = items[0]?.view_count ?? 1;
 
   return (
-    <Card>
+    <Card className={fixedHeight ? 'flex flex-col h-full' : ''}>
       <CardHeader className='pb-2 flex flex-row items-center justify-between'>
         <div>
           <CardTitle className='text-sm font-semibold'>Top Menu Items</CardTitle>
           <p className='text-xs text-muted-foreground'>Most viewed</p>
         </div>
       </CardHeader>
-      <CardContent className='px-4 pb-0'>
-        <div className='space-y-4 pr-1'>
+      <CardContent className={`px-4 pb-0 ${fixedHeight ? 'flex-1 overflow-hidden flex flex-col' : ''}`}>
+        <div className={`space-y-4 pr-1 ${fixedHeight ? 'overflow-y-auto flex-1' : ''}`}>
           {items.length === 0 ? (
             <p className='text-sm text-muted-foreground text-center py-6'>
               No data yet. Share your QR code to start tracking.
