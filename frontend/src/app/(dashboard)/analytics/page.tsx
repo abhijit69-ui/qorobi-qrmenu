@@ -183,13 +183,15 @@ export default function AnalyticsPage() {
             <Skeleton className='h-[260px] rounded-xl' />
           </div>
         ) : (
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-            <Suspense fallback={<Skeleton className='h-[260px] rounded-xl' />}>
-              <PeakHoursChart data={analytics?.peak_hours ?? []} />
-            </Suspense>
-            <LanguageBreakdownCard data={analytics?.language_breakdown ?? []} />
+          <>
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
+              <Suspense fallback={<Skeleton className='h-[260px] rounded-xl' />}>
+                <PeakHoursChart data={analytics?.peak_hours ?? []} />
+              </Suspense>
+              <LanguageBreakdownCard data={analytics?.language_breakdown ?? []} />
+            </div>
             <ReferrerBreakdownCard data={analytics?.referrer_breakdown ?? []} />
-          </div>
+          </>
         )}
       </div>
     </div>

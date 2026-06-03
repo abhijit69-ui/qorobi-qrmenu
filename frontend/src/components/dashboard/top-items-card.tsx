@@ -17,15 +17,15 @@ export function TopItemsCard({ items, showViewAll = true }: TopItemsCardProps) {
   const max = items[0]?.view_count ?? 1;
 
   return (
-    <Card className='flex flex-col h-full'>
-      <CardHeader className='pb-2 flex flex-row items-center justify-between shrink-0'>
+    <Card>
+      <CardHeader className='pb-2 flex flex-row items-center justify-between'>
         <div>
           <CardTitle className='text-sm font-semibold'>Top Menu Items</CardTitle>
           <p className='text-xs text-muted-foreground'>Most viewed</p>
         </div>
       </CardHeader>
-      <CardContent className='px-4 pb-0 flex flex-col flex-1 min-h-0'>
-        <div className='flex-1 overflow-y-auto space-y-4 pr-1'>
+      <CardContent className='px-4 pb-0'>
+        <div className='space-y-4 pr-1'>
           {items.length === 0 ? (
             <p className='text-sm text-muted-foreground text-center py-6'>
               No data yet. Share your QR code to start tracking.
@@ -54,7 +54,7 @@ export function TopItemsCard({ items, showViewAll = true }: TopItemsCardProps) {
           )}
         </div>
         {showViewAll && (
-          <div className='pt-3 pb-4 mt-3 border-t border-border shrink-0'>
+          <div className='pt-3 pb-4 mt-3 border-t border-border'>
             <Link
               href='/analytics'
               className='flex items-center justify-center gap-1.5 w-full text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg py-2 hover:bg-muted transition-colors'

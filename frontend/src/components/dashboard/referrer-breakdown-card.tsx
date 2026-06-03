@@ -17,7 +17,7 @@ function shortenReferrer(ref: string): string {
 
 export function ReferrerBreakdownCard({ data }: ReferrerBreakdownCardProps) {
   return (
-    <Card className='h-full'>
+    <Card>
       <CardHeader className='pb-2'>
         <CardTitle className='text-sm font-semibold'>Traffic Sources</CardTitle>
         <p className='text-xs text-muted-foreground'>Where customers come from</p>
