@@ -106,9 +106,9 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
       <div className='min-h-screen bg-gray-50'>
         {/* Header */}
         <header className='sticky top-0 z-30 shadow-sm backdrop-blur-sm' style={{ backgroundColor: branch.theme_color }}>
-          <div className='max-w-lg mx-auto px-4 pt-4 pb-2'>
-            <div className='flex items-center justify-between mb-3'>
-              <div className='flex items-center gap-3'>
+          <div className='max-w-lg mx-auto px-4 py-3'>
+            <div className='flex items-center justify-between gap-3'>
+              <div className='flex items-center gap-3 min-w-0'>
                 {branch.logo_url ? (
                   <div className='relative w-10 h-10 rounded-full overflow-hidden bg-white/20 shrink-0'>
                     <Image src={branch.logo_url} alt={branch.name} fill sizes='40px' className='object-cover' priority />
@@ -118,15 +118,15 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
                     <span className={`${headerTextClass} font-bold text-lg`}>{branch.name[0]}</span>
                   </div>
                 )}
-                <div>
-                  <h1 className={`${headerTextClass} font-bold text-base leading-tight`}>{branch.name}</h1>
-                  {branch.address && <p className={`${headerSubTextClass} text-xs`}>{branch.address}</p>}
+                <div className='min-w-0'>
+                  <h1 className={`${headerTextClass} font-bold text-base leading-tight truncate`}>{branch.name}</h1>
+                  {branch.address && <p className={`${headerSubTextClass} text-xs truncate`}>{branch.address}</p>}
                 </div>
               </div>
+              <Suspense>
+                <LanguageSwitcher currentLang={lang} />
+              </Suspense>
             </div>
-            <Suspense>
-              <LanguageSwitcher currentLang={lang} />
-            </Suspense>
           </div>
 
           {categories.length > 1 && (
