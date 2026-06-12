@@ -53,9 +53,9 @@ export function WhatsAppOrderSheet({
 
   const t = WA_LABELS[lang] ?? WA_LABELS['en'];
 
-  // Default to first enabled order type
   const enabledTypes = (waConfig.order_types ?? ['dine_in']) as OrderType[];
-  const [orderType, setOrderType] = useState<OrderType>(enabledTypes[0]);
+  const defaultType = enabledTypes.includes('dine_in') ? 'dine_in' : enabledTypes[0];
+  const [orderType, setOrderType] = useState<OrderType>(defaultType);
   const [tableOrName, setTableOrName] = useState('');
   const [note, setNote] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export function WhatsAppOrderSheet({
   // Reset state whenever sheet opens
   useEffect(() => {
     if (open) {
-      setOrderType(enabledTypes[0]);
+      setOrderType(defaultType);
       setTableOrName('');
       setNote('');
     }
@@ -340,14 +340,15 @@ export function WhatsAppOrderSheet({
                 {t.whatsapp_cta}
               </button>
 
-              {/* Secondary — in-app (dual-mode branches only) */}
+              {/* Secondary — in-app (dual-mode branches only); only valid for dine-in */}
               {inAppAlsoEnabled && (
                 <button
+                  disabled={orderType !== 'dine_in'}
                   onClick={() => {
                     onClose();
-                    onOpenInApp(orderType === 'dine_in' ? { tableOrName, note } : undefined);
+                    onOpenInApp({ tableOrName, note });
                   }}
-                  className='w-full py-3 rounded-2xl font-semibold text-sm border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors'
+                  className='w-full py-3 rounded-2xl font-semibold text-sm border border-gray-200 text-gray-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-gray-50'
                 >
                   {t.inapp_cta}
                 </button>
