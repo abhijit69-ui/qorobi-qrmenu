@@ -173,43 +173,26 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
       {/* Item detail bottom sheet */}
       <AnimatePresence>
         {expanded && (
-          <>
-            {/* Backdrop — separate from sheet so z-index stacking is unambiguous */}
-            <motion.div
-              className='fixed inset-0 z-50 bg-black/40'
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setExpanded(false)}
-            />
-
-            {/*
-              Sheet — anchored directly to the bottom of the viewport with
-              `fixed bottom-0`, NOT via flex `items-end`. This eliminates the
-              gap caused by spring overshoot: when y goes briefly negative the
-              sheet moves up, but the white background-extender below the safe
-              area covers any gap between the sheet and the screen edge.
-
-              Structure (top → bottom):
-                1. Drag handle   — shrink-0, always visible
-                2. Scroll area   — flex-1 overflow-y-auto, image + content
-                3. Safe area pad — shrink-0, covers env(safe-area-inset-bottom)
-                                   + extra 20px to absorb spring overshoot gap
-            */}
-            {/*
-              Outer wrapper — animation + drag target only, no visual styling.
-              Inner content div owns the visible sheet (bg, rounded corners, maxHeight).
-              A white floor extender div sits below the content div inside the same
-              animated wrapper: it extends 200px past the viewport floor so any
-              sub-pixel float error in translateY can never expose the backdrop.
-
-              Exit uses ease-in so the sheet accelerates off-screen with no
-              visible deceleration at the end. Entry uses ease-out so it snaps
-              into place cleanly.
-            */}
+          /*
+            Single full-viewport overlay holds BOTH the dark scrim and the sheet.
+            This is the fix for the intermittent bottom crack: previously the
+            backdrop and sheet were independent `fixed` layers, so when the mobile
+            toolbar was mid-transition at open time they could resolve to slightly
+            different viewport bottoms and expose a live strip of the menu (visible
+            AND scrollable). Now everything sits inside one `fixed inset-0` box that
+            is itself the dark scrim, and the sheet's white floor (below) bleeds
+            past the fold — so no layer ordering can ever reveal the page behind.
+          */
+          <motion.div
+            className='fixed inset-0 z-50 bg-black/40'
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setExpanded(false)}
+          >
             <motion.div
               ref={sheetRef}
               role='dialog' aria-modal='true' aria-label={item.name} tabIndex={-1}
-              className='fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-lg outline-none'
+              className='absolute inset-x-0 bottom-0 mx-auto w-full max-w-lg outline-none'
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%', transition: { type: 'tween', ease: [0.4, 0, 1, 1], duration: 0.22 } }}
@@ -222,9 +205,13 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Visible sheet — rounded corners, white bg, max height */}
+              {/*
+                `relative` (not overflow-hidden) so the floor div below can bleed
+                past the sheet's bottom edge. Top corners are clipped by the header
+                / handle blocks themselves, so the outer box needs no clipping.
+              */}
               <div
-                className='bg-white rounded-t-3xl flex flex-col overflow-hidden'
+                className='relative bg-white rounded-t-3xl flex flex-col'
                 style={{ maxHeight: '85dvh' }}
               >
                 {/* Header — outside scroll container so drag is uncontested */}
@@ -301,14 +288,28 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
                   </div>
                 </div>
 
-                {/* Safe area + floor extender merged into one div to eliminate any sub-pixel gap */}
+                {/* Safe-area padding — real space inside the sheet, no negative margins */}
                 <div
                   className='shrink-0 bg-white'
-                  style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px + 200px)', marginBottom: -200 }}
+                  style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)' }}
+                />
+
+                {/*
+                  White floor — absolutely positioned, starts at the sheet's
+                  bottom edge and extends 240px below it. Because the wrapper is
+                  `relative` (not clipped), this physically paints white past the
+                  viewport floor. Any sub-pixel rounding in translateY now reveals
+                  WHITE, never the menu behind. It's inside the dragged element, so
+                  it tracks the sheet 1:1 during swipe and spring overshoot.
+                */}
+                <div
+                  aria-hidden
+                  className='absolute inset-x-0 top-full bg-white'
+                  style={{ height: 240 }}
                 />
               </div>
             </motion.div>
-          </>
+          </motion.div>
         )}
       </AnimatePresence>
     </>
