@@ -18,6 +18,7 @@ interface CartSheetProps {
   currency: string;
   themeColor: string;
   initialTableNumber?: string;
+  initialSpecialInstructions?: string;
 }
 
 export function CartSheet({
@@ -28,6 +29,7 @@ export function CartSheet({
   currency,
   themeColor,
   initialTableNumber = '',
+  initialSpecialInstructions = '',
 }: CartSheetProps) {
   const router = useRouter();
   const items = useCartStore((s) => s.items);
@@ -41,18 +43,22 @@ export function CartSheet({
 
   const [step, setStep] = useState<'cart' | 'confirm'>('cart');
   const [tableNumber, setTableNumber] = useState(initialTableNumber);
-  const [specialInstructions, setSpecialInstructions] = useState('');
+  const [specialInstructions, setSpecialInstructions] = useState(initialSpecialInstructions);
   const [loading, setLoading] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const submittingRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  // Reset to cart step when closed
+  // Reset step on close; apply prefill values each time the sheet opens
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setTableNumber(initialTableNumber);
+      setSpecialInstructions(initialSpecialInstructions);
+    } else {
       setStep('cart');
       setIdempotencyKey('');
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // Escape key

@@ -37,6 +37,8 @@ export function DualOrderingControls({
   const setSlug = useCartStore((s) => s.setSlug);
   const [inAppOpen, setInAppOpen] = useState(false);
   const [waOpen, setWaOpen] = useState(false);
+  const [prefillTable, setPrefillTable] = useState('');
+  const [prefillNote, setPrefillNote] = useState('');
 
   // Single slug init point for dual-mode — both sheets share the same cart
   useEffect(() => { setSlug(branchSlug); }, [branchSlug, setSlug]);
@@ -61,7 +63,12 @@ export function DualOrderingControls({
         timezone={timezone}
         waConfig={waConfig}
         inAppAlsoEnabled={true}
-        onOpenInApp={() => { setWaOpen(false); setInAppOpen(true); }}
+        onOpenInApp={(prefill) => {
+          setPrefillTable(prefill?.tableOrName ?? '');
+          setPrefillNote(prefill?.note ?? '');
+          setWaOpen(false);
+          setInAppOpen(true);
+        }}
       />
 
       {/*
@@ -77,7 +84,8 @@ export function DualOrderingControls({
         branchSlug={branchSlug}
         currency={currency}
         themeColor={themeColor}
-        initialTableNumber={initialTableNumber}
+        initialTableNumber={prefillTable || initialTableNumber}
+        initialSpecialInstructions={prefillNote}
       />
     </>
   );

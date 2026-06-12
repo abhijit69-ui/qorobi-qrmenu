@@ -18,7 +18,7 @@ interface WhatsAppOrderSheetProps {
   waConfig: WhatsAppConfigPublic;
   /** When true, render a secondary "Place order in-app" CTA below the WA button. */
   inAppAlsoEnabled: boolean;
-  onOpenInApp: () => void;
+  onOpenInApp: (prefill?: { tableOrName: string; note: string }) => void;
 }
 
 type OrderType = 'dine_in' | 'takeaway' | 'delivery';
@@ -343,7 +343,10 @@ export function WhatsAppOrderSheet({
               {/* Secondary — in-app (dual-mode branches only) */}
               {inAppAlsoEnabled && (
                 <button
-                  onClick={() => { onClose(); onOpenInApp(); }}
+                  onClick={() => {
+                    onClose();
+                    onOpenInApp(orderType === 'dine_in' ? { tableOrName, note } : undefined);
+                  }}
                   className='w-full py-3 rounded-2xl font-semibold text-sm border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors'
                 >
                   {t.inapp_cta}
