@@ -29,6 +29,11 @@ export const SUPPORTED_LANGUAGES = [
     nativeLabel: 'Tiếng Việt', nativeName: 'Tên', nativeDescription: 'Mô tả',
     namePlaceholder: 'vd. Cá hồi nướng', descPlaceholder: 'Mô tả món này…',
   },
+  {
+    code: 'zh', label: 'Chinese', flag: '🇨🇳',
+    nativeLabel: '中文', nativeName: '名称', nativeDescription: '描述',
+    namePlaceholder: '例如：烤三文鱼', descPlaceholder: '描述此菜品…',
+  },
 ] as const;
 
 // ─── Currencies & Timezones ──────────────────────────────────────
@@ -200,6 +205,26 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     items:         'عناصر',
     view_order:    'عرض الطلب',
     wa_banner:     'يمكنك إضافة العناصر إلى السلة وتقديم طلب عبر واتساب',
+  },
+  zh: {
+    cart_title:    '您的订单',
+    cart_total:    '合计',
+    order_type:    '点单方式',
+    dine_in:       '堂食',
+    takeaway:      '打包带走',
+    delivery:      '外卖配送',
+    table_name:    '桌号 / 姓名',
+    note:          '备注',
+    whatsapp_cta:  '通过 WhatsApp 下单',
+    inapp_cta:     '在应用内下单',
+    closed_notice: '暂时关闭',
+    closed_sub:    '您仍可发送订单 — 营业后将尽快回复。',
+    clear_cart:    '清空购物车',
+    empty_cart:    '购物车为空',
+    add:           '添加',
+    items:         '项',
+    view_order:    '查看订单',
+    wa_banner:     '您可以将菜品加入购物车并通过 WhatsApp 下单',
   },
 } as const;
 

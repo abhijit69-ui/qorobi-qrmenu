@@ -5,6 +5,7 @@ import { useUser } from '@clerk/nextjs';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Image from 'next/image';
 import { Building2, MapPin, Palette, CheckCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -125,9 +126,7 @@ export default function OnboardingPage() {
     <div className='min-h-screen bg-background flex flex-col'>
       {/* Header */}
       <header className='border-b px-6 py-4 flex items-center gap-3'>
-        <div className='w-7 h-7 rounded-lg bg-primary flex items-center justify-center'>
-          <span className='text-primary-foreground font-bold text-xs'>S</span>
-        </div>
+        <Image src='/snail.svg' alt='Qorobi' width={28} height={28} />
         <span className='font-semibold text-sm'>Qorobi</span>
       </header>
 
