@@ -99,6 +99,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'Add',
     items:         'items',
     view_order:    'View Order',
+    wa_banner:     'You can add items to cart and place a WhatsApp order',
   },
   id: {
     cart_title:    'Pesanan Anda',
@@ -118,6 +119,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'Tambah',
     items:         'item',
     view_order:    'Lihat Pesanan',
+    wa_banner:     'Tambahkan item ke keranjang dan pesan via WhatsApp',
   },
   th: {
     cart_title:    'คำสั่งซื้อ',
@@ -137,6 +139,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'เพิ่ม',
     items:         'รายการ',
     view_order:    'ดูคำสั่งซื้อ',
+    wa_banner:     'เพิ่มรายการลงตะกร้าและสั่งซื้อผ่าน WhatsApp ได้',
   },
   ms: {
     cart_title:    'Pesanan Anda',
@@ -156,6 +159,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'Tambah',
     items:         'item',
     view_order:    'Lihat Pesanan',
+    wa_banner:     'Tambah item ke troli dan buat pesanan WhatsApp',
   },
   vi: {
     cart_title:    'Đơn hàng',
@@ -175,6 +179,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'Thêm',
     items:         'món',
     view_order:    'Xem Đơn Hàng',
+    wa_banner:     'Bạn có thể thêm món vào giỏ và đặt đơn qua WhatsApp',
   },
   ar: {
     cart_title:    'طلبك',
@@ -194,6 +199,7 @@ export const WA_LABELS: Record<string, Record<string, string>> = {
     add:           'أضف',
     items:         'عناصر',
     view_order:    'عرض الطلب',
+    wa_banner:     'يمكنك إضافة العناصر إلى السلة وتقديم طلب عبر واتساب',
   },
 } as const;
 

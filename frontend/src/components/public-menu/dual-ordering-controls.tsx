@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useCartStore } from '@/stores/cart-store';
-import { CartButton } from './cart-button';
 import { CartSheet } from './cart-sheet';
 import { WhatsAppCartBar } from './whatsapp-cart-bar';
 import { WhatsAppOrderSheet } from './whatsapp-order-sheet';
@@ -62,11 +61,15 @@ export function DualOrderingControls({
         timezone={timezone}
         waConfig={waConfig}
         inAppAlsoEnabled={true}
-        onOpenInApp={() => setInAppOpen(true)}
+        onOpenInApp={() => { setWaOpen(false); setInAppOpen(true); }}
       />
 
-      {/* In-app CartButton hidden behind WA bar — accessible via WA sheet's secondary CTA */}
-      <CartButton currency={currency} themeColor={themeColor} onClick={() => setInAppOpen(true)} />
+      {/*
+        In dual mode the WhatsApp bar is the sole floating bottom action — it and the
+        in-app CartButton both render at `fixed bottom-6 z-40`, so rendering both stacks
+        them on top of each other. The in-app flow stays reachable via the WA sheet's
+        "Place order in-app" secondary CTA (onOpenInApp), which opens the CartSheet below.
+      */}
       <CartSheet
         open={inAppOpen}
         onClose={() => setInAppOpen(false)}

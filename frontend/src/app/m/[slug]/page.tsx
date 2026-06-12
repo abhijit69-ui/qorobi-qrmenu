@@ -13,6 +13,7 @@ import { WhatsAppCartControls } from '@/components/public-menu/whatsapp-cart-con
 import { DualOrderingControls } from '@/components/public-menu/dual-ordering-controls';
 import { ActiveOrdersBanner } from '@/components/public-menu/active-orders-banner';
 import { OrderLookup } from '@/components/public-menu/order-lookup';
+import { WhatsAppInfoBanner } from '@/components/public-menu/whatsapp-info-banner';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -141,6 +142,9 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
 
         {/* Menu content */}
         <main className='max-w-lg mx-auto px-4 py-6 space-y-8 pb-28'>
+          {waEnabled && (
+            <WhatsAppInfoBanner branchSlug={slug} themeColor={branch.theme_color} lang={lang} />
+          )}
           {branch.ordering_enabled && (
             <ActiveOrdersBanner branchSlug={slug} themeColor={branch.theme_color} />
           )}
