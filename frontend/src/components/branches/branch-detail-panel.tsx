@@ -44,6 +44,7 @@ interface BranchDetailPanelProps {
 export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
   const updateBranchMut = useUpdateBranch(branch.business_id);
   const hasOrdering = useFeature('has_ordering');
+  const hasWhatsApp = useFeature('has_whatsapp_ordering');
 
   // is_active is a live toggle — save on change, with optimistic local state
   // and rollback on error (refetch corrects either way).
@@ -162,6 +163,7 @@ export function BranchDetailPanel({ branch, onClose }: BranchDetailPanelProps) {
               onToggleActive={handleToggleActive}
               isTogglingActive={updateBranchMut.isPending}
               hasOrdering={hasOrdering}
+              hasWhatsApp={hasWhatsApp}
             />
           </TabsContent>
         </Tabs>

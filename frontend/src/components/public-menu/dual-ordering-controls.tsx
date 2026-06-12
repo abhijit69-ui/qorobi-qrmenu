@@ -1,0 +1,81 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useCartStore } from '@/stores/cart-store';
+import { CartButton } from './cart-button';
+import { CartSheet } from './cart-sheet';
+import { WhatsAppCartBar } from './whatsapp-cart-bar';
+import { WhatsAppOrderSheet } from './whatsapp-order-sheet';
+import type { WhatsAppConfigPublic } from '@/types/public-menu';
+
+interface DualOrderingControlsProps {
+  branchId: string;
+  branchSlug: string;
+  currency: string;
+  themeColor: string;
+  lang: string;
+  timezone: string;
+  waConfig: WhatsAppConfigPublic;
+  initialTableNumber?: string;
+}
+
+/**
+ * Mounts when a Growth/Pro branch has both in-app ordering AND WhatsApp ordering
+ * enabled. Owns open state for both sheets so the WA sheet's "Place order in-app"
+ * secondary CTA can open the in-app CartSheet without prop-drilling across
+ * two separate server-component children.
+ */
+export function DualOrderingControls({
+  branchId,
+  branchSlug,
+  currency,
+  themeColor,
+  lang,
+  timezone,
+  waConfig,
+  initialTableNumber = '',
+}: DualOrderingControlsProps) {
+  const setSlug = useCartStore((s) => s.setSlug);
+  const [inAppOpen, setInAppOpen] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
+
+  // Single slug init point for dual-mode — both sheets share the same cart
+  useEffect(() => { setSlug(branchSlug); }, [branchSlug, setSlug]);
+
+  return (
+    <>
+      {/* WA bar takes priority as the primary bottom action on dual-mode branches */}
+      <WhatsAppCartBar
+        branchSlug={branchSlug}
+        currency={currency}
+        themeColor={themeColor}
+        lang={lang}
+        waConfig={waConfig}
+        onOpen={() => setWaOpen(true)}
+      />
+      <WhatsAppOrderSheet
+        open={waOpen}
+        onClose={() => setWaOpen(false)}
+        currency={currency}
+        themeColor={themeColor}
+        lang={lang}
+        timezone={timezone}
+        waConfig={waConfig}
+        inAppAlsoEnabled={true}
+        onOpenInApp={() => setInAppOpen(true)}
+      />
+
+      {/* In-app CartButton hidden behind WA bar — accessible via WA sheet's secondary CTA */}
+      <CartButton currency={currency} themeColor={themeColor} onClick={() => setInAppOpen(true)} />
+      <CartSheet
+        open={inAppOpen}
+        onClose={() => setInAppOpen(false)}
+        branchId={branchId}
+        branchSlug={branchSlug}
+        currency={currency}
+        themeColor={themeColor}
+        initialTableNumber={initialTableNumber}
+      />
+    </>
+  );
+}

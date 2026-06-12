@@ -52,7 +52,7 @@ export function CategoryNav({ categories, themeColor }: CategoryNavProps) {
   return (
     <div
       ref={scrollRef}
-      className='flex gap-2 overflow-x-auto scrollbar-none px-4 py-3'
+      className='flex gap-2 overflow-x-auto px-4 py-3 [&::-webkit-scrollbar]:hidden'
       style={{
         scrollbarWidth: 'none',
         maskImage: 'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 24px), transparent 100%)',

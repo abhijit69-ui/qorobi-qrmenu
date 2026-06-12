@@ -8,6 +8,7 @@ type PlanKey = keyof typeof SUBSCRIPTION_PLANS;
  * Frontend is for UI rendering only; backend is the authority.
  */
 const PLAN_FEATURES: Record<PlanKey, {
+  has_whatsapp_ordering: boolean;
   has_ordering: boolean;
   has_kitchen_dashboard: boolean;
   has_advanced_analytics: boolean;
@@ -16,6 +17,7 @@ const PLAN_FEATURES: Record<PlanKey, {
   has_rbac: boolean;
 }> = {
   starter: {
+    has_whatsapp_ordering: true,
     has_ordering: false,
     has_kitchen_dashboard: false,
     has_advanced_analytics: false,
@@ -24,6 +26,7 @@ const PLAN_FEATURES: Record<PlanKey, {
     has_rbac: false,
   },
   growth: {
+    has_whatsapp_ordering: true,
     has_ordering: true,
     has_kitchen_dashboard: true,
     has_advanced_analytics: true,
@@ -32,6 +35,7 @@ const PLAN_FEATURES: Record<PlanKey, {
     has_rbac: false,
   },
   pro: {
+    has_whatsapp_ordering: true,
     has_ordering: true,
     has_kitchen_dashboard: true,
     has_advanced_analytics: true,

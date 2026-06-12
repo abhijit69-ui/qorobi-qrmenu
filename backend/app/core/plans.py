@@ -42,6 +42,7 @@ class PlanFeatures:
     language_limit: int
 
     # Feature flags. Default to False; flip to True per plan in PLAN_FEATURES.
+    has_whatsapp_ordering: bool = False
     has_ordering: bool = False
     has_kitchen_dashboard: bool = False
     has_advanced_analytics: bool = False
@@ -58,12 +59,14 @@ PLAN_FEATURES: dict[SubscriptionPlan, PlanFeatures] = {
         branch_limit=1,
         item_limit=75,
         language_limit=3,
-        # No advanced features on Starter — drives upgrade CTAs.
+        has_whatsapp_ordering=True,
+        # No in-app ordering on Starter — drives upgrade CTAs.
     ),
     SubscriptionPlan.growth: PlanFeatures(
         branch_limit=3,
         item_limit=None,
         language_limit=6,
+        has_whatsapp_ordering=True,
         has_ordering=True,
         has_kitchen_dashboard=True,
         has_advanced_analytics=True,
@@ -72,6 +75,7 @@ PLAN_FEATURES: dict[SubscriptionPlan, PlanFeatures] = {
         branch_limit=10,
         item_limit=None,
         language_limit=6,
+        has_whatsapp_ordering=True,
         has_ordering=True,
         has_kitchen_dashboard=True,
         has_advanced_analytics=True,

@@ -1,3 +1,12 @@
+export interface WhatsAppConfigPublic {
+  enabled: boolean;
+  phone_number: string;
+  greeting: string;
+  order_types: Array<'dine_in' | 'takeaway' | 'delivery'>;
+  business_hours_enabled: boolean;
+  business_hours: Record<string, { open: string; close: string }>;
+}
+
 export interface PublicMenuItem {
   id: string;
   category_id: string;
@@ -29,4 +38,6 @@ export interface PublicBranch {
   timezone: string;
   ordering_enabled: boolean;
   white_label: boolean;
+  // Populated only when whatsapp ordering is enabled on the branch; null otherwise
+  whatsapp_config: WhatsAppConfigPublic | null;
 }

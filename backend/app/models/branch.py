@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import String, ForeignKey, Boolean, Integer
+from sqlalchemy import String, ForeignKey, Boolean, Integer, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base_class import Base
 
@@ -26,6 +26,9 @@ class Branch(Base):
     timezone: Mapped[str] = mapped_column(String(50), default="Asia/Singapore", nullable=False)
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # WhatsApp ordering config (JSONB — parsed as WhatsAppConfig schema)
+    whatsapp_config: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
 
     # Ordering settings
     ordering_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

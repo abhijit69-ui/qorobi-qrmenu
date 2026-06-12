@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Controller,
   useForm,
@@ -17,10 +17,13 @@ import {
   Lock,
   Mail,
   MapPin,
+  MessageCircle,
   Palette,
   Phone,
   ShoppingBag,
   Crown,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,8 +38,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useUpdateBranch, useUpdateBranchSlug } from '@/hooks/use-businesses';
-import { CURRENCIES, TIMEZONES } from '@/lib/constants';
-import type { Branch } from '@/types/api';
+import { CURRENCIES, TIMEZONES, WA_COUNTRY_CODES } from '@/lib/constants';
+import type { Branch, WhatsAppConfig } from '@/types/api';
 
 // ─── Settings form schema ────────────────────────────────────────
 // Mirrors backend `BranchUpdate` validation (theme_color hex, currency 3-letter
@@ -79,8 +82,10 @@ interface BranchSettingsFormProps {
   isActive: boolean;
   onToggleActive: (checked: boolean) => void;
   isTogglingActive: boolean;
-  /** Whether the current plan includes ordering (Growth/Pro). */
+  /** Whether the current plan includes in-app ordering (Growth/Pro). */
   hasOrdering: boolean;
+  /** Whether the current plan includes WhatsApp ordering (all plans). */
+  hasWhatsApp: boolean;
 }
 
 export function BranchSettingsForm({
@@ -89,6 +94,7 @@ export function BranchSettingsForm({
   onToggleActive,
   isTogglingActive,
   hasOrdering,
+  hasWhatsApp,
 }: BranchSettingsFormProps) {
   const updateBranchMut = useUpdateBranch(branch.business_id);
   const updateSlugMut = useUpdateBranchSlug(branch.business_id);
@@ -482,6 +488,13 @@ export function BranchSettingsForm({
           </div>
         </>
       )}
+
+      <Separator />
+
+      {/* ── Section: WhatsApp Ordering ── */}
+      {hasWhatsApp && (
+        <WhatsAppSection branch={branch} hasOrdering={hasOrdering} />
+      )}
     </>
   );
 }
@@ -566,4 +579,312 @@ function mergeOption(
     return options.map((o) => ({ value: o.value, label: o.label }));
   }
   return [{ value: current, label: current }, ...options];
+}
+
+// ─── WhatsApp ordering section ───────────────────────────────────
+
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+const DAY_LABELS: Record<string, string> = {
+  mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu',
+  fri: 'Fri', sat: 'Sat', sun: 'Sun',
+};
+const ORDER_TYPES = [
+  { key: 'dine_in',  label: 'Dine-in' },
+  { key: 'takeaway', label: 'Takeaway' },
+  { key: 'delivery', label: 'Delivery' },
+] as const;
+
+/** Splits a stored E.164 number like "6281234567890" into { countryCode, localNumber }.
+ *  Tries longest-prefix match first (e.g. "971" before "9"). */
+function splitE164(phone: string): { countryCode: string; localNumber: string } {
+  const sorted = [...WA_COUNTRY_CODES].sort((a, b) => b.code.length - a.code.length);
+  for (const entry of sorted) {
+    if (phone.startsWith(entry.code)) {
+      return { countryCode: entry.code, localNumber: phone.slice(entry.code.length) };
+    }
+  }
+  return { countryCode: '62', localNumber: phone };
+}
+
+/** Flushes the ISR cache for /m/[slug] via the Clerk-guarded internal route. */
+async function revalidateMenuCache(slug: string) {
+  try {
+    await fetch('/api/revalidate-branch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug }),
+    });
+  } catch {
+    // Non-blocking — cache expires naturally within 30s if this fails
+  }
+}
+
+interface WhatsAppSectionProps {
+  branch: Branch;
+  hasOrdering: boolean;
+}
+
+function WhatsAppSection({ branch, hasOrdering }: WhatsAppSectionProps) {
+  const updateMut = useUpdateBranch(branch.business_id);
+
+  const existing = branch.whatsapp_config;
+  const { countryCode: initCode, localNumber: initLocal } = splitE164(
+    existing?.phone_number ?? '',
+  );
+
+  const [open, setOpen] = useState(false);
+  const [enabled, setEnabled] = useState(existing?.enabled ?? false);
+  const [countryCode, setCountryCode] = useState(initCode);
+  const [localNumber, setLocalNumber] = useState(initLocal);
+  const [greeting, setGreeting] = useState(existing?.greeting ?? '');
+  const [orderTypes, setOrderTypes] = useState<string[]>(
+    existing?.order_types ?? ['dine_in', 'takeaway', 'delivery'],
+  );
+  const [hoursEnabled, setHoursEnabled] = useState(
+    existing?.business_hours_enabled ?? false,
+  );
+  const [hours, setHours] = useState<Record<string, { open: string; close: string }>>(
+    existing?.business_hours ?? {},
+  );
+
+  // Sync local state when branch data updates (e.g. after refetch)
+  useEffect(() => {
+    const wa = branch.whatsapp_config;
+    setEnabled(wa?.enabled ?? false);
+    const { countryCode: c, localNumber: l } = splitE164(wa?.phone_number ?? '');
+    setCountryCode(c);
+    setLocalNumber(l);
+    setGreeting(wa?.greeting ?? '');
+    setOrderTypes(wa?.order_types ?? ['dine_in', 'takeaway', 'delivery']);
+    setHoursEnabled(wa?.business_hours_enabled ?? false);
+    setHours(wa?.business_hours ?? {});
+  }, [branch.whatsapp_config]);
+
+  const phoneNumber = `${countryCode}${localNumber.replace(/\D/g, '')}`;
+  const phoneValid = !enabled || /^\d{7,15}$/.test(phoneNumber);
+  const orderTypesValid = orderTypes.length > 0;
+  const canSave = phoneValid && orderTypesValid && !updateMut.isPending;
+
+  async function handleSave() {
+    const config: WhatsAppConfig = {
+      enabled,
+      phone_number: enabled ? phoneNumber : '',
+      greeting: greeting.trim(),
+      order_types: orderTypes as WhatsAppConfig['order_types'],
+      business_hours_enabled: hoursEnabled,
+      business_hours: hours,
+    };
+    await updateMut.mutateAsync(
+      { branchId: branch.id, payload: { whatsapp_config: config } },
+      {
+        onSuccess: () => revalidateMenuCache(branch.slug),
+      },
+    );
+  }
+
+  function toggleOrderType(key: string) {
+    setOrderTypes((prev) =>
+      prev.includes(key)
+        ? prev.length > 1 ? prev.filter((t) => t !== key) : prev  // keep at least one
+        : [...prev, key],
+    );
+  }
+
+  return (
+    <>
+      {/* Section header — collapsible */}
+      <button
+        type='button'
+        onClick={() => setOpen((v) => !v)}
+        className='flex items-center justify-between w-full text-left'
+      >
+        <div className='space-y-0.5'>
+          <p className='text-xs font-semibold flex items-center gap-1.5'>
+            <MessageCircle className='w-3 h-3' />
+            WhatsApp Ordering
+          </p>
+          <p className='text-[10px] text-muted-foreground'>
+            Let customers send orders directly to your WhatsApp.
+          </p>
+        </div>
+        {open
+          ? <ChevronUp className='w-3.5 h-3.5 text-muted-foreground shrink-0' />
+          : <ChevronDown className='w-3.5 h-3.5 text-muted-foreground shrink-0' />
+        }
+      </button>
+
+      {open && (
+        <div className='space-y-4 pt-1'>
+          {/* Growth/Pro note */}
+          {hasOrdering && (
+            <div className='rounded-xl border border-dashed border-emerald-200 bg-emerald-50/50 px-3 py-2.5 text-[11px] text-emerald-700'>
+              Optional. Your branch already has in-app ordering. WhatsApp ordering
+              gives customers an alternative channel.
+            </div>
+          )}
+
+          {/* Master toggle */}
+          <div className='flex items-start justify-between gap-3'>
+            <div className='min-w-0'>
+              <p className='text-xs font-medium'>Enable WhatsApp Ordering</p>
+              <p className='text-[10px] text-muted-foreground mt-0.5'>
+                Shows an order-via-WhatsApp flow on the public menu.
+              </p>
+            </div>
+            <Switch
+              checked={enabled}
+              onCheckedChange={setEnabled}
+              className='shrink-0 mt-0.5'
+            />
+          </div>
+
+          {/* WhatsApp number */}
+          <div className='space-y-1.5'>
+            <Label className='text-xs'>
+              WhatsApp Number {enabled && <span className='text-destructive'>*</span>}
+            </Label>
+            <div className='flex gap-2'>
+              <Select value={countryCode} onValueChange={setCountryCode}>
+                <SelectTrigger className='h-8 text-xs w-40 shrink-0'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {WA_COUNTRY_CODES.map((c) => (
+                    <SelectItem key={c.code} value={c.code} className='text-xs'>
+                      {c.flag} {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                value={localNumber}
+                onChange={(e) => setLocalNumber(e.target.value.replace(/\D/g, ''))}
+                placeholder='812 3456 7890'
+                className='h-8 text-xs flex-1'
+                inputMode='numeric'
+              />
+            </div>
+            {enabled && !phoneValid && (
+              <p className='text-[10px] text-destructive'>
+                Enter a valid number (7–15 digits).
+              </p>
+            )}
+            <p className='text-[10px] text-muted-foreground'>
+              Diners will be sent to this number. Use your business WhatsApp.
+            </p>
+          </div>
+
+          {/* Custom greeting */}
+          <div className='space-y-1.5'>
+            <Label className='text-xs'>Custom greeting (optional)</Label>
+            <Input
+              value={greeting}
+              onChange={(e) => setGreeting(e.target.value.slice(0, 120))}
+              placeholder="Hi! I'd like to place an order 😊"
+              className='h-8 text-xs'
+            />
+            <p className='text-[10px] text-muted-foreground'>
+              First line of the customer&apos;s WhatsApp message. Max 120 chars.
+            </p>
+          </div>
+
+          {/* Order types */}
+          <div className='space-y-1.5'>
+            <Label className='text-xs'>Order types to show</Label>
+            <div className='flex gap-2'>
+              {ORDER_TYPES.map(({ key, label }) => {
+                const active = orderTypes.includes(key);
+                return (
+                  <button
+                    key={key}
+                    type='button'
+                    onClick={() => toggleOrderType(key)}
+                    className={`flex-1 text-[11px] font-medium px-2 py-1.5 rounded-lg border transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-background text-muted-foreground border-border hover:border-foreground/30'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            {!orderTypesValid && (
+              <p className='text-[10px] text-destructive'>
+                Select at least one order type.
+              </p>
+            )}
+          </div>
+
+          {/* Business hours */}
+          <div className='space-y-3'>
+            <div className='flex items-start justify-between gap-3'>
+              <div className='min-w-0'>
+                <p className='text-xs font-medium'>Business hours notice</p>
+                <p className='text-[10px] text-muted-foreground mt-0.5'>
+                  Show a &ldquo;currently closed&rdquo; notice outside these hours.
+                  Uses your branch timezone ({branch.timezone}).
+                </p>
+              </div>
+              <Switch
+                checked={hoursEnabled}
+                onCheckedChange={setHoursEnabled}
+                className='shrink-0 mt-0.5'
+              />
+            </div>
+
+            {hoursEnabled && (
+              <div className='space-y-1.5'>
+                {DAYS.map((day) => (
+                  <div key={day} className='flex items-center gap-2'>
+                    <span className='text-[11px] text-muted-foreground w-7 shrink-0'>
+                      {DAY_LABELS[day]}
+                    </span>
+                    <Input
+                      type='time'
+                      value={hours[day]?.open ?? '09:00'}
+                      onChange={(e) =>
+                        setHours((h) => ({
+                          ...h,
+                          [day]: { open: e.target.value, close: h[day]?.close ?? '22:00' },
+                        }))
+                      }
+                      className='h-7 text-xs w-24'
+                    />
+                    <span className='text-[10px] text-muted-foreground'>–</span>
+                    <Input
+                      type='time'
+                      value={hours[day]?.close ?? '22:00'}
+                      onChange={(e) =>
+                        setHours((h) => ({
+                          ...h,
+                          [day]: { open: h[day]?.open ?? '09:00', close: e.target.value },
+                        }))
+                      }
+                      className='h-7 text-xs w-24'
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Save button */}
+          <Button
+            type='button'
+            size='sm'
+            className='w-full text-xs h-8'
+            onClick={handleSave}
+            disabled={!canSave}
+          >
+            {updateMut.isPending && (
+              <Loader2 className='w-3.5 h-3.5 animate-spin mr-1.5' />
+            )}
+            Save WhatsApp Settings
+          </Button>
+        </div>
+      )}
+    </>
+  );
 }

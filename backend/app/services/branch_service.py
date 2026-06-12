@@ -83,6 +83,18 @@ async def update_branch(
     return branch
 
 
+async def set_whatsapp_config(
+    db: AsyncSession,
+    branch: Branch,
+    config: dict | None,
+) -> Branch:
+    """Replace the branch's whatsapp_config. Pass None to clear."""
+    branch.whatsapp_config = config
+    await db.commit()
+    await db.refresh(branch)
+    return branch
+
+
 async def update_slug(
     db: AsyncSession,
     branch: Branch,

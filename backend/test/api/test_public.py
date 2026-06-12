@@ -70,6 +70,54 @@ class TestPublicBranch:
         resp = await client.get("/api/v1/public/branch/does-not-exist")
         assert resp.status_code == 404
 
+    async def test_whatsapp_config_included_when_enabled(self, client, branch, db_session):
+        """Public branch response exposes whatsapp_config when enabled=True."""
+        from app.models.branch import Branch as BranchModel
+        from sqlalchemy import select
+        result = await db_session.execute(
+            select(BranchModel).where(BranchModel.id == branch.id)
+        )
+        br = result.scalar_one()
+        br.whatsapp_config = {
+            "enabled": True,
+            "phone_number": "6281234567890",
+            "greeting": "Hello!",
+            "order_types": ["dine_in", "takeaway"],
+            "business_hours_enabled": False,
+            "business_hours": {},
+        }
+        await db_session.commit()
+
+        resp = await client.get(f"/api/v1/public/branch/{branch.slug}")
+        assert resp.status_code == 200
+        wa = resp.json()["whatsapp_config"]
+        assert wa is not None
+        assert wa["enabled"] is True
+        assert wa["phone_number"] == "6281234567890"
+        assert wa["order_types"] == ["dine_in", "takeaway"]
+
+    async def test_whatsapp_config_omitted_when_disabled(self, client, branch, db_session):
+        """Public branch response returns null for whatsapp_config when enabled=False."""
+        from app.models.branch import Branch as BranchModel
+        from sqlalchemy import select
+        result = await db_session.execute(
+            select(BranchModel).where(BranchModel.id == branch.id)
+        )
+        br = result.scalar_one()
+        br.whatsapp_config = {
+            "enabled": False,
+            "phone_number": "6281234567890",
+            "greeting": "",
+            "order_types": ["dine_in"],
+            "business_hours_enabled": False,
+            "business_hours": {},
+        }
+        await db_session.commit()
+
+        resp = await client.get(f"/api/v1/public/branch/{branch.slug}")
+        assert resp.status_code == 200
+        assert resp.json()["whatsapp_config"] is None
+
 
 class TestPublicItemView:
     """POST /api/v1/public/analytics/item-view"""

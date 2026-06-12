@@ -9,6 +9,8 @@ import { AnalyticsProvider } from '@/components/public-menu/analytics-provider';
 import { LanguageSwitcher } from '@/components/public-menu/language-switcher';
 import { MenuItemCard } from '@/components/public-menu/menu-item-card';
 import { CartControls } from '@/components/public-menu/cart-controls';
+import { WhatsAppCartControls } from '@/components/public-menu/whatsapp-cart-controls';
+import { DualOrderingControls } from '@/components/public-menu/dual-ordering-controls';
 import { ActiveOrdersBanner } from '@/components/public-menu/active-orders-banner';
 import { OrderLookup } from '@/components/public-menu/order-lookup';
 
@@ -48,6 +50,12 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
 
   const categories = menu.filter((cat) => cat.items.length > 0);
 
+  // Determine which ordering surfaces are active for this branch.
+  // "add" buttons on item cards should appear whenever either mode is active.
+  const inAppEnabled = branch.ordering_enabled;
+  const waEnabled = branch.whatsapp_config?.enabled === true;
+  const showAddButtons = inAppEnabled || waEnabled;
+
   const hex = branch.theme_color.replace('#', '');
   const r = parseInt(hex.substring(0, 2), 16);
   const g = parseInt(hex.substring(2, 4), 16);
@@ -58,8 +66,9 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
 
   return (
     <AnalyticsProvider branchId={branch.id} language={lang}>
-      {/* CartControls initializes the cart store with the branch slug and renders FAB + sheet */}
-      {branch.ordering_enabled && (
+      {/* In-app ordering (Growth/Pro) — existing cart FAB + sheet.
+          Shown when in-app only, or when WA is not enabled. */}
+      {inAppEnabled && !waEnabled && (
         <CartControls
           branchId={branch.id}
           branchSlug={slug}
@@ -68,10 +77,35 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
           initialTableNumber={t ?? ''}
         />
       )}
+      {/* WhatsApp-only ordering (Starter, or Growth/Pro with WA on + in-app off) */}
+      {waEnabled && !inAppEnabled && branch.whatsapp_config && (
+        <WhatsAppCartControls
+          branchSlug={slug}
+          currency={branch.currency}
+          themeColor={branch.theme_color}
+          lang={lang}
+          timezone={branch.timezone}
+          waConfig={branch.whatsapp_config}
+          inAppAlsoEnabled={false}
+        />
+      )}
+      {/* Dual-mode: both in-app and WA enabled (Growth/Pro) */}
+      {inAppEnabled && waEnabled && branch.whatsapp_config && (
+        <DualOrderingControls
+          branchId={branch.id}
+          branchSlug={slug}
+          currency={branch.currency}
+          themeColor={branch.theme_color}
+          lang={lang}
+          timezone={branch.timezone}
+          waConfig={branch.whatsapp_config}
+          initialTableNumber={t ?? ''}
+        />
+      )}
 
       <div className='min-h-screen bg-gray-50'>
         {/* Header */}
-        <header className='sticky top-0 z-30 shadow-sm' style={{ backgroundColor: branch.theme_color }}>
+        <header className='sticky top-0 z-30 shadow-sm backdrop-blur-sm' style={{ backgroundColor: branch.theme_color }}>
           <div className='max-w-lg mx-auto px-4 pt-4 pb-2'>
             <div className='flex items-center justify-between mb-3'>
               <div className='flex items-center gap-3'>
@@ -131,7 +165,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
                       currency={branch.currency}
                       themeColor={branch.theme_color}
                       priority={idx < 3}
-                      orderingEnabled={branch.ordering_enabled}
+                      orderingEnabled={showAddButtons}
                     />
                   ))}
                 </div>

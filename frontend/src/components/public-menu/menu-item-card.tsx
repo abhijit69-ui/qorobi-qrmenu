@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, Minus, Check } from 'lucide-react';
 import { useAnalytics } from './analytics-provider';
 import { useCartStore } from '@/stores/cart-store';
 import type { PublicMenuItem } from '@/types/public-menu';
@@ -32,6 +32,7 @@ function formatPrice(price: number, currency: string): string {
 export function MenuItemCard({ item, currency, themeColor, priority = false, orderingEnabled = false }: MenuItemCardProps) {
   const { trackView } = useAnalytics();
   const [expanded, setExpanded] = useState(false);
+  const [flashing, setFlashing] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const addItem = useCartStore((s) => s.addItem);
@@ -58,6 +59,9 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
     e.stopPropagation();
     if (navigator.vibrate) navigator.vibrate(10);
     addItem({ menu_item_id: item.id, name: item.name, price: item.price, tax_percent: item.tax_percent, image_url: item.image_url, special_instructions: null });
+    // Brief checkmark flash — no toast, stays quiet on mobile
+    setFlashing(true);
+    setTimeout(() => setFlashing(false), 600);
   }
 
   return (
@@ -68,8 +72,9 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
         }`}
         onClick={handleTap}
       >
-        {/* Image */}
-        <div className='relative shrink-0 w-20 h-20 rounded-xl overflow-hidden bg-gray-100'>
+        {/* Image — self-start prevents flex from stretching this container taller
+            than its aspect ratio when the text column has more content. */}
+        <div className='relative self-start shrink-0 w-20 aspect-[4/3] rounded-xl overflow-hidden bg-gray-100'>
           {item.image_url ? (
             <Image src={item.image_url} alt={item.name} fill sizes='80px' className='object-cover' loading={priority ? 'eager' : 'lazy'} priority={priority} />
           ) : (
@@ -113,14 +118,16 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
 
             {orderingEnabled && item.is_available && (
               quantity === 0 ? (
-                <button
+                <motion.button
                   onClick={handleAdd}
-                  className='w-8 h-8 rounded-full flex items-center justify-center text-white shadow-sm transition-transform active:scale-95'
-                  style={{ backgroundColor: themeColor }}
+                  className='w-8 h-8 rounded-full flex items-center justify-center text-white shadow-sm'
+                  style={{ backgroundColor: flashing ? '#22c55e' : themeColor }}
+                  animate={{ scale: flashing ? [1, 1.2, 1] : 1 }}
+                  transition={{ duration: 0.25 }}
                   aria-label={`Add ${item.name} to cart`}
                 >
-                  <Plus className='w-4 h-4' />
-                </button>
+                  {flashing ? <Check className='w-4 h-4' /> : <Plus className='w-4 h-4' />}
+                </motion.button>
               ) : (
                 <div className='flex items-center gap-2' onClick={(e) => e.stopPropagation()}>
                   <button
@@ -203,11 +210,11 @@ export function MenuItemCard({ item, currency, themeColor, priority = false, ord
                   <div className='pt-2'>
                     {quantity === 0 ? (
                       <button
-                        onClick={(e) => { handleAdd(e); setExpanded(false); }}
-                        className='w-full py-3.5 rounded-2xl font-semibold text-white text-sm'
-                        style={{ backgroundColor: themeColor }}
+                        onClick={(e) => { handleAdd(e); setTimeout(() => setExpanded(false), 300); }}
+                        className='w-full py-3.5 rounded-2xl font-semibold text-white text-sm transition-colors'
+                        style={{ backgroundColor: flashing ? '#22c55e' : themeColor }}
                       >
-                        Add to order
+                        {flashing ? '✓ Added' : 'Add to order'}
                       </button>
                     ) : (
                       <div className='flex items-center justify-between bg-gray-50 rounded-2xl px-4 py-3'>

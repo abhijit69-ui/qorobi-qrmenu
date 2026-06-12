@@ -1,5 +1,14 @@
 // Mirror your FastAPI schemas exactly
 
+export interface WhatsAppConfig {
+  enabled: boolean;
+  phone_number: string;
+  greeting: string;
+  order_types: Array<'dine_in' | 'takeaway' | 'delivery'>;
+  business_hours_enabled: boolean;
+  business_hours: Record<string, { open: string; close: string }>;
+}
+
 export interface Owner {
   id: string;
   clerk_user_id: string;
@@ -47,6 +56,8 @@ export interface Branch {
   ordering_enabled: boolean;
   kitchen_pin_set: boolean;
   cashier_pin_set: boolean;
+  // Populated only when whatsapp ordering is enabled on the branch; null otherwise
+  whatsapp_config: WhatsAppConfig | null;
   created_at: string;
 }
 

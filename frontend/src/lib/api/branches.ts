@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import { Branch } from '@/types/api';
+import { Branch, WhatsAppConfig } from '@/types/api';
 
 export interface CreateBranchPayload {
   business_id: string;
@@ -24,6 +24,7 @@ export interface UpdateBranchPayload {
   logo_url?: string | null;
   is_active?: boolean;
   ordering_enabled?: boolean;
+  whatsapp_config?: WhatsAppConfig | null;
 }
 
 export async function createBranch(

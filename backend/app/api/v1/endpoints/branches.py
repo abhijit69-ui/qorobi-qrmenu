@@ -4,6 +4,7 @@ from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_owner, get_db, require_active_subscription
+from app.core.plans import features_for
 from app.models.owner import Owner
 from app.schemas.branch import BranchCreate, BranchUpdate, BranchResponse
 from app.services import business_service, branch_service
@@ -65,14 +66,27 @@ async def update_branch(
     business = await business_service.get_business_by_id(db, business_id, current_owner.id)
     branch = await branch_service.get_branch_by_id(db, branch_id, business_id)
 
+    from fastapi import HTTPException
+
     # H1: Gate ordering_enabled by has_ordering plan flag
     if payload.ordering_enabled is True:
-        from app.core.plans import features_for
         if not features_for(business).has_ordering:
-            from fastapi import HTTPException
             raise HTTPException(
                 status_code=402,
                 detail="Ordering requires a Growth or Pro plan.",
+            )
+
+    # H2: Gate whatsapp_config by has_whatsapp_ordering plan flag
+    if payload.whatsapp_config is not None and payload.whatsapp_config.enabled:
+        if not features_for(business).has_whatsapp_ordering:
+            raise HTTPException(
+                status_code=402,
+                detail="WhatsApp ordering requires an active subscription plan.",
+            )
+        if not payload.whatsapp_config.phone_number:
+            raise HTTPException(
+                status_code=422,
+                detail="phone_number is required when WhatsApp ordering is enabled.",
             )
 
     return await branch_service.update_branch(db, branch, payload)
