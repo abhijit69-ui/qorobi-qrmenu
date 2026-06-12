@@ -112,7 +112,9 @@ export function WhatsAppOrderSheet({
       orderTypeLabel: orderTypeLabels[orderType],
     });
 
-    const url = `https://wa.me/${waConfig.phone_number}?text=${encodeURIComponent(message)}`;
+    // Use api.whatsapp.com/send, NOT wa.me — the wa.me redirect corrupts UTF-8
+    // emoji in the `text` param; this endpoint passes the bytes through intact.
+    const url = `https://api.whatsapp.com/send?phone=${waConfig.phone_number}&text=${encodeURIComponent(message)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
 
     // Close sheet and clear cart after handing off to WhatsApp.

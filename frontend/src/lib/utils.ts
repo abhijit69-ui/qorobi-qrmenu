@@ -87,21 +87,13 @@ interface BuildWAMessageParams {
 
 /**
  * Build the pre-filled WhatsApp message text. Pure function — no side effects.
- * Caller should encodeURIComponent the result before appending to the wa.me URL.
+ * Caller should encodeURIComponent the result before appending to the
+ * api.whatsapp.com/send URL (NOT wa.me — its redirect corrupts UTF-8 emoji).
  * Empty optional fields are omitted entirely (no orphaned "Note: " lines).
+ *
+ * Emoji here must stay within Unicode 6.0 (2010) — newer code points box-render
+ * on older Android WhatsApp even when the bytes are valid.
  */
-// String.fromCharCode with surrogate pairs — the only form that survives
-// all bundlers, minifiers and file encodings without corruption.
-// Literal emoji in source files can be garbled on Windows; \u{} escapes
-// can be mangled by older Terser/SWC targets. fromCharCode is always safe.
-const E = {
-  smile: String.fromCharCode(0xD83D, 0xDE0A), // 😊 U+1F60A
-  cart:  String.fromCharCode(0xD83D, 0xDED2), // 🛒 U+1F6D2
-  money: String.fromCharCode(0xD83D, 0xDCB0), // 💰 U+1F4B0
-  box:   String.fromCharCode(0xD83D, 0xDCE6), // 📦 U+1F4E6
-  memo:  String.fromCharCode(0xD83D, 0xDCDD), // 📝 U+1F4DD
-};
-
 export function buildWhatsAppMessage({
   greeting,
   items,
@@ -111,7 +103,7 @@ export function buildWhatsAppMessage({
   note,
   orderTypeLabel,
 }: BuildWAMessageParams): string {
-  const header = greeting.trim() || `Hi! I'd like to place an order ${E.smile}`;
+  const header = greeting.trim() || `Hi! I'd like to place an order 😊`;
 
   const itemLines = items
     .map((i) => {
@@ -127,13 +119,15 @@ export function buildWhatsAppMessage({
   const tax      = items.reduce((sum, i) => sum + i.price * (i.tax_percent / 100) * i.quantity, 0);
   const total    = subtotal + tax;
 
+  const divider = '➖'.repeat(8);
+
   const lines: string[] = [
     header,
     '',
-    `${E.cart} *My Order*`,
-    '',
+    `🛒 *My Order*`,
+    divider,
     itemLines,
-    '',
+    divider,
   ];
 
   if (tax > 0) {
@@ -141,19 +135,19 @@ export function buildWhatsAppMessage({
     lines.push(`Tax: ${fmtPrice(tax, currency)}`);
   }
 
-  lines.push(`${E.money} *Total: ${fmtPrice(total, currency)}*`);
+  lines.push(`💰 *Total: ${fmtPrice(total, currency)}*`);
   lines.push('');
-  lines.push(`${E.box} Order type: ${orderTypeLabel}`);
+  lines.push(`📦 *Order type:* ${orderTypeLabel}`);
 
   // Conditional lines — omit entirely when empty
   if (orderType === 'dine_in' && tableOrName.trim()) {
-    lines.push(`> Table / Name: ${tableOrName.trim()}`);
+    lines.push(`📍 *Table / Name:* ${tableOrName.trim()}`);
   }
   if (note.trim()) {
-    lines.push(`${E.memo} Note: ${note.trim()}`);
+    lines.push(`📝 *Note:* ${note.trim()}`);
   }
 
-  lines.push('', '---', '_Sent via Qorobi_');
+  lines.push('', `_🍴 Sent via Qorobi_`);
 
   return lines.join('\n');
 }
