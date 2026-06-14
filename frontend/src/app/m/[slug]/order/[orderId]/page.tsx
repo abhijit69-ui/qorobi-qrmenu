@@ -5,10 +5,12 @@ import { OrderTracker } from '@/components/public-menu/order-tracker';
 
 interface PageProps {
   params: Promise<{ slug: string; orderId: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }
 
-export default async function OrderTrackingPage({ params }: PageProps) {
+export default async function OrderTrackingPage({ params, searchParams }: PageProps) {
   const { slug, orderId } = await params;
+  const { lang = 'en' } = await searchParams;
 
   const [order, branch] = await Promise.all([
     getOrderStatus(orderId).catch(() => null),
@@ -18,5 +20,5 @@ export default async function OrderTrackingPage({ params }: PageProps) {
 
   const currency = branch?.currency ?? 'USD';
 
-  return <OrderTracker order={order} branchSlug={slug} currency={currency} />;
+  return <OrderTracker order={order} branchSlug={slug} currency={currency} lang={lang} />;
 }

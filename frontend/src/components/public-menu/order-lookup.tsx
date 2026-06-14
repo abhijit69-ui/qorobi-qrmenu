@@ -1,33 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { lookupOrderByCode } from '@/lib/api/orders';
+import { INAPP_LABELS } from '@/lib/constants';
 
 interface OrderLookupProps {
   branchSlug: string;
   themeColor: string;
+  lang?: string;
 }
 
-export function OrderLookup({ branchSlug, themeColor }: OrderLookupProps) {
+type ErrorKey = 'order_code_error' | 'order_not_found' | '';
+
+export function OrderLookup({ branchSlug, themeColor, lang = 'en' }: OrderLookupProps) {
+  const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const router = useRouter();
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
+  const [errorKey, setErrorKey] = useState<ErrorKey>('');
   const [loading, setLoading] = useState(false);
+
+  // Clear error when lang switches so a stale English message doesn't linger
+  useEffect(() => { setErrorKey(''); }, [lang]);
 
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = code.trim();
-    if (trimmed.length < 5) { setError('Enter your 5-character order code'); return; }
+    if (trimmed.length < 5) { setErrorKey('order_code_error'); return; }
 
     setLoading(true);
-    setError('');
+    setErrorKey('');
     try {
       const order = await lookupOrderByCode(trimmed);
       router.push(`/m/${branchSlug}/order/${order.id}`);
     } catch {
-      setError('Order not found. Check the code and try again.');
+      setErrorKey('order_not_found');
     } finally {
       setLoading(false);
     }
@@ -35,12 +43,12 @@ export function OrderLookup({ branchSlug, themeColor }: OrderLookupProps) {
 
   return (
     <form onSubmit={handleLookup} className='bg-white rounded-2xl p-4 shadow-sm'>
-      <p className='text-sm font-medium text-gray-700 mb-2'>Track your order</p>
+      <p className='text-sm font-medium text-gray-700 mb-2'>{L.track_your_order}</p>
       <div className='flex gap-2'>
         <input
           type='text'
           value={code}
-          onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(''); }}
+          onChange={(e) => { setCode(e.target.value.toUpperCase()); setErrorKey(''); }}
           placeholder='e.g. A7K29'
           maxLength={5}
           className='flex-1 px-3 py-2 rounded-xl border border-gray-200 text-sm font-mono tracking-widest uppercase focus:outline-none focus:ring-2'
@@ -55,7 +63,7 @@ export function OrderLookup({ branchSlug, themeColor }: OrderLookupProps) {
           <Search className='w-4 h-4' />
         </button>
       </div>
-      {error && <p className='text-xs text-red-500 mt-1.5'>{error}</p>}
+      {errorKey && <p className='text-xs text-red-500 mt-1.5'>{L[errorKey]}</p>}
     </form>
   );
 }

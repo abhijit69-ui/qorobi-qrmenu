@@ -21,7 +21,21 @@ export function LanguageSwitcher({ currentLang }: LanguageSwitcherProps) {
 
   const current = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang) ?? SUPPORTED_LANGUAGES[0];
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+    // If no ?lang= in the URL (fresh QR scan), restore the last language the
+    // diner used on this device. This avoids re-selecting every visit.
+    if (!searchParams.get('lang')) {
+      const saved = localStorage.getItem('qorobi_lang');
+      const valid = SUPPORTED_LANGUAGES.find((l) => l.code === saved);
+      if (valid) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set('lang', valid.code);
+        router.replace(`${pathname}?${params.toString()}`);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleOpen() {
     if (!triggerRef.current) return;
@@ -40,6 +54,7 @@ export function LanguageSwitcher({ currentLang }: LanguageSwitcherProps) {
   }
 
   function handleChange(code: string) {
+    localStorage.setItem('qorobi_lang', code);
     const params = new URLSearchParams(searchParams.toString());
     params.set('lang', code);
     router.replace(`${pathname}?${params.toString()}`);

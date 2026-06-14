@@ -212,36 +212,34 @@ export function ActiveOrdersBanner({ branchSlug, themeColor }: ActiveOrdersBanne
   const hasReady = orders.some((o) => o.status === 'ready');
 
   return (
-    <div className='max-w-lg mx-auto px-4 pt-4'>
-      <div className='rounded-2xl px-4 py-3 text-white text-sm' style={{ backgroundColor: themeColor }}>
-        <div className='flex items-center gap-2'>
-          {hasReady ? (
-            <Bell className='w-4 h-4 shrink-0 animate-pulse' />
-          ) : (
-            <ClipboardList className='w-4 h-4 shrink-0' />
-          )}
-          <span className='font-medium'>
-            {hasReady
-              ? `Your order is ready!`
-              : `You have ${orders.length} active order${orders.length > 1 ? 's' : ''}`}
-          </span>
-        </div>
-        <div className='flex flex-wrap gap-2 mt-2'>
-          {orders.map((o) => (
-            <Link
-              key={o.id}
-              href={`/m/${branchSlug}/order/${o.id}`}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                o.status === 'ready'
-                  ? 'bg-white text-gray-900 hover:bg-white/90'
-                  : 'bg-white/20 hover:bg-white/30'
-              }`}
-            >
-              #{o.shortCode}
-              {o.status === 'ready' && <span className='text-[10px] font-bold'>READY</span>}
-            </Link>
-          ))}
-        </div>
+    <div className='rounded-2xl px-4 py-3 text-white text-sm' style={{ backgroundColor: themeColor }}>
+      <div className='flex items-center gap-2'>
+        {hasReady ? (
+          <Bell className='w-4 h-4 shrink-0 animate-pulse' />
+        ) : (
+          <ClipboardList className='w-4 h-4 shrink-0' />
+        )}
+        <span className='font-medium'>
+          {hasReady
+            ? `Your order is ready!`
+            : `You have ${orders.length} active order${orders.length > 1 ? 's' : ''}`}
+        </span>
+      </div>
+      <div className='flex flex-wrap gap-2 mt-2'>
+        {orders.map((o) => (
+          <Link
+            key={o.id}
+            href={`/m/${branchSlug}/order/${o.id}`}
+            className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              o.status === 'ready'
+                ? 'bg-white text-gray-900 hover:bg-white/90'
+                : 'bg-white/20 hover:bg-white/30'
+            }`}
+          >
+            #{o.shortCode}
+            {o.status === 'ready' && <span className='text-[10px] font-bold'>READY</span>}
+          </Link>
+        ))}
       </div>
     </div>
   );

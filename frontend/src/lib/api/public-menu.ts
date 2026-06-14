@@ -25,11 +25,12 @@ export async function getPublicMenu(
 
 export async function getPublicBranch(
   slug: string,
+  preview: boolean = false,
 ): Promise<PublicBranch | null> {
   try {
     const res = await fetch(`${API_URL}/public/branch/${slug}`, {
       headers: HEADERS,
-      next: { revalidate: 60 },
+      next: { revalidate: preview ? 0 : 60 },
     });
     if (!res.ok) return null;
     return res.json();

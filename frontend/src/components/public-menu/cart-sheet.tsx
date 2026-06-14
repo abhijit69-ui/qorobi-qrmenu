@@ -9,6 +9,7 @@ import { useCartStore } from '@/stores/cart-store';
 import { placeOrder } from '@/lib/api/orders';
 import { saveActiveOrder } from '@/lib/active-orders';
 import { formatCurrency } from '@/lib/utils';
+import { INAPP_LABELS } from '@/lib/constants';
 
 interface CartSheetProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface CartSheetProps {
   branchSlug: string;
   currency: string;
   themeColor: string;
+  lang?: string;
   initialTableNumber?: string;
   initialSpecialInstructions?: string;
 }
@@ -28,9 +30,11 @@ export function CartSheet({
   branchSlug,
   currency,
   themeColor,
+  lang = 'en',
   initialTableNumber = '',
   initialSpecialInstructions = '',
 }: CartSheetProps) {
+  const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const router = useRouter();
   const items = useCartStore((s) => s.items);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -135,7 +139,7 @@ export function CartSheet({
             ref={sheetRef}
             role='dialog'
             aria-modal='true'
-            aria-label='Your cart'
+            aria-label={L.your_order}
             className='relative w-full max-w-lg bg-white rounded-t-3xl flex flex-col max-h-[90vh]'
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
@@ -157,7 +161,7 @@ export function CartSheet({
             {/* Header */}
             <div className='flex items-center justify-between px-5 py-3 shrink-0 border-b'>
               <h2 className='font-bold text-lg text-gray-900'>
-                {step === 'cart' ? 'Your order' : 'Confirm order'}
+                {step === 'cart' ? L.your_order : L.confirm_order}
               </h2>
               <button
                 onClick={onClose}
@@ -180,7 +184,7 @@ export function CartSheet({
                           {formatCurrency(item.price * item.quantity, currency)}
                           {item.tax_percent > 0 && (
                             <span className='text-xs text-gray-400 ml-1'>
-                              +{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} tax
+                              +{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} {L.tax}
                             </span>
                           )}
                         </p>
@@ -197,7 +201,7 @@ export function CartSheet({
                             <Minus className='w-3.5 h-3.5 text-gray-600' />
                           )}
                         </button>
-                        <span className='w-5 text-center font-semibold text-sm'>{item.quantity}</span>
+                        <span className='w-6 text-center font-semibold text-sm'>{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.menu_item_id, item.quantity + 1)}
                           className='w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors'
@@ -226,24 +230,24 @@ export function CartSheet({
                         <div className='text-right'>
                           <span className='font-medium'>{formatCurrency(item.price * item.quantity, currency)}</span>
                           {item.tax_percent > 0 && (
-                            <p className='text-xs text-gray-400'>+{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} tax</p>
+                            <p className='text-xs text-gray-400'>+{formatCurrency(item.price * (item.tax_percent / 100) * item.quantity, currency)} {L.tax}</p>
                           )}
                         </div>
                       </div>
                     ))}
                     <div className='border-t pt-2 space-y-1'>
                       <div className='flex justify-between text-sm text-gray-500'>
-                        <span>Subtotal</span>
+                        <span>{L.subtotal}</span>
                         <span>{formatCurrency(subtotal, currency)}</span>
                       </div>
                       {totalTax > 0 && (
                         <div className='flex justify-between text-sm text-gray-500'>
-                          <span>Tax</span>
+                          <span>{L.tax}</span>
                           <span>{formatCurrency(totalTax, currency)}</span>
                         </div>
                       )}
                       <div className='flex justify-between font-bold pt-1 border-t'>
-                        <span>Total</span>
+                        <span>{L.total}</span>
                         <span>{formatCurrency(totalPrice, currency)}</span>
                       </div>
                     </div>
@@ -252,7 +256,7 @@ export function CartSheet({
                   {/* Table number */}
                   <div>
                     <label className='block text-sm font-medium text-gray-700 mb-1.5'>
-                      Table number <span className='text-gray-400 font-normal'>(optional)</span>
+                      {L.table_number} <span className='text-gray-400 font-normal'>{L.optional}</span>
                     </label>
                     <input
                       type='text'
@@ -268,7 +272,7 @@ export function CartSheet({
                   {/* Special instructions */}
                   <div>
                     <label className='block text-sm font-medium text-gray-700 mb-1.5'>
-                      Special instructions <span className='text-gray-400 font-normal'>(optional)</span>
+                      {L.special_instructions} <span className='text-gray-400 font-normal'>{L.optional}</span>
                     </label>
                     <textarea
                       value={specialInstructions}
@@ -282,7 +286,7 @@ export function CartSheet({
                   </div>
 
                   <p className='text-xs text-gray-500 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3'>
-                    💳 After placing your order, please go to the cashier to complete payment.
+                    💳 {L.cashier_note}
                   </p>
                 </div>
               )}
@@ -297,7 +301,7 @@ export function CartSheet({
                   className='w-full py-3.5 rounded-2xl font-semibold text-white text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-opacity'
                   style={{ backgroundColor: themeColor }}
                 >
-                  Continue
+                  {L.continue_btn}
                   <ChevronRight className='w-4 h-4' />
                 </button>
               ) : (
@@ -306,7 +310,7 @@ export function CartSheet({
                     onClick={() => setStep('cart')}
                     className='flex-1 py-3.5 rounded-2xl font-semibold text-sm border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors'
                   >
-                    Back
+                    {L.back_btn}
                   </button>
                   <button
                     onClick={handlePlaceOrder}
@@ -314,7 +318,7 @@ export function CartSheet({
                     className='flex-1 py-3.5 rounded-2xl font-semibold text-white text-sm disabled:opacity-60 transition-opacity'
                     style={{ backgroundColor: themeColor }}
                   >
-                    {loading ? 'Placing…' : 'Place order'}
+                    {loading ? L.placing : L.place_order}
                   </button>
                 </div>
               )}

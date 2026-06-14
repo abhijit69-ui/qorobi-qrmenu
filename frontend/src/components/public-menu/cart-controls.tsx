@@ -10,10 +10,11 @@ interface CartControlsProps {
   branchSlug: string;
   currency: string;
   themeColor: string;
+  lang?: string;
   initialTableNumber?: string;
 }
 
-export function CartControls({ branchId, branchSlug, currency, themeColor, initialTableNumber }: CartControlsProps) {
+export function CartControls({ branchId, branchSlug, currency, themeColor, lang, initialTableNumber }: CartControlsProps) {
   const [open, setOpen] = useState(false);
   const setSlug = useCartStore((s) => s.setSlug);
 
@@ -24,7 +25,7 @@ export function CartControls({ branchId, branchSlug, currency, themeColor, initi
 
   return (
     <>
-      <CartButton currency={currency} themeColor={themeColor} onClick={() => setOpen(true)} />
+      <CartButton currency={currency} themeColor={themeColor} lang={lang} onClick={() => setOpen(true)} />
       <CartSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -32,6 +33,7 @@ export function CartControls({ branchId, branchSlug, currency, themeColor, initi
         branchSlug={branchSlug}
         currency={currency}
         themeColor={themeColor}
+        lang={lang}
         initialTableNumber={initialTableNumber}
       />
     </>

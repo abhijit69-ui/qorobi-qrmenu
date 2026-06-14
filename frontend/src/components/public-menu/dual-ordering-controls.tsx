@@ -84,6 +84,7 @@ export function DualOrderingControls({
         branchSlug={branchSlug}
         currency={currency}
         themeColor={themeColor}
+        lang={lang}
         initialTableNumber={prefillTable || initialTableNumber}
         initialSpecialInstructions={prefillNote}
       />

@@ -5,14 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingCart } from 'lucide-react';
 import { useCartStore } from '@/stores/cart-store';
 import { formatCurrency } from '@/lib/utils';
+import { INAPP_LABELS } from '@/lib/constants';
 
 interface CartButtonProps {
   currency: string;
   themeColor: string;
+  lang?: string;
   onClick: () => void;
 }
 
-export function CartButton({ currency, themeColor, onClick }: CartButtonProps) {
+export function CartButton({ currency, themeColor, lang = 'en', onClick }: CartButtonProps) {
+  const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const totalItems = useCartStore((s) => s.totalItems());
   const totalPrice = useCartStore((s) => s.totalPrice());
   const [mounted, setMounted] = useState(false);
@@ -33,13 +36,13 @@ export function CartButton({ currency, themeColor, onClick }: CartButtonProps) {
             onClick={onClick}
             className='pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-white w-full max-w-sm'
             style={{ backgroundColor: themeColor }}
-            aria-label={`View cart — ${totalItems} items`}
+            aria-label={`${L.view_cart} — ${totalItems} ${L.items}`}
           >
             <span className='flex items-center justify-center w-7 h-7 rounded-full bg-white/20 shrink-0'>
               <ShoppingCart className='w-4 h-4' />
             </span>
             <span className='flex-1 text-left font-semibold text-sm'>
-              View cart · {totalItems} {totalItems === 1 ? 'item' : 'items'}
+              {L.view_cart} · {totalItems} {L.items}
             </span>
             <span className='font-bold text-sm shrink-0'>
               {formatCurrency(totalPrice, currency)}

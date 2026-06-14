@@ -7,6 +7,7 @@ import { Plus, Minus, Check } from 'lucide-react';
 import { useAnalytics } from './analytics-provider';
 import { useCartStore } from '@/stores/cart-store';
 import type { PublicMenuItem } from '@/types/public-menu';
+import { INAPP_LABELS } from '@/lib/constants';
 
 function ClockIcon({ className }: { className?: string }) {
   return (
@@ -31,6 +32,7 @@ interface MenuItemCardProps {
   themeColor: string;
   priority?: boolean;
   orderingEnabled?: boolean;
+  lang?: string;
 }
 
 function formatPrice(price: number, currency: string): string {
@@ -47,7 +49,9 @@ export function MenuItemCard({
   themeColor,
   priority = false,
   orderingEnabled = false,
+  lang = 'en',
 }: MenuItemCardProps) {
+  const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const { trackView } = useAnalytics();
   const [expanded, setExpanded] = useState(false);
   const [flashing, setFlashing] = useState(false);
@@ -140,7 +144,7 @@ export function MenuItemCard({
           {!item.is_available && (
             <div className='absolute inset-0 bg-black/50 flex items-center justify-center'>
               <span className='text-white text-xs font-bold px-2 py-0.5 rounded-full bg-red-500'>
-                Sold Out
+                {L.sold_out}
               </span>
             </div>
           )}
@@ -180,7 +184,7 @@ export function MenuItemCard({
                 <span className='block text-xs text-gray-400'>
                   +
                   {formatPrice((item.price * item.tax_percent) / 100, currency)}{' '}
-                  tax
+                  {L.tax}
                 </span>
               )}
               {item.prep_time_min && (
@@ -224,7 +228,7 @@ export function MenuItemCard({
                     <Minus className='w-3.5 h-3.5 text-gray-600' />
                   </button>
                   <span
-                    className='w-4 text-center font-bold text-sm'
+                    className='w-6 text-center font-bold text-sm'
                     style={{ color: themeColor }}
                   >
                     {quantity}
@@ -348,7 +352,7 @@ export function MenuItemCard({
                               (item.price * item.tax_percent) / 100,
                               currency,
                             )}{' '}
-                            tax ({item.tax_percent}%)
+                            {L.tax} ({item.tax_percent}%)
                           </p>
                         )}
                       </div>
@@ -392,7 +396,7 @@ export function MenuItemCard({
                                 : themeColor,
                             }}
                           >
-                            {flashing ? '✓ Added' : 'Add to order'}
+                            {flashing ? `✓ ${L.added}` : L.add_to_order}
                           </button>
                         ) : (
                           <div className='flex items-center justify-between bg-gray-50 rounded-2xl px-4 py-3'>

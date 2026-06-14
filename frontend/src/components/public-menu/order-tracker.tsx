@@ -6,6 +6,7 @@ import { CheckCircle2, Clock, ChefHat, Bell, Utensils, XCircle } from 'lucide-re
 import { toast } from 'sonner';
 import type { Order, OrderStatus } from '@/types/order';
 import { ORDER_STATUS_LABELS, ORDER_STATUS_DESCRIPTIONS } from '@/types/order';
+import { INAPP_LABELS } from '@/lib/constants';
 import { removeActiveOrder } from '@/lib/active-orders';
 import { cancelOrder } from '@/lib/api/orders';
 import { formatCurrency } from '@/lib/utils';
@@ -34,9 +35,11 @@ interface OrderTrackerProps {
   order: Order;
   branchSlug: string;
   currency: string;
+  lang?: string;
 }
 
-export function OrderTracker({ order: initialOrder, branchSlug, currency }: OrderTrackerProps) {
+export function OrderTracker({ order: initialOrder, branchSlug, currency, lang = 'en' }: OrderTrackerProps) {
+  const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const router = useRouter();
   const [order, setOrder] = useState<Order>(initialOrder);
   const eventSourceRef = useRef<SSEClient | null>(null);
@@ -101,10 +104,10 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
           {STATUS_ICONS[order.status]}
         </div>
         <h1 className='text-2xl font-bold text-gray-900 mb-1'>
-          {ORDER_STATUS_LABELS[order.status]}
+          {L[`status_${order.status}`] ?? ORDER_STATUS_LABELS[order.status]}
         </h1>
         <p className='text-gray-500 text-sm max-w-xs mx-auto'>
-          {ORDER_STATUS_DESCRIPTIONS[order.status]}
+          {L[`desc_${order.status}`] ?? ORDER_STATUS_DESCRIPTIONS[order.status]}
         </p>
         <div className='mt-4 inline-flex items-center gap-2 bg-gray-100 rounded-full px-4 py-2'>
           <span className='text-xs text-gray-500'>Order</span>
@@ -119,7 +122,7 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
         {/* Progress timeline */}
         {!isCanceled && (
           <div className='bg-white rounded-2xl p-5 shadow-sm'>
-            <h2 className='font-semibold text-sm text-gray-700 mb-4'>Order progress</h2>
+            <h2 className='font-semibold text-sm text-gray-700 mb-4'>{L.order_progress}</h2>
             <div className='space-y-4'>
               {STATUS_ORDER.map((s, idx) => {
                 const done = idx <= currentIndex;
@@ -133,10 +136,10 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
                     </div>
                     <div>
                       <p className={`text-sm font-medium ${active ? 'text-gray-900' : done ? 'text-gray-600' : 'text-gray-400'}`}>
-                        {ORDER_STATUS_LABELS[s]}
+                        {L[`status_${s}`] ?? ORDER_STATUS_LABELS[s]}
                       </p>
                       {active && (
-                        <p className='text-xs text-gray-500 mt-0.5'>{ORDER_STATUS_DESCRIPTIONS[s]}</p>
+                        <p className='text-xs text-gray-500 mt-0.5'>{L[`desc_${s}`] ?? ORDER_STATUS_DESCRIPTIONS[s]}</p>
                       )}
                     </div>
                   </div>
@@ -148,7 +151,7 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
 
         {/* Order summary */}
         <div className='bg-white rounded-2xl p-5 shadow-sm'>
-          <h2 className='font-semibold text-sm text-gray-700 mb-3'>Order summary</h2>
+          <h2 className='font-semibold text-sm text-gray-700 mb-3'>{L.order_summary}</h2>
           <div className='space-y-2'>
             {items.map((item, idx) => {
               const base = parseFloat(item.price) * item.quantity;
@@ -167,17 +170,17 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
             })}
             <div className='border-t pt-2 space-y-1'>
               <div className='flex justify-between text-xs text-gray-500'>
-                <span>Subtotal</span>
+                <span>{L.subtotal}</span>
                 <span>{formatCurrency(subtotal, currency)}</span>
               </div>
               {totalTax > 0 && (
                 <div className='flex justify-between text-xs text-gray-500'>
-                  <span>Tax</span>
+                  <span>{L.tax}</span>
                   <span>{formatCurrency(totalTax, currency)}</span>
                 </div>
               )}
               <div className='flex justify-between font-bold text-sm pt-1 border-t'>
-                <span>Total</span>
+                <span>{L.total}</span>
                 <span>{formatCurrency(total, currency)}</span>
               </div>
             </div>
@@ -204,7 +207,7 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
             }}
             className='w-full py-3 rounded-2xl border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors'
           >
-            Cancel order
+            {L.cancel_order}
           </button>
         )}
 
@@ -213,7 +216,7 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency }: Orde
           onClick={() => router.push(`/m/${branchSlug}`)}
           className='w-full py-3 rounded-2xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors'
         >
-          Back to menu
+          {L.back_to_menu}
         </button>
       </div>
     </div>

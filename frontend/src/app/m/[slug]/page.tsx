@@ -43,7 +43,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
   const isPreview = preview === '1';
 
   const [branch, menu] = await Promise.all([
-    getPublicBranch(slug),
+    getPublicBranch(slug, isPreview),
     getPublicMenu(slug, lang, isPreview),
   ]);
 
@@ -75,6 +75,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
           branchSlug={slug}
           currency={branch.currency}
           themeColor={branch.theme_color}
+          lang={lang}
           initialTableNumber={t ?? ''}
         />
       )}
@@ -149,7 +150,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
             <ActiveOrdersBanner branchSlug={slug} themeColor={branch.theme_color} />
           )}
           {branch.ordering_enabled && (
-            <OrderLookup branchSlug={slug} themeColor={branch.theme_color} />
+            <OrderLookup branchSlug={slug} themeColor={branch.theme_color} lang={lang} />
           )}
           {categories.length === 0 ? (
             <div className='text-center py-20'>
@@ -170,6 +171,7 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
                       themeColor={branch.theme_color}
                       priority={idx < 3}
                       orderingEnabled={showAddButtons}
+                      lang={lang}
                     />
                   ))}
                 </div>
