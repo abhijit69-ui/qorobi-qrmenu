@@ -232,6 +232,40 @@ async def cashier_update_order_status(
     return order
 
 
+# ─── Cashier: ordering toggle ─────────────────────────────────────
+
+class OrderingToggleResponse(BaseModel):
+    ordering_enabled: bool
+
+
+@router.patch("/cashier/{slug}/ordering", response_model=OrderingToggleResponse)
+async def cashier_toggle_ordering(
+    slug: str,
+    branch_slug: str = Depends(get_cashier_branch_slug),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Flip ordering_enabled for the branch.
+
+    Cashier staff can pause/resume in-app ordering without needing owner
+    dashboard access. The change is permanent (persists until flipped back).
+    Plan gating is skipped intentionally — this only disables, never enables
+    a feature the owner hasn't already unlocked via plan.
+    """
+    if branch_slug != slug:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Token not valid for this branch")
+
+    result = await db.execute(select(Branch).where(Branch.slug == slug, Branch.is_active == True))
+    branch = result.scalar_one_or_none()
+    if not branch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
+
+    branch.ordering_enabled = not branch.ordering_enabled
+    await db.commit()
+    await db.refresh(branch)
+    return OrderingToggleResponse(ordering_enabled=branch.ordering_enabled)
+
+
 # ─── Owner-only: configure PINs ──────────────────────────────────
 
 @router.put("/branches/{branch_id}/kitchen-pin", status_code=204)

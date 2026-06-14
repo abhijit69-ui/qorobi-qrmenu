@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, RefreshCw, Volume2, VolumeX, Bell, BellOff, Info, Search, X } from 'lucide-react';
-import Link from 'next/link';
+import { ShoppingBag, RefreshCw, Volume2, VolumeX, Bell, BellOff, Search, X, ShoppingCart, PauseCircle } from 'lucide-react';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { OrderCard } from '@/components/orders/order-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCurrentBranch, useCurrentBusiness, useBusinesses, useBranches } from '@/hooks/use-businesses';
+import { useCurrentBranch, useCurrentBusiness, useBusinesses, useBranches, useUpdateBranch } from '@/hooks/use-businesses';
 import { useOrders, useOrdersSSE, useUpdateOrderStatus } from '@/hooks/use-orders';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import type { OrderStatus } from '@/types/order';
@@ -47,14 +46,24 @@ export default function OrdersPage() {
 
   const branchId = currentBranch?.id ?? null;
   const branchSlug = currentBranch?.slug ?? null;
+  const businessId = currentBusiness?.id ?? '';
 
   const { data: orders = [], isLoading, refetch } = useOrders(branchId);
   const { mutate: changeStatus, isPending } = useUpdateOrderStatus(branchId ?? '');
+  const { mutate: updateBranch, isPending: isTogglingOrdering } = useUpdateBranch(businessId);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const prevCountRef = useRef<number>(0);
   const { permission, isSubscribing, subscribe, unsubscribe } = usePushNotifications(branchId);
+
+  function handleOrderingToggle() {
+    if (!branchId || !currentBranch) return;
+    updateBranch(
+      { branchId, payload: { ordering_enabled: !currentBranch.ordering_enabled } },
+      { onSuccess: undefined }, // toast already handled in useUpdateBranch
+    );
+  }
 
   // Debounce search input by 300ms
   useEffect(() => {
@@ -146,6 +155,33 @@ export default function OrdersPage() {
                 {permission === 'granted' ? <Bell className='w-4 h-4 text-amber-500' /> : <BellOff className='w-4 h-4' />}
               </Button>
             )}
+            {/* Ordering toggle — lets owner pause/resume without going to Branch Settings */}
+            {currentBranch && (
+              <Button
+                variant={currentBranch.ordering_enabled ? 'outline' : 'destructive'}
+                size='sm'
+                onClick={handleOrderingToggle}
+                disabled={isTogglingOrdering}
+                title={
+                  currentBranch.ordering_enabled
+                    ? 'Ordering is ON — click to pause new orders'
+                    : 'Ordering is PAUSED — click to resume accepting orders'
+                }
+                className='gap-1.5'
+              >
+                {currentBranch.ordering_enabled ? (
+                  <>
+                    <ShoppingCart className='w-3.5 h-3.5' />
+                    <span className='hidden sm:inline'>Taking Orders</span>
+                  </>
+                ) : (
+                  <>
+                    <PauseCircle className='w-3.5 h-3.5' />
+                    <span className='hidden sm:inline'>Orders Paused</span>
+                  </>
+                )}
+              </Button>
+            )}
             <Button variant='outline' size='sm' onClick={() => refetch()} className='gap-1.5'>
               <RefreshCw className='w-3.5 h-3.5' />
               Refresh
@@ -155,17 +191,25 @@ export default function OrdersPage() {
       />
 
       <div className='p-4 md:p-6 flex-1'>
-        {/* Info tip */}
+        {/* Ordering-paused banner */}
         {currentBranch && !currentBranch.ordering_enabled && (
-          <div className='flex items-center gap-2.5 mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
-            <Info className='w-4 h-4 shrink-0 text-amber-500' />
-            <span>
-              Ordering is disabled for <strong>{currentBranch.name}</strong>.{' '}
-              <Link href='/branches' className='underline underline-offset-2 font-medium hover:text-amber-900'>
-                Enable it in Branch Settings
-              </Link>
-              .
-            </span>
+          <div className='flex items-center justify-between gap-3 mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
+            <div className='flex items-center gap-2.5'>
+              <PauseCircle className='w-4 h-4 shrink-0 text-amber-500' />
+              <span>
+                In-app ordering is <strong>paused</strong> for{' '}
+                <strong>{currentBranch.name}</strong> — customers cannot place new orders right now.
+              </span>
+            </div>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={handleOrderingToggle}
+              disabled={isTogglingOrdering}
+              className='shrink-0 border-amber-300 text-amber-800 hover:bg-amber-100'
+            >
+              Resume Ordering
+            </Button>
           </div>
         )}
         {!currentBranch ? (

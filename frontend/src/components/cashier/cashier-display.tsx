@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ShoppingBag, RefreshCw } from 'lucide-react';
+import { ShoppingBag, RefreshCw, ShoppingCart, PauseCircle } from 'lucide-react';
 import { OrderCard } from '@/components/orders/order-card';
 import { createSSE, type SSEClient } from '@/lib/sse';
 import type { DashboardOrder } from '@/lib/api/orders-dashboard';
@@ -53,6 +53,15 @@ async function updateCashierOrderStatus(
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...SKIP_NGROK },
     body: JSON.stringify({ status }),
   });
+}
+
+async function toggleCashierOrdering(slug: string, token: string): Promise<boolean> {
+  const res = await fetch(`${API_URL}/cashier/${slug}/ordering`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, ...SKIP_NGROK },
+  });
+  if (!res.ok) throw new Error('Failed to toggle ordering');
+  return (await res.json()).ordering_enabled;
 }
 
 // ─── PIN Screen ───────────────────────────────────────────────────
@@ -122,14 +131,19 @@ export function CashierDisplay({ slug }: { slug: string }) {
   );
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const [currency, setCurrency] = useState('USD');
+  const [orderingEnabled, setOrderingEnabled] = useState(true);
+  const [isTogglingOrdering, setIsTogglingOrdering] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const esRef = useRef<SSEClient | null>(null);
 
-  // Fetch branch currency once (public endpoint, no auth)
+  // Fetch branch metadata once (public endpoint, no auth)
   useEffect(() => {
     fetch(`${API_URL}/public/branch/${slug}`, { headers: SKIP_NGROK })
       .then((r) => r.ok ? r.json() : null)
-      .then((b) => { if (b?.currency) setCurrency(b.currency); })
+      .then((b) => {
+        if (b?.currency) setCurrency(b.currency);
+        if (typeof b?.ordering_enabled === 'boolean') setOrderingEnabled(b.ordering_enabled);
+      })
       .catch(() => {});
   }, [slug]);
 
@@ -169,6 +183,19 @@ export function CashierDisplay({ slug }: { slug: string }) {
     }
   }
 
+  async function handleOrderingToggle() {
+    if (!token) return;
+    setIsTogglingOrdering(true);
+    try {
+      const next = await toggleCashierOrdering(slug, token);
+      setOrderingEnabled(next);
+    } catch {
+      // silently ignore — no toast available outside React Query context
+    } finally {
+      setIsTogglingOrdering(false);
+    }
+  }
+
   if (!token) {
     return <PinScreen slug={slug} onSuccess={(t) => setToken(t)} />;
   }
@@ -180,14 +207,61 @@ export function CashierDisplay({ slug }: { slug: string }) {
           <ShoppingBag className='w-5 h-5 text-muted-foreground' />
           <h1 className='font-semibold text-sm'>Cashier · {slug}</h1>
         </div>
-        <button
-          onClick={() => loadOrders(token)}
-          className='p-2 rounded-lg hover:bg-muted transition-colors'
-          title='Refresh'
-        >
-          <RefreshCw className='w-4 h-4 text-muted-foreground' />
-        </button>
+        <div className='flex items-center gap-2'>
+          {/* Ordering toggle — staff can pause/resume without needing owner dashboard access */}
+          <button
+            onClick={handleOrderingToggle}
+            disabled={isTogglingOrdering}
+            title={
+              orderingEnabled
+                ? 'Ordering is ON — tap to pause new orders'
+                : 'Ordering is PAUSED — tap to resume accepting orders'
+            }
+            className={[
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50',
+              orderingEnabled
+                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200',
+            ].join(' ')}
+          >
+            {orderingEnabled ? (
+              <>
+                <ShoppingCart className='w-3.5 h-3.5' />
+                <span>Taking Orders</span>
+              </>
+            ) : (
+              <>
+                <PauseCircle className='w-3.5 h-3.5' />
+                <span>Orders Paused</span>
+              </>
+            )}
+          </button>
+          <button
+            onClick={() => loadOrders(token)}
+            className='p-2 rounded-lg hover:bg-muted transition-colors'
+            title='Refresh'
+          >
+            <RefreshCw className='w-4 h-4 text-muted-foreground' />
+          </button>
+        </div>
       </header>
+
+      {/* Paused banner — visible reminder so staff don't forget they paused ordering */}
+      {!orderingEnabled && (
+        <div className='flex items-center justify-between gap-3 px-6 py-3 bg-red-50 border-b border-red-200 text-red-800 text-sm'>
+          <div className='flex items-center gap-2'>
+            <PauseCircle className='w-4 h-4 shrink-0 text-red-500' />
+            <span>In-app ordering is <strong>paused</strong> — customers cannot place new orders.</span>
+          </div>
+          <button
+            onClick={handleOrderingToggle}
+            disabled={isTogglingOrdering}
+            className='shrink-0 px-3 py-1 rounded-md bg-white border border-red-200 text-red-700 text-xs font-medium hover:bg-red-50 disabled:opacity-50 transition-colors'
+          >
+            Resume
+          </button>
+        </div>
+      )}
 
       <main className='p-4 md:p-6'>
         <div className='grid grid-cols-1 md:grid-cols-4 gap-4 items-start'>
