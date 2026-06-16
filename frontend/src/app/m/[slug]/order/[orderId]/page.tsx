@@ -19,6 +19,7 @@ export default async function OrderTrackingPage({ params, searchParams }: PagePr
   if (!order) notFound();
 
   const currency = branch?.currency ?? 'USD';
+  const branchName = branch?.name as string | undefined;
 
-  return <OrderTracker order={order} branchSlug={slug} currency={currency} lang={lang} />;
+  return <OrderTracker order={order} branchSlug={slug} currency={currency} lang={lang} branchName={branchName} />;
 }

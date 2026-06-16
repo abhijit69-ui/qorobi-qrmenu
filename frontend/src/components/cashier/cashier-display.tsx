@@ -131,6 +131,7 @@ export function CashierDisplay({ slug }: { slug: string }) {
   );
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
   const [currency, setCurrency] = useState('USD');
+  const [branchName, setBranchName] = useState('');
   const [orderingEnabled, setOrderingEnabled] = useState(true);
   const [isTogglingOrdering, setIsTogglingOrdering] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -142,6 +143,7 @@ export function CashierDisplay({ slug }: { slug: string }) {
       .then((r) => r.ok ? r.json() : null)
       .then((b) => {
         if (b?.currency) setCurrency(b.currency);
+        if (b?.name) setBranchName(b.name);
         if (typeof b?.ordering_enabled === 'boolean') setOrderingEnabled(b.ordering_enabled);
       })
       .catch(() => {});
@@ -286,6 +288,7 @@ export function CashierDisplay({ slug }: { slug: string }) {
                     key={o.id}
                     order={o}
                     currency={currency}
+                    branchName={branchName}
                     onStatusChange={handleStatusChange}
                     loading={updatingId === o.id}
                   />

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import {
   Clock, MapPin, ChefHat, CheckCircle2, XCircle, Utensils,
-  FileText,
+  FileText, Printer,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency } from '@/lib/utils';
+import { printReceipt } from '@/lib/print-receipt';
 import type { DashboardOrder } from '@/lib/api/orders-dashboard';
 import type { OrderStatus } from '@/types/order';
 
@@ -42,9 +43,10 @@ interface OrderCardProps {
   currency: string;
   onStatusChange: (orderId: string, status: OrderStatus) => void;
   loading?: boolean;
+  branchName?: string;
 }
 
-export function OrderCard({ order, currency, onStatusChange, loading }: OrderCardProps) {
+export function OrderCard({ order, currency, onStatusChange, loading, branchName }: OrderCardProps) {
   const [open, setOpen] = useState(false);
   const items = order.items_snapshot?.items ?? [];
   const elapsed = formatDistanceToNow(new Date(order.created_at), { addSuffix: true });
@@ -69,6 +71,10 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
   function act(status: OrderStatus) {
     onStatusChange(order.id, status);
     setOpen(false);
+  }
+
+  function handlePrint() {
+    printReceipt(order, currency, branchName);
   }
 
   return (
@@ -120,7 +126,7 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
           className='border-t px-3 py-1.5 flex items-center gap-1'
           onClick={(e) => e.stopPropagation()}
         >
-          <ActionButtons order={order} onAct={act} loading={loading} />
+          <ActionButtons order={order} onAct={act} onPrint={handlePrint} loading={loading} />
         </div>
       </div>
 
@@ -200,7 +206,7 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
 
             {/* Actions */}
             <div className='flex gap-2 pt-1'>
-              <ActionButtons order={order} onAct={act} loading={loading} />
+              <ActionButtons order={order} onAct={act} onPrint={handlePrint} loading={loading} />
             </div>
           </div>
         </DialogContent>
@@ -213,14 +219,17 @@ export function OrderCard({ order, currency, onStatusChange, loading }: OrderCar
 function ActionButtons({
   order,
   onAct,
+  onPrint,
   loading,
 }: {
   order: DashboardOrder;
   onAct: (s: OrderStatus) => void;
+  onPrint?: () => void;
   loading?: boolean;
 }) {
   const s = order.status;
   const sz = 'sm' as const;
+  const showPrint = !!onPrint && (s === 'accepted' || s === 'preparing' || s === 'ready');
 
   return (
     <>
@@ -257,6 +266,17 @@ function ActionButtons({
       {s === 'ready' && (
         <Button size={sz} className='flex-1 gap-1 text-xs' onClick={() => onAct('served')} disabled={loading}>
           <Utensils className='w-3.5 h-3.5 shrink-0' />Mark Served
+        </Button>
+      )}
+      {showPrint && (
+        <Button
+          size={sz}
+          variant='ghost'
+          className='px-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+          onClick={onPrint}
+          title='Print receipt'
+        >
+          <Printer className='w-3.5 h-3.5 shrink-0' />
         </Button>
       )}
     </>

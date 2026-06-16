@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Clock, ChefHat, Bell, Utensils, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, ChefHat, Bell, Utensils, XCircle, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Order, OrderStatus } from '@/types/order';
 import { ORDER_STATUS_LABELS, ORDER_STATUS_DESCRIPTIONS } from '@/types/order';
@@ -10,6 +10,7 @@ import { INAPP_LABELS } from '@/lib/constants';
 import { removeActiveOrder } from '@/lib/active-orders';
 import { cancelOrder } from '@/lib/api/orders';
 import { formatCurrency } from '@/lib/utils';
+import { printReceipt } from '@/lib/print-receipt';
 import { createSSE, type SSEClient } from '@/lib/sse';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL!;
@@ -36,9 +37,10 @@ interface OrderTrackerProps {
   branchSlug: string;
   currency: string;
   lang?: string;
+  branchName?: string;
 }
 
-export function OrderTracker({ order: initialOrder, branchSlug, currency, lang = 'en' }: OrderTrackerProps) {
+export function OrderTracker({ order: initialOrder, branchSlug, currency, lang = 'en', branchName }: OrderTrackerProps) {
   const L = INAPP_LABELS[lang] ?? INAPP_LABELS['en'];
   const router = useRouter();
   const [order, setOrder] = useState<Order>(initialOrder);
@@ -191,6 +193,17 @@ export function OrderTracker({ order: initialOrder, branchSlug, currency, lang =
             </p>
           )}
         </div>
+
+        {/* Print / save receipt — available once cashier has confirmed payment */}
+        {(order.status === 'accepted' || order.status === 'preparing' || order.status === 'ready' || order.status === 'served') && (
+          <button
+            onClick={() => printReceipt(order, currency, branchName)}
+            className='w-full py-3 rounded-2xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2'
+          >
+            <Printer className='w-4 h-4' />
+            Print / Save receipt
+          </button>
+        )}
 
         {/* Cancel order — only when pending */}
         {order.status === 'pending_verification' && (
