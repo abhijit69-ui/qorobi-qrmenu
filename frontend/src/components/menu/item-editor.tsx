@@ -12,6 +12,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  Tag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,6 +66,9 @@ const itemSchema = z
     prep_time_min: z.number().int().min(0).nullable().optional(),
     is_available: z.boolean(),
     tags: z.array(z.string()),
+    deal_active: z.boolean(),
+    deal_price: z.number().nullable().optional(),
+    deal_label: z.string().optional(),
   })
   .refine(
     (d) =>
@@ -72,6 +76,15 @@ const itemSchema = z
         (l) => (d[`name_${l.code}` as `name_${typeof l.code}`] ?? '').trim() !== '',
       ),
     { message: 'At least one name is required', path: ['name_en'] },
+  )
+  .refine(
+    (d) =>
+      !d.deal_active ||
+      (d.deal_price != null && d.deal_price > 0 && d.deal_price < d.price),
+    {
+      message: 'Deal price must be greater than 0 and less than the regular price',
+      path: ['deal_price'],
+    },
   );
 
 type ItemForm = z.infer<typeof itemSchema>;
@@ -85,7 +98,7 @@ type TabKey = (typeof TAB_ORDER)[number];
 
 const TAB_FIELDS: Record<TabKey, (keyof ItemForm)[]> = {
   general: [], // name validation is a cross-field refine, checked at submit
-  pricing: ['price', 'tax_percent'],
+  pricing: ['price', 'tax_percent', 'deal_price'],
   translations: [],
 };
 
@@ -101,6 +114,9 @@ export interface SaveItemData {
   tags: string[];
   image_url?: string | null;
   image_file?: File | null;
+  deal_active: boolean;
+  deal_price: number | null;
+  deal_label: string | null;
 }
 
 // ─── Props ────────────────────────────────────────────────────────
@@ -152,6 +168,9 @@ export function ItemEditor({
     prep_time_min: src?.prep_time_min ?? null,
     is_available: src?.is_available ?? true,
     tags: src?.tags ?? [],
+    deal_active: src?.deal_active ?? false,
+    deal_price: src?.deal_price != null ? toNumber(src.deal_price) : null,
+    deal_label: src?.deal_label ?? '',
   });
 
   const form = useForm<ItemForm>({
@@ -231,6 +250,9 @@ export function ItemEditor({
       tags: data.tags,
       image_url: imageUrl,
       image_file: imageFile,
+      deal_active: data.deal_active,
+      deal_price: data.deal_active ? (data.deal_price ?? null) : null,
+      deal_label: data.deal_active ? (data.deal_label?.trim() || null) : null,
     });
   }
 
@@ -523,6 +545,85 @@ export function ItemEditor({
                 </div>
               </div>
             )}
+
+            <Separator />
+
+            {/* Deal / Special Offer */}
+            <div className='space-y-3'>
+              <div className='flex items-start justify-between gap-3'>
+                <div>
+                  <div className='flex items-center gap-1.5'>
+                    <Tag className='w-3.5 h-3.5 text-orange-500' />
+                    <Label className='text-xs font-medium'>Special Deal</Label>
+                  </div>
+                  <p className='text-xs text-muted-foreground mt-0.5'>
+                    Highlighted on the display board with a deal badge
+                  </p>
+                </div>
+                <Switch
+                  id='deal_active'
+                  checked={form.watch('deal_active')}
+                  onCheckedChange={(v) => form.setValue('deal_active', v)}
+                />
+              </div>
+
+              {form.watch('deal_active') && (
+                <div className='space-y-3 pl-1'>
+                  <div className='space-y-1.5'>
+                    <Label className='text-xs'>
+                      Deal Price ({currency}) <span className='text-destructive'>*</span>
+                    </Label>
+                    <Input
+                      type='number'
+                      step='0.01'
+                      placeholder='0.00'
+                      {...form.register('deal_price', { setValueAs: toNumOrNull })}
+                    />
+                    {form.formState.errors.deal_price && (
+                      <p className='text-xs text-destructive'>
+                        {form.formState.errors.deal_price.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className='space-y-1.5'>
+                    <Label className='text-xs'>Deal Label</Label>
+                    <Input
+                      placeholder='e.g. Wednesday Special'
+                      {...form.register('deal_label')}
+                    />
+                    <p className='text-xs text-muted-foreground'>
+                      Short label shown on the display board badge
+                    </p>
+                  </div>
+
+                  {(() => {
+                    const dealPrice = form.watch('deal_price');
+                    const basePrice = form.watch('price');
+                    const dealLabel = form.watch('deal_label');
+                    if (!dealPrice || dealPrice <= 0 || dealPrice >= basePrice) return null;
+                    return (
+                      <div className='rounded-lg border border-orange-200 bg-orange-50 p-3 space-y-2'>
+                        <p className='text-xs text-orange-700 font-medium'>Deal preview</p>
+                        <div className='flex items-baseline gap-2'>
+                          <span className='line-through text-muted-foreground text-sm'>
+                            {formatCurrency(basePrice, currency)}
+                          </span>
+                          <span className='font-bold text-lg text-orange-600'>
+                            {formatCurrency(dealPrice, currency)}
+                          </span>
+                        </div>
+                        {dealLabel?.trim() && (
+                          <span className='inline-block text-xs bg-orange-500 text-white px-2 py-0.5 rounded-full font-medium'>
+                            {dealLabel.trim()}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           {/* Translations Tab */}

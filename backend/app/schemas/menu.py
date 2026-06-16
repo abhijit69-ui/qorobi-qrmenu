@@ -61,6 +61,9 @@ class MenuItemCreate(BaseModel):
     prep_time_min: int | None = None
     tags: list[str] | None = None
     tax_percent: Decimal = Decimal("0.00")
+    deal_price: Decimal | None = None
+    deal_label: str | None = None
+    deal_active: bool = False
 
     @field_validator("name")
     @classmethod
@@ -89,6 +92,13 @@ class MenuItemCreate(BaseModel):
             raise ValueError("tax_percent must be between 0 and 100")
         return v
 
+    @field_validator("deal_price")
+    @classmethod
+    def deal_price_must_be_positive(cls, v: Decimal | None) -> Decimal | None:
+        if v is not None and v <= 0:
+            raise ValueError("Deal price must be greater than 0")
+        return v
+
 
 class MenuItemUpdate(BaseModel):
     name: dict | None = None
@@ -99,6 +109,9 @@ class MenuItemUpdate(BaseModel):
     prep_time_min: int | None = None
     tags: list[str] | None = None
     tax_percent: Decimal | None = None
+    deal_price: Decimal | None = None
+    deal_label: str | None = None
+    deal_active: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -109,6 +122,13 @@ class MenuItemUpdate(BaseModel):
     @classmethod
     def sanitize_description(cls, v: dict | None) -> dict | None:
         return sanitize_dict(v) if v is not None else v
+
+    @field_validator("deal_price")
+    @classmethod
+    def deal_price_must_be_positive(cls, v: Decimal | None) -> Decimal | None:
+        if v is not None and v <= 0:
+            raise ValueError("Deal price must be greater than 0")
+        return v
 
 
 class MenuItemReorder(BaseModel):
@@ -127,6 +147,9 @@ class MenuItemResponse(BaseModel):
     prep_time_min: int | None
     tags: list[str] | None
     tax_percent: Decimal
+    deal_price: Decimal | None
+    deal_label: str | None
+    deal_active: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -152,6 +175,9 @@ class PublicMenuItemResponse(BaseModel):
     prep_time_min: int | None
     tags: list[str] | None
     tax_percent: Decimal
+    deal_price: Decimal | None
+    deal_label: str | None
+    deal_active: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}

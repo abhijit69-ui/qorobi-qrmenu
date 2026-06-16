@@ -242,6 +242,9 @@ async def create_item(
         tags=payload.tags,
         tax_percent=payload.tax_percent,
         display_order=next_order,
+        deal_price=payload.deal_price,
+        deal_label=payload.deal_label,
+        deal_active=payload.deal_active,
     )
     db.add(item)
     await db.commit()

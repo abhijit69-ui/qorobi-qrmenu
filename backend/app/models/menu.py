@@ -34,6 +34,9 @@ class MenuItem(Base):
     prep_time_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
     tax_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=0.0, nullable=False)
+    deal_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    deal_label: Mapped[str | None] = mapped_column(String, nullable=True)
+    deal_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Relationships
     category: Mapped["Category"] = relationship(back_populates="items")

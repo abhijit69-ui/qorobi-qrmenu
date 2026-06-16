@@ -97,13 +97,16 @@ export function MenuItemCard({
     trackView(item.id);
   }
 
+  const effectivePrice =
+    item.deal_active && item.deal_price != null ? item.deal_price : item.price;
+
   function handleAdd(e: React.MouseEvent) {
     e.stopPropagation();
     if (navigator.vibrate) navigator.vibrate(10);
     addItem({
       menu_item_id: item.id,
       name: item.name,
-      price: item.price,
+      price: effectivePrice,
       tax_percent: item.tax_percent,
       image_url: item.image_url,
       special_instructions: null,
@@ -178,12 +181,12 @@ export function MenuItemCard({
           <div className='flex items-center justify-between mt-2'>
             <div>
               <span className='font-bold text-sm' style={{ color: themeColor }}>
-                {formatPrice(item.price, currency)}
+                {formatPrice(effectivePrice, currency)}
               </span>
               {item.tax_percent > 0 && (
                 <span className='block text-xs text-gray-400'>
                   +
-                  {formatPrice((item.price * item.tax_percent) / 100, currency)}{' '}
+                  {formatPrice((effectivePrice * item.tax_percent) / 100, currency)}{' '}
                   {L.tax}
                 </span>
               )}
@@ -343,13 +346,13 @@ export function MenuItemCard({
                           className='text-xl font-bold'
                           style={{ color: themeColor }}
                         >
-                          {formatPrice(item.price, currency)}
+                          {formatPrice(effectivePrice, currency)}
                         </span>
                         {item.tax_percent > 0 && (
                           <p className='text-xs text-gray-400'>
                             +
                             {formatPrice(
-                              (item.price * item.tax_percent) / 100,
+                              (effectivePrice * item.tax_percent) / 100,
                               currency,
                             )}{' '}
                             {L.tax} ({item.tax_percent}%)

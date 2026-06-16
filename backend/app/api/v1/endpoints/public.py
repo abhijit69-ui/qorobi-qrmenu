@@ -100,6 +100,9 @@ async def get_public_menu(
                     "prep_time_min": item.prep_time_min,
                     "tags": item.tags,
                     "tax_percent": item.tax_percent,
+                    "deal_price": item.deal_price,
+                    "deal_label": item.deal_label,
+                    "deal_active": item.deal_active,
                     "created_at": item.created_at,
                 }
                 for item in cat.items

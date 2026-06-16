@@ -18,6 +18,9 @@ export interface PublicMenuItem {
   prep_time_min: number | null;
   tags: string[] | null;
   tax_percent: number;
+  deal_price: number | null;
+  deal_label: string | null;
+  deal_active: boolean;
 }
 
 export interface PublicCategory {
