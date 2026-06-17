@@ -11,11 +11,10 @@ const comparisonRows = [
   { label: 'Branches', starter: '1', growth: '3', pro: '10' },
   { label: 'Menu items', starter: '75', growth: 'Unlimited', pro: 'Unlimited' },
   { label: 'Languages', starter: '3', growth: '6', pro: '6' },
-  { label: 'Ordering system', starter: '—', growth: '✓', pro: '✓' },
-  { label: 'Kitchen display', starter: '—', growth: '✓', pro: '✓' },
+  { label: 'WhatsApp ordering', starter: '✓', growth: '✓', pro: '✓' },
+  { label: 'In-app ordering & kitchen display', starter: '—', growth: '✓', pro: '✓' },
   { label: 'Advanced analytics', starter: '—', growth: '✓', pro: '✓' },
-  { label: 'White-label', starter: '—', growth: '—', pro: '✓' },
-  { label: 'Custom domain', starter: '—', growth: '—', pro: '✓' },
+  { label: 'White-label branding', starter: '—', growth: '—', pro: '✓' },
   { label: 'Priority support', starter: '—', growth: '—', pro: '✓' },
 ];
 
