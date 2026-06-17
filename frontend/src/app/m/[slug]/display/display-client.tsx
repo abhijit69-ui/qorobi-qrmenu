@@ -98,20 +98,21 @@ function CategorySlide({
   // Show max 6 items on TV — beyond that the cards become too small to read
   const visible = category.items.filter((i) => i.is_available).slice(0, 6);
 
+  const gridCols =
+    visible.length <= 2
+      ? 'grid-cols-2'
+      : visible.length === 3
+      ? 'grid-cols-3'
+      : visible.length === 4
+      ? 'grid-cols-2 2xl:grid-cols-4'
+      : 'grid-cols-3'; // 5–6
+
   return (
     <div className='h-full flex flex-col px-10 py-8 xl:px-14 xl:py-10 gap-6'>
-      <h2 className='text-5xl xl:text-6xl font-black text-white shrink-0 pb-4 border-b border-white/20 leading-tight'>
+      <h2 className='text-5xl xl:text-6xl font-black text-white shrink-0 pb-4 border-b border-white/20 leading-tight line-clamp-1'>
         {category.name}
       </h2>
-      <div
-        className={`flex-1 grid gap-5 xl:gap-6 min-h-0 ${
-          visible.length <= 2
-            ? 'grid-cols-2'
-            : visible.length <= 4
-            ? 'grid-cols-2'
-            : 'grid-cols-3'
-        }`}
-      >
+      <div className={`flex-1 grid gap-5 xl:gap-6 min-h-0 ${gridCols}`}>
         {visible.map((item) => (
           <TVItemCard
             key={item.id}
@@ -178,7 +179,16 @@ function DealsSlide({
   items: PublicMenuItem[];
   branch: PublicBranch;
 }) {
-  const visible = items.slice(0, 4);
+  const visible = items.slice(0, 6);
+
+  const gridCols =
+    visible.length <= 2
+      ? 'grid-cols-2'
+      : visible.length === 3
+      ? 'grid-cols-3'
+      : visible.length === 4
+      ? 'grid-cols-2 2xl:grid-cols-4'
+      : 'grid-cols-2 2xl:grid-cols-3'; // 5–6
 
   return (
     <div className='h-full flex flex-col px-10 py-8 xl:px-14 xl:py-10 gap-6'>
@@ -188,11 +198,7 @@ function DealsSlide({
         </h2>
         <p className='text-white/50 text-xl mt-1'>Special prices — limited time</p>
       </div>
-      <div
-        className={`flex-1 grid gap-5 xl:gap-6 min-h-0 ${
-          visible.length <= 2 ? 'grid-cols-2' : 'grid-cols-2'
-        }`}
-      >
+      <div className={`flex-1 grid gap-5 xl:gap-6 min-h-0 ${gridCols}`}>
         {visible.map((item) => (
           <DealHeroCard key={item.id} item={item} branch={branch} />
         ))}
